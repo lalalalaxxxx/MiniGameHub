@@ -12,6 +12,8 @@ def enhance(text):
         text = text.replace('</head>', STYLE + '</head>')
     if 'assets/js/game-ux.js' not in text:
         text = re.sub(r'<script(?=[ >])', SCRIPT + '<script', text, count=1)
+    if 'assets/js/trail.js' not in text:
+        text = text.replace(SCRIPT, SCRIPT + '<script src="../../assets/js/trail.js"></script>')
     return text
 
 

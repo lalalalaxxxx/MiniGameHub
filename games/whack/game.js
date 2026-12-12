@@ -192,6 +192,7 @@ function hitTarget(index) {
 
   if (type === "mole") {
     combo += 1;
+    Stamps.earn(combo);
     const points = 1 + Math.floor(combo / 5);
     score += points;
     paintScore();

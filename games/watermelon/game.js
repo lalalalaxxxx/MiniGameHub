@@ -48,7 +48,7 @@ let nextId = 1;
 let nextLevel = 0;
 let aimX = WORLD_W / 2;
 let pointerId = null;
-let score = 0;
+let score = 0, merges = 0;
 let best = 0;
 let paused = false;
 let gameOver = false;
@@ -141,6 +141,7 @@ function updateNext() {
 }
 
 function reset() {
+  merges = 0;
   bodies = [];
   drawOrderDirty = true;
   nextId = 1;
@@ -271,6 +272,7 @@ function mergeBodies(mergePairs, reserved) {
     const vy = Math.max(-220, Math.min(180, (a.vy + b.vy) * 0.38 - 28));
     merged.push(makeBody(level, x, y, vx, vy));
     score += FRUITS[level].points;
+    Stamps.earn(++merges);
     gameAudio.effect("merge", { rate: 1 + level * .06 });
   });
 

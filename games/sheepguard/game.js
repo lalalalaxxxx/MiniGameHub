@@ -30,7 +30,7 @@
   }
   function load(mode,index){cancel();state.mode=mode;if(round().level!==index)state.rounds[mode]={level:index,fences:[],won:false};history=[];message='';hinted='';result=null;save();render();}
   function next(){if(round().won&&round().level+1<C.modes[state.mode].count)load(state.mode,round().level+1);}
-  function finish(){busy=false;timer=0;const r=round();if(result.ok){r.won=true;if(!state.stars[state.mode].includes(r.level))state.stars[state.mode].push(r.level);message=state.mode==='guard'?'✦ 每条路都检查过了，所有小羊都安全！':'✦ 每只小羊都沿着安全的小路回家啦！';audio.effect('finish');save();}else{message=result.reason==='home'?'狼被隔开了，可是小羊回家的路也被堵住了。换个位置试试。':'还有一条绕过去的路！沿着橙色虚线，找找哪里需要围栏。';audio.effect('move');}render();
+  function finish(){busy=false;timer=0;const r=round();if(result.ok){Stamps.earn(state.mode+r.level);r.won=true;if(!state.stars[state.mode].includes(r.level))state.stars[state.mode].push(r.level);message=state.mode==='guard'?'✦ 每条路都检查过了，所有小羊都安全！':'✦ 每只小羊都沿着安全的小路回家啦！';audio.effect('finish');save();}else{message=result.reason==='home'?'狼被隔开了，可是小羊回家的路也被堵住了。换个位置试试。':'还有一条绕过去的路！沿着橙色虚线，找找哪里需要围栏。';audio.effect('move');}render();
     if(r.won&&r.level<C.modes[state.mode].count-1){const m=state.mode,i=r.level;GameUX.queueNext({next,valid:()=>state.mode===m&&round().level===i&&round().won,button:$('next'),host:$('transition'),delay:5000,text:'守护成功，准备去下一片牧场…'});}
   }
   function trial(){if(busy)return;cancel();hinted='';result=C.check(level(),round().fences);message='正在检查每条岔路…';busy=true;render();const token=run,l=level(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

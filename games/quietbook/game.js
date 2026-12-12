@@ -42,7 +42,7 @@
   function equip(id){
     const item=A.catalog[id];picked=null;selected={slot:item.type};
     change(()=>{
-      const outfit=look().slots;outfit[item.type]=id;
+      Stamps.earn(id);const outfit=look().slots;outfit[item.type]=id;
       if(item.dress)delete outfit.bottom;
       if(item.type==='bottom'&&A.catalog[outfit.top]?.dress)outfit.top='cream-shirt';
     },'rotate');

@@ -19,18 +19,18 @@ function assertStable(s){
   if(s.phase==='playing')assert(C.hint(s),'live boards always have a legal move');
 }
 
-test('24 authored levels generate deterministic, playable, validated boards',()=>{
+test('48 authored levels generate deterministic, playable, validated boards',()=>{
   assert.deepEqual(C.IDS,['candyland','gemquest']);
   assert.deepEqual(new Set(C.levels('candyland').map(c=>c.type)),new Set(['order','score','jelly','ingredient','timed']));
   for(const id of C.IDS){
-    assert.equal(C.levels(id).length,12);
-    for(let level=0;level<12;level++)for(let seed=0;seed<15;seed++){
+    assert.equal(C.levels(id).length,24);
+    for(let level=0;level<C.levels(id).length;level++)for(let seed=0;seed<15;seed++){
       const a=C.fresh(id,level,seed),b=C.fresh(id,level,seed);
       assert.deepEqual(a,b);assertStable(a);assert.deepEqual(C.restore(id,a),a);
       assert.equal(a.phase,'playing');
     }
   }
-  assert.throws(()=>C.fresh('unknown'));assert.throws(()=>C.fresh('candyland',12));
+  assert.throws(()=>C.fresh('unknown'));assert.throws(()=>C.fresh('candyland',24));
 });
 
 test('invalid swaps are free, atomic, and cannot move a locked tile or ingredient',()=>{
@@ -139,7 +139,7 @@ test('timed levels use real supplied elapsed time, +5 second pickups, and explic
 });
 
 test('all authored levels can be won through legal play; final allowed move is a win',()=>{
-  for(const id of C.IDS)for(let level=0;level<12;level++){
+  for(const id of C.IDS)for(let level=0;level<C.levels(id).length;level++){
     let won=false;
     // The helper follows only public, deterministic hints; no goals, counters,
     // random values or boards are replaced to obtain these completions.

@@ -23,6 +23,10 @@
   const text=(key,value)=>{value=String(value??'');if($(key).textContent!==value)$(key).textContent=value;};
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   function save(){if(idleSaveTimer){clearTimeout(idleSaveTimer);idleSaveTimer=0;}try{if(s.phase==='won')bests[s.level]=Math.max(bests[s.level]||0,s.stars);const json=JSON.stringify({state:s,bests,history});if(json!==savedJSON){localStorage.setItem(KEY,json);savedJSON=json;}text('save-status','进度已保存 · 支持离线');}catch{text('save-status','当前无法保存进度');}}
+  function markLevel(i) {
+    const item=$('levels').options[i];
+    if(item)item.textContent='第 '+(i+1)+' 关'+(bests[i]?'　'+'★'.repeat(bests[i]):'');
+  }
   function remember(before){if(before&&s.moves!==before.moves){history.push(before);if(history.length>3)history.shift();}}
   function emit(list,item,max){if(list.length<max)list.push({...item,at:time});}
   function speak(value,duration=3){message=value;messageUntil=time+duration;text('feedback',value);}
@@ -31,7 +35,7 @@
     if(e.label)emit(labels,{x,y,text:e.label,color,life:.8},14);if(e.message)speak(e.message);
     const name=e.type==='burst'?'clear':e.type;audio.effect(name,{volume:name==='hit'?.17:name==='shoot'?.2:.38,rate:e.rate||1});
   }}
-  function ended(previous){if(previous!=='playing'||s.phase==='playing')return;resultAt=time+(reduced.matches?.15:s.phase==='won'?1:.35);audio.effect(s.phase==='won'?'finish':'over',{volume:.42});if(s.phase==='won'){emit(labels,{x:360,y:245,text:'★  好棒呀！  ★',color:'#edbb55',life:.95},14);if(!reduced.matches)for(let i=0;i<36;i++){const a=i*Math.PI/18;emit(particles,{x:360,y:340,vx:Math.cos(a)*180,vy:Math.sin(a)*170-100,color:['#e9ae66','#7abca7','#d794af','#80afd0'][i%4],star:i%3===0,life:.9},160);}}releaseHeld();save();status();if(s.phase==='won'&&s.level+1<G.levels){const won=s;GameUX.queueNext({button:$('resume'),host:$('overlay'),valid:()=>s===won&&!paused,next:start});}}
+  function ended(previous){if(previous!=='playing'||s.phase==='playing')return;resultAt=time+(reduced.matches?.15:s.phase==='won'?1:.35);audio.effect(s.phase==='won'?'finish':'over',{volume:.42});if(s.phase==='won'){Stamps.earn(s.level);emit(labels,{x:360,y:245,text:'★  好棒呀！  ★',color:'#edbb55',life:.95},14);if(!reduced.matches)for(let i=0;i<36;i++){const a=i*Math.PI/18;emit(particles,{x:360,y:340,vx:Math.cos(a)*180,vy:Math.sin(a)*170-100,color:['#e9ae66','#7abca7','#d794af','#80afd0'][i%4],star:i%3===0,life:.9},160);}}releaseHeld();save();markLevel(s.level);status();if(s.phase==='won'&&s.level+1<G.levels){const won=s;GameUX.queueNext({button:$('resume'),host:$('overlay'),valid:()=>s===won&&!paused,next:start});}}
   function action(type,p={},rememberAction=true){if(paused||s.phase!=='playing')return false;const old=s.phase,before=rememberAction?clone(s):null;const result=G.act(s,type,p)||{};fx(result.events);if(result.ok){remember(before);hint=null;if(rememberAction)save();}ended(old);if(type!=='pointermove')status();wake();return !!result.ok;}
   function controls(){if(updatingControls)return;updatingControls=true;const all=G.controls(s)||[],active=touchGame&&(id!=='buildracer'||s.mode==='run');
     if(active!==touchActive){touchActive=active;releaseHeld();document.body.classList.toggle('touch-game',active);}
@@ -87,7 +91,7 @@
   $('resume').onclick=start;$('retry').onclick=()=>{reset(s.level);start();};$('pause').onclick=()=>paused?start():pause();$('undo').onclick=undo;$('hint').onclick=()=>{hint=G.hint(s);speak(typeof hint==='string'?hint:hint?.text||'仔细观察，再试试另一种顺序。',8);wake();};
   $('levels').onchange=()=>{const level=Number($('levels').value);dialog('去另一关？','当前关卡会重新开始，星星记录会保留。',()=>reset(level));$('levels').value=s.level;};$('restart').onclick=()=>dialog('重新开始这一关？','本关进度将重置，已得到的星星记录会保留。',()=>reset(s.level));$('help').onclick=()=>dialog('怎么玩',instructions+'\n\n暂停、切到后台都不会消耗时间。刷新后点击继续；可以撤销最近三次操作，或重试这一关。',null);$('cancel').onclick=()=>closeDialog(false);$('confirm').onclick=()=>closeDialog(true);$('dialog').addEventListener('cancel',e=>{e.preventDefault();closeDialog(false);});
   $('sound').onclick=()=>{sound=audio.toggle();try{localStorage.setItem('childgame.sound',sound?'on':'off');}catch{}audio.unlock(true);audio.sync();};document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();cancelAnimationFrame(raf);raf=0;}else wake();});window.addEventListener('blur',()=>{if(!paused)pause();});window.addEventListener('pagehide',()=>{clearIdleTimers();save();});window.addEventListener('pageshow',wake);new ResizeObserver(fit).observe(document.querySelector('.stage'));
-  $('levels').replaceChildren(...Array.from({length:G.levels},(_,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`第 ${i+1} 关`;return o;}));document.documentElement.style.setProperty('--accent',G.meta.color);
+  $('levels').replaceChildren(...Array.from({length:G.levels},(_,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`第 ${i+1} 关`;return o;}));for(let i=0;i<G.levels;i++)markLevel(i);document.documentElement.style.setProperty('--accent',G.meta.color);
   if(touchGame){touch=createTouchControls({mount:$('touch-controls'),axis:id==='buildracer'?null:id==='fireice'?'horizontal':'four',onMove:({keys})=>setInput('joystick',keys),onAction:controlAction});$('touch-note').textContent=touchHelp[id];}
   GameUX.configure({suspend(){clearIdleTimers();releaseHeld();cancelAnimationFrame(raf);raf=0;last=0;save();},resume(){audio.sync();wake();}});
   clearInput(s);window.ExtraGame={snapshot:()=>clone(s),paused:()=>paused,inputs:()=>[...inputActions()],history:()=>history.length,effects:()=>({particles:particles.length,rings:rings.length,labels:labels.length,raf:!!raf}),restore};status();fit();wake();

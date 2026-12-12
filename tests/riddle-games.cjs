@@ -4,7 +4,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {setup}=require('./helpers/extra-browser.cjs');
 const {ids,game,plan,perform,settle}=require('./helpers/riddles.cjs');
 
-test('five riddles: all fifty levels finish through touch controls, save their result and reach the next level',{timeout:300000},async t=>{
+test('five riddles: all hundred levels finish through touch controls, save their result and reach the next level',{timeout:600000},async t=>{
   const h=await setup();try{
     await h.page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
     await h.page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
@@ -20,7 +20,7 @@ test('five riddles: all fifty levels finish through touch controls, save their r
         await h.page.reload();assert.deepEqual(await h.snap(),s,'completed puzzle reloads exactly');assert.equal(await h.page.evaluate(()=>ExtraGame.paused()),true);
         await (await uxControl(h.page,'#resume')).click({force:true});assert.equal((await h.snap()).level,level<G.levels-1?level+1:level);assert.equal((await h.snap()).phase,'playing');
       }
-      t.diagnostic(id+': ten complete touch solutions, save/reopen and next level');
+      t.diagnostic(id+': twenty complete touch solutions, save/reopen and next level');
     }
   }finally{await h.close();}
 });

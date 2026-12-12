@@ -278,6 +278,7 @@ function update(dt) {
       if (enemy.hp <= 0) {
         enemy.dead = true;
         score += enemy.sturdy ? 20 : 10;
+        Stamps.earn(score);
         saveBest();
         updateHud();
         burst(enemy.x, enemy.y, enemy.sturdy ? "#cdb7ff" : "#82dcff", 12);

@@ -61,7 +61,7 @@
     if(!bomb){const angle=Math.atan2(to.y-from.y,to.x-from.x);for(const sign of [-1,1])halves.push({...f,x:f.x+Math.cos(angle+Math.PI/2)*sign*8,y:f.y+Math.sin(angle+Math.PI/2)*sign*8,vx:f.vx+Math.cos(angle+Math.PI/2)*sign*100,vy:f.vy*.25-70,angle:angle,spin:sign*1.7,side:sign,life:1.1});}
     labels.push({x:f.x,y:f.y,text:bomb?'−20':f.combo>1?`连切 ${f.combo}！ +15`:'+10',color,life:.8});
     if(bomb){$('toast').textContent='小心炸弹！−20 分';toastTime=1.1;audio.effect('crash',{volume:.24});}
-    else{audio.effect('collect',{rate:.9+Math.min(f.combo,5)*.08,volume:.22});if(f.combo>1){$('toast').textContent=`一划连切 ${f.combo} 个！`;toastTime=.8;}}
+    else{Stamps.earn(f.combo);audio.effect('collect',{rate:.9+Math.min(f.combo,5)*.08,volume:.22});if(f.combo>1){$('toast').textContent=`一划连切 ${f.combo} 个！`;toastTime=.8;}}
     if(particles.length>240)particles.splice(0,particles.length-240);if(halves.length>40)halves.splice(0,halves.length-40);if(labels.length>16)labels.splice(0,labels.length-16);
     updateToast();
   }

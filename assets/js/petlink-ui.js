@@ -2,6 +2,7 @@
 (()=>{
   const C=PetLinkCore,A=PetLinkArt,$=id=>document.getElementById(id),key='childgame.petlink.v1';
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),canvas=$('board'),ctx=canvas.getContext('2d');
+  const totalLevels=C.levels().length;
   let s=C.fresh(),progress={},sound=true;
   try{s=C.restore(JSON.parse(localStorage.getItem(key)));sound=localStorage.getItem('childgame.sound')!=='off';const p=JSON.parse(localStorage.getItem(key+'.progress'));if(p&&typeof p==='object'&&!Array.isArray(p))progress=p;}catch{}
   let paused=s.mode==='timed'&&s.phase==='playing',started=s.pairs>0,view=C.clone(s.board),queue=[],active=null,busy=false,raf=0;
@@ -28,9 +29,9 @@
   function stopClock(){clearTimeout(clockTimer);clockTimer=0;lastClock=0;}
   function syncClock(){const active=!paused&&!busy&&!document.hidden&&!$('dialog').open&&!GameUX.isMenuOpen()&&s.phase==='playing'&&(s.timeLeft!==null||s.comboLeft>0);if(!active)stopClock();else if(!clockTimer){if(!lastClock)lastClock=performance.now();clockTimer=setTimeout(tickClock,100);}}
   let earnedWin=false;
-  function offerAdvance(){if(!earnedWin||busy||s.phase!=='won')return;earnedWin=false;if(s.level>=11)return;const won=s;GameUX.queueNext({button:$('next'),host:$('result'),valid:()=>s===won&&!paused,next:()=>{reset(s.level+1);if(paused)pause();}});}
+  function offerAdvance(){if(!earnedWin||busy||s.phase!=='won')return;earnedWin=false;if(s.level>=totalLevels-1)return;const won=s;GameUX.queueNext({button:$('next'),host:$('result'),valid:()=>s===won&&!paused,next:()=>{reset(s.level+1);if(paused)pause();}});}
   function status(){
-    const cfg=C.level(s.level);text('level-title',`${s.level+1} / 12 · ${cfg.name}`);text('flow',C.flows[cfg.flow]);
+    const cfg=C.level(s.level);text('level-title',`${s.level+1} / ${totalLevels} · ${cfg.name}`);text('flow',C.flows[cfg.flow]);
     text('level-note',cfg.flow==='none'?'最多两个拐角，也能从棋盘外围绕行。':`配对后${C.flows[cfg.flow]}，看看新的相遇路线。`);
     text('pairs',`${s.pairs} / ${s.cols*s.rows/2}`);text('score',s.score);text('best',`最好 ${Number(progress[`${s.mode}:${s.level}`])||0}`);
     text('combo',s.combo>1?`连消 ×${s.combo}`:'找到好朋友');text('hint',`提示 · ${s.hintsLeft}`);text('shuffle',`重排 · ${s.shufflesLeft}`);
@@ -39,7 +40,7 @@
     $('pause').disabled=s.phase!=='playing';text('pause',paused?(started?'▶ 继续':'▶ 开始'):'Ⅱ 暂停');
     $('resume').hidden=!paused||s.phase!=='playing';$('resume').querySelector('strong').textContent=started?'小伙伴等你回来':'准备好了吗？';$('resume').querySelector('small').textContent=started?'点这里继续':'点这里开始';
     const finished=!busy&&s.phase!=='playing';$('result').hidden=!finished;
-    if(finished){text('result-title',s.phase==='won'?'都找到好朋友啦！':'再观察一次吧');text('result-text',s.phase==='won'?`完成 ${s.pairs} 对，获得 ${s.score} 分！`:`时间到了，已找到 ${s.pairs} 对。也可以选择「慢慢练习」。`);$('next').hidden=s.phase!=='won';text('next',s.level===11?'回到第一关':'下一关 →');}
+    if(finished){text('result-title',s.phase==='won'?'都找到好朋友啦！':'再观察一次吧');text('result-text',s.phase==='won'?`完成 ${s.pairs} 对，获得 ${s.score} 分！`:`时间到了，已找到 ${s.pairs} 对。也可以选择「慢慢练习」。`);$('next').hidden=s.phase!=='won';text('next',s.level===totalLevels-1?'回到第一关':'下一关 →');}
     for(let i=0;i<cells.length;i++){
       const el=cells[i],tile=s.board[i];el.classList.toggle('empty',!tile);el.classList.toggle('selected',selected===i);el.classList.toggle('hinted',!!hinted?.pair.includes(i));
       const label=`第${Math.floor(i/s.cols)+1}行第${i%s.cols+1}列 ${tile?A.names[tile.pet]:'空位'}`;
@@ -113,7 +114,7 @@
     if(selected<0){selected=i;audio.effect('move',{volume:.15});status();requestDraw();return;}
     const before=C.clone(s),result=C.play(s,selected,i);
     if(!result.ok){selected=i;say(result.reason==='different'?'这两只不一样，再找找同样的小伙伴。':'这条路被挡住啦，试试不超过两个拐角的路线。');audio.effect('rotate',{volume:.13});status();requestDraw();return;}
-    history.push(before);history=history.slice(-24);save();record();earnedWin=s.phase==='won';
+    history.push(before);history=history.slice(-24);save();record();earnedWin=s.phase==='won';if(earnedWin)Stamps.earn(s.level);
     flash(`${s.combo>1?`连消 ×${s.combo} · `:''}+${result.earned}${result.bonus?`  +${Number(result.bonus.toFixed(2))}秒`:''}`);
     say(result.automatic?'暂时没有配对，已免费重排。提示和重排次数都保留。':result.path.length>2?`绕过 ${result.path.length-2} 个拐角，找到好朋友啦！`:'一条直线，找到好朋友啦！');animate(result.frames);
   }
@@ -137,7 +138,7 @@
   $('hint').onclick=()=>{if(paused||busy)return;const found=C.useHint(s);if(found){hinted=found;selected=-1;save();status();draw();audio.effect('collect',{volume:.2});say('这两个小伙伴可以连接，看看亮起的路线。');}};
   $('shuffle').onclick=()=>{if(paused||busy)return;const before=C.clone(s),result=C.shuffle(s);if(result.ok){history.push(before);history=history.slice(-24);save();say('换好位置了，空位和剩余宠物都保留。');animate(result.frames);}};
   $('undo').onclick=()=>{if(!history.length)return;GameUX.cancelNext();earnedWin=false;pointer=null;finish();s=history.pop();selected=-1;hinted=null;lastClock=performance.now();save();finish();say('已回到上一步，换一条路线试试。');};
-  $('result-undo').onclick=()=>$('undo').onclick();$('retry').onclick=()=>reset();$('next').onclick=()=>reset((s.level+1)%12);
+  $('result-undo').onclick=()=>$('undo').onclick();$('retry').onclick=()=>reset();$('next').onclick=()=>reset((s.level+1)%totalLevels);
   $('restart').onclick=()=>ask('重新开始这一关？','本关会重新排列，已经完成的关卡记录会保留。',()=>reset());
   $('levels').onchange=event=>{const n=Number(event.target.value);event.target.value=s.level;if(n!==s.level)ask('切换关卡？','当前这一关会重新开始。',()=>reset(n));};
   $('mode').onchange=event=>{const mode=event.target.value;event.target.value=s.mode;if(mode!==s.mode)ask(mode==='practice'?'进入慢慢练习？':'进入计时挑战？','当前这一关会重新开始。慢慢练习没有时间限制。',()=>reset(s.level,mode));};

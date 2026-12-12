@@ -25,6 +25,7 @@
     cancelNext();
     if (document.hidden || menu?.open || !valid()) return;
     const banner = document.createElement('div'); banner.className = 'ux-next'; banner.setAttribute('role', 'status');
+    banner.style.setProperty('--ux-wait',delay+'ms');
     const label = document.createElement('span'); label.textContent = text;
     const stay = document.createElement('button'); stay.type = 'button'; stay.textContent = '留在这里'; stay.onclick = cancelNext;
     banner.append(label, stay); (host || button?.parentElement || document.querySelector('main')).append(banner);

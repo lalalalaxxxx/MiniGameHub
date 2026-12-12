@@ -1,28 +1,46 @@
 (function (root) {
   'use strict';
   const ID = 'firefly', X = 60, Y = 150, SIZE = 600;
-  // Boards are made by legal presses from all-on. The solver independently
-  // minimizes all 512 / 65536 possible press sets, including the 4x4 nullspace.
   const LEVELS = [
     { n: 3, presses: [4] }, { n: 3, presses: [0,8] }, { n: 3, presses: [0,4,8] },
     { n: 3, presses: [0,2,6,8] }, { n: 3, presses: [0,2,4,6,8] },
     { n: 4, presses: [2,5,14] }, { n: 4, presses: [2,4,10,12] },
     { n: 4, presses: [0,2,6,8,11] }, { n: 4, presses: [0,5,7,8,11,12] },
-    { n: 4, presses: [2,3,5,6,7,9,10] }
+    { n: 4, presses: [2,3,5,6,7,9,10] },
+    {"n":5,"presses":[2,10,12,14,22]},
+    {"n":5,"presses":[0,4,6,18,20,24]},
+    {"n":5,"presses":[1,3,10,12,14,21,23]},
+    {"n":5,"presses":[0,3,5,11,14,16,22,24]},
+    {"n":5,"presses":[1,4,5,8,9,12,15,17,21]},
+    {"n":5,"presses":[0,2,4,6,8,16,18,20,22,24]},
+    {"n":5,"presses":[0,3,7,9,10,11,13,14,16,19,22]},
+    {"n":5,"presses":[1,2,4,6,8,10,12,14,17,20,21,23]},
+    {"n":5,"presses":[0,1,5,6,8,9,11,13,15,18,20,22,24]},
+    {"n":5,"presses":[0,1,2,3,4,5,9,10,14,15,19,20,21,22,23,24]}
   ];
   LEVELS.forEach(l => { Object.freeze(l.presses); Object.freeze(l); }); Object.freeze(LEVELS);
-  const tables = new Map(), endings = new WeakMap();
+  const endings = new WeakMap();
   function pop(n) { let count = 0; for (; n; n &= n - 1) count++; return count; }
   function influence(n, index) { const x = index % n, y = Math.floor(index / n); let mask = 0; for (const [dx, dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < n && yy >= 0 && yy < n) mask |= 1 << (yy * n + xx); } return mask; }
-  function table(n) {
-    if (tables.has(n)) return tables.get(n);
-    const masks = Array.from({ length: n * n }, (_, i) => influence(n, i)), best = new Map(); let previous = 0, effect = 0, count = 0;
-    for (let i = 0; i < 1 << n * n; i++) { const gray = i ^ i >>> 1; if (i) { const bit = gray ^ previous, index = 31 - Math.clz32(bit); effect ^= masks[index]; count += gray & bit ? 1 : -1; } const old = best.get(effect); if (!old || count < old.count) best.set(effect, { mask: gray, count }); previous = gray; }
-    const value = { masks, best }; tables.set(n, value); return value;
+  // Once the first row is chosen, each dark cell forces a press just
+  // beneath it. Try at most 32 first rows, retaining the shortest route.
+  function shortest(n, delta) {
+    let best = null;
+    for (let first = 0; first < 1 << n; first++) {
+      let left = delta, mask = 0;
+      for (let i = 0; i < n*n; i++) {
+        if (i < n ? first & (1 << i) : left & (1 << (i - n))) {
+          left ^= influence(n, i);
+          mask |= 1 << i;
+        }
+      }
+      if (!left && (!best || pop(mask) < best.count)) best = { mask, count: pop(mask) };
+    }
+    return best;
   }
-  function solve(s) { const n = LEVELS[s.level].n, best = table(n).best.get(s.mask ^ ((1 << n * n) - 1)); return best ? Array.from({ length: n * n }, (_, index) => ({ type: 'flip', index })).filter(a => best.mask & 1 << a.index) : null; }
+  function solve(s) { const n = LEVELS[s.level].n, best = shortest(n,s.mask ^ ((1 << n * n) - 1)); return best ? Array.from({ length: n * n }, (_, index) => ({ type: 'flip', index })).filter(a => best.mask & 1 << a.index) : null; }
   function initial(level) { const l = LEVELS[level]; let mask = (1 << l.n * l.n) - 1; for (const index of l.presses) mask ^= influence(l.n, index); return mask; }
-  function create(level = 0, seed = 1) { level = Number.isFinite(level) ? Math.max(0,Math.min(9,Math.floor(level))) : 0; seed >>>= 0; const s = { v: 1, id: ID, level, seed, rng: seed, phase: 'playing', score: 0, stars: 0, moves: 0, t: 0, mask: initial(level), selected: Math.floor(LEVELS[level].n * LEVELS[level].n / 2), par: 0, anims: [] }; s.par = solve(s).length; return s; }
+  function create(level = 0, seed = 1) { level = Number.isFinite(level) ? Math.max(0,Math.min(LEVELS.length-1,Math.floor(level))) : 0; seed >>>= 0; const s = { v: 1, id: ID, level, seed, rng: seed, phase: 'playing', score: 0, stars: 0, moves: 0, t: 0, mask: initial(level), selected: Math.floor(LEVELS[level].n * LEVELS[level].n / 2), par: 0, anims: [] }; s.par = solve(s).length; return s; }
   function center(s, index) { const n = LEVELS[s.level].n, cell = SIZE / n; return { x: X + (index % n + .5) * cell, y: Y + (Math.floor(index / n) + .5) * cell }; }
   function flip(s, index) {
     const n = LEVELS[s.level].n; if (!Number.isInteger(index) || index < 0 || index >= n * n) return { ok: false, events: [] };
@@ -79,15 +97,15 @@
   function controls(s) {const n=LEVELS[s.level].n;return[{id:'left',label:'上一只'},{id:'flip',label:`点第 ${Math.floor(s.selected/n)+1} 行 ${s.selected%n+1} 列`},{id:'right',label:'下一只'}];}
   function validate(s) {
     const nat=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max,finite=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max;
-    if(!s||s.v!==1||s.id!==ID||!nat(s.level,9)||!nat(s.seed,4294967295)||s.rng!==s.seed||!['playing','won'].includes(s.phase)||!nat(s.moves,10000000)||!finite(s.t,10000000))return false;
+    if(!s||s.v!==1||s.id!==ID||!nat(s.level,LEVELS.length-1)||!nat(s.seed,4294967295)||s.rng!==s.seed||!['playing','won'].includes(s.phase)||!nat(s.moves,10000000)||!finite(s.t,10000000))return false;
     const n=LEVELS[s.level].n,all=(1<<n*n)-1;
-    if(!nat(s.mask,all)||!nat(s.selected,n*n-1)||s.par!==create(s.level,s.seed).par||!Array.isArray(s.anims)||s.anims.length>n*n||!table(n).best.has(s.mask^all))return false;
-    const distance=table(n).best.get(s.mask^initial(s.level));if(!distance||distance.count>s.moves||(distance.count&1)!==(s.moves&1)||(!s.moves&&s.anims.length))return false;
+    if(!nat(s.mask,all)||!nat(s.selected,n*n-1)||s.par!==create(s.level,s.seed).par||!Array.isArray(s.anims)||s.anims.length>n*n||!shortest(n,s.mask^all))return false;
+    const distance=shortest(n,s.mask^initial(s.level));if(!distance||distance.count>s.moves||(distance.count&1)!==(s.moves&1)||(!s.moves&&s.anims.length))return false;
     if(s.anims.some(a=>!a||!nat(a.index,n*n-1)||!finite(a.t,.605)||(a.delay!==0&&a.delay!==.055))||new Set(s.anims.map(a=>a.index)).size!==s.anims.length)return false;
     const won=s.mask===all;if((s.phase==='won')!==won)return false;
     if(!won)return s.stars===0&&s.score===0;
     return s.moves>0&&s.stars===(s.moves<=s.par+2?3:s.moves<=s.par*2+3?2:1)&&s.score===Math.max(100,1000+s.level*100-Math.max(0,s.moves-s.par)*25);
   }
-  const G={id:ID,meta:{title:'萤火灯阵',category:'解谜',blurb:'点亮小萤火虫和它的邻居，让整片夜色闪起星光。',tags:['逻辑','规律','观察'],color:'#b4c786',instructions:['点击一只萤火虫，自己和上下左右的伙伴都会改变亮暗。斜角不会改变。','星星表示亮着，月牙表示睡着。让所有伙伴同时亮起来就过关。','同一格点两次会恢复原样。没有倒计时，可以撤销，也能从“更多”查看提示。']},levels:10,create,act,step,draw,hud,controls,hint,validate,solve,center,influence,layouts:LEVELS,needsFrame:s=>s.phase==='playing'&&s.anims.length>0};
+  const G={id:ID,meta:{title:'萤火灯阵',category:'解谜',blurb:'点亮小萤火虫和它的邻居，让整片夜色闪起星光。',tags:['逻辑','规律','观察'],color:'#b4c786',instructions:['点击一只萤火虫，自己和上下左右的伙伴都会改变亮暗。斜角不会改变。','星星表示亮着，月牙表示睡着。让所有伙伴同时亮起来就过关。','同一格点两次会恢复原样。没有倒计时，可以撤销，也能从“更多”查看提示。']},levels:LEVELS.length,create,act,step,draw,hud,controls,hint,validate,solve,center,influence,layouts:LEVELS,needsFrame:s=>s.phase==='playing'&&s.anims.length>0};
   (root.ExtraGames||(root.ExtraGames={}))[ID]=G;if(typeof module!=='undefined'&&module.exports)module.exports=G;
 })(typeof globalThis!=='undefined'?globalThis:this);

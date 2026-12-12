@@ -89,6 +89,7 @@
       FX.advance(fx,dt*speed,events);
       for(let type=0;type<3;type++)if(events.some(e=>e.kind==='shot'&&e.type===type))audio.effect(['shoot','rotate','merge'][type],{volume:.3});
       if(events.some(e=>e.kind==='impact'))audio.effect('hit',{volume:.18});
+      if(events.some(e=>e.kind==='wave'||e.kind==='won'))Stamps.earn(s.wave);
       if(events.some(e=>e.kind==='clear'))audio.effect('collect',{volume:.22});
       if (events.some(e => e.kind === 'leak')) audio.effect('hit', { volume: .07 });
       if (events.some(e => ['wave', 'won', 'lost'].includes(e.kind))) { save(); render(); say(s.phase === 'won' ? `${C.waves(s)} 波全部守住了！` : s.phase === 'lost' ? '换个布置再试试，你一定有新办法。' : `这一波完成！奖励 ${C.advanced(s)?25:35} 颗星星，10 秒后自动开始下一波。`); audio.effect(s.phase === 'lost' ? 'over' : 'finish', { volume: .12 }); }

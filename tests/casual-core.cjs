@@ -1,14 +1,14 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {C,advance,settle,bubble,brick,miner,rope,snail}=require('./helpers/casual');
-test('Casual: all 50 authored levels have legal complete solutions; rope and snail allow three stars',()=>{
+test('Casual: all 75 authored levels have legal complete solutions; rope and snail allow three stars',()=>{
  for(const [id,solve] of Object.entries({bubblepop:bubble,brickball:brick,goldminer:miner,ropefeast:rope,snailquest:snail})){
-  for(let level=0;level<10;level++){const s=C.fresh(id,level,37);solve(s);assert.equal(s.phase,'won',id+' '+level);if(['ropefeast','snailquest'].includes(id))assert.equal(s.stars,3,id+' '+level);assert.deepEqual(C.restore(id,s),s,id+' terminal save');const frozen=C.clone(s);advance(s,2);assert.deepEqual(s,frozen);}
-  console.log('PASS ten levels '+id);
+  for(let level=0;level<C.LEVELS;level++){const s=C.fresh(id,level,37);solve(s);assert.equal(s.phase,'won',id+' '+level);if(['ropefeast','snailquest'].includes(id))assert.equal(s.stars,3,id+' '+level);assert.deepEqual(C.restore(id,s),s,id+' terminal save');const frozen=C.clone(s);advance(s,2);assert.deepEqual(s,frozen);}
+  console.log('PASS fifteen levels '+id);
  }
 });
 test('Casual: seeded bubble supply and mine scatter remain achievable',()=>{
- for(const seed of [0,901,4294967295])for(const level of [0,5,9])for(const [id,solve] of [['bubblepop',bubble],['goldminer',miner]]){const s=C.fresh(id,level,seed);solve(s);assert.equal(s.phase,'won',`${id}/${level}/${seed}`);}
+ for(const seed of [0,901,4294967295])for(const level of [0,5,9,11,14])for(const [id,solve] of [['bubblepop',bubble],['goldminer',miner]]){const s=C.fresh(id,level,seed);solve(s);assert.equal(s.phase,'won',`${id}/${level}/${seed}`);}
 });
 test('Casual: midflight saves resume deterministically, and frame chunking preserves physics',()=>{
  for(const id of Object.keys(C.META)){

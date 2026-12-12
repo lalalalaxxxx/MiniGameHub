@@ -11,3 +11,52 @@ body[data-game=aquarium] .swimmer.eating{filter:drop-shadow(0 0 5px #fff4a7)}
 body[data-game=aquarium] .side .pickers{gap:5px}
 body[data-game=aquarium] .side .pickers button{padding:6px 10px}
 .tile-face{display:inline-block;pointer-events:none;will-change:transform}
+
+/* Ice cream cart, stitched canopy, tiled counter and waffle cups. */
+.ice-scene{
+  overflow:hidden;isolation:isolate;
+  background:
+    radial-gradient(ellipse 86px 10px at 50% 90%,#84485626 85%,transparent),
+    linear-gradient(transparent 82%,#fffcf4 82% 85%,#f3b084 85% 88%,#e59971 88%),
+    radial-gradient(circle,#fff9 1.6px,transparent 2px) center/24px 24px,
+    linear-gradient(#bee8e5,#fff6d6);
+}
+.ice-scene::before,.ice-scene::after{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:22px}
+.ice-scene::before{background:repeating-linear-gradient(90deg,#ec8391 0 32px,#fff7df 32px 64px)}
+.ice-scene::after{
+  top:8px;height:30px;
+  background:radial-gradient(circle at 16px 8px,#ec8391 15.5px,transparent 16px) 0 0/64px 30px,
+    radial-gradient(circle at 48px 8px,#fff7df 15.5px,transparent 16px) 0 0/64px 30px;
+  filter:drop-shadow(0 3px 0 #96504e26)
+}
+.ice-stack{top:6%}
+.ice-cup{position:relative;display:grid;place-items:center}
+.ice-cup.cup0{
+  background:
+    repeating-linear-gradient(45deg,#b66e3555 0 3px,#ffe1a675 3px 5px,transparent 5px 17px),
+    repeating-linear-gradient(-45deg,#b66e3555 0 3px,#ffe1a675 3px 5px,transparent 5px 17px),
+    linear-gradient(90deg,#e89843,#ffd083 38%,#df913e)
+}
+.ice-cup:is(.cup1,.cup2){background-image:repeating-linear-gradient(100deg,transparent 0 13px,#ffffff52 13px 24px);box-shadow:inset 0 9px #fff8,inset 0 13px #81595823}
+.ice-cup span{display:block;position:relative;width:16px;height:11px;top:4px;border-radius:0 0 20px 20px;background:#714450}
+.ice-cup span::before,.ice-cup span::after{position:absolute;content:"";width:7px;height:10px;top:-9px;border-radius:50%;background:#50384d;box-shadow:0 11px 0 1px #ed778b97}
+.ice-cup span::before{left:-13px}.ice-cup span::after{right:-13px}
+.scoop{
+  position:relative;
+  background:radial-gradient(ellipse at 32% 23%,#fff9 0 8%,transparent 10%),
+    radial-gradient(ellipse at 64% 24%,#fff6 0 2%,transparent 3%),
+    radial-gradient(ellipse at 48% 38%,#ffffff42,transparent 56%),var(--flavor);
+  box-shadow:inset -7px -7px #7045491a,0 3px 3px #80505526;
+}
+.scoop::before,.scoop::after{
+  content:"";position:absolute;top:51%;left:11%;height:4px;width:10px;border-radius:4px;
+  background:#fff4bf;box-shadow:22px 8px #fff,36px -9px #dd6788,61px 1px #fff5bc;rotate:8deg
+}
+.scoop::after{top:44%;left:24%;rotate:-16deg;background:#ff839e;box-shadow:16px 12px #a4d6af,50px 15px #fff}
+.scoop[data-flavor="2"]::after,.scoop[data-flavor="3"]::after{background:#774444;box-shadow:16px 12px #955341,50px 15px #673849}
+.order-card .ready::after{content:" ✓";color:#247252;font-weight:bold}
+.empty-ice{color:#5e5360;background:#fff8;border-radius:20px;padding:6px 12px}
+
+.ice-scene .ice-stack{top:0}
+[data-screen=cozy].screen-fit .ice-scene .ice-stack{transform:scale(.59)}
+@media(max-width:680px){.ice-scene .ice-stack{transform:scale(.94)}}

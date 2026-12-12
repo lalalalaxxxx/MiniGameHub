@@ -28,6 +28,24 @@ let mode = "play";
 let celebrated = false;
 let animating = false;
 let queuedDirection = null;
+const undoBtn = document.querySelector("#undo");
+const snapshots = [];
+undoBtn.onclick = () => {
+  if (animating || !snapshots.length) return;
+  GameUX.cancelNext();
+  generation++;
+  queuedDirection = null;
+  const previous = snapshots.pop();
+  tileLayerEl.replaceChildren();
+  grid = previous.cells.map((row,r) => row.map((value,c) =>
+    value ? makeTile(value,r,c,false) : null));
+  celebrated = previous.celebrated;
+  setScore(previous.score);
+  mode = "play";
+  hideOverlay();
+  undoBtn.disabled = !snapshots.length;
+  gameAudio.effect("move", {rate:.82, volume:.35});
+};
 let generation = 0;
 let tileId = 0;
 let soundOn = true;
@@ -214,6 +232,7 @@ function finishMove(plan, token) {
     tile.col = tile.toCol;
     if (tile.nextValue) {
       tile.value = tile.nextValue;
+      Stamps.earn(tile.value);
       tile.nextValue = null;
       paintTile(tile);
       tile.el.classList.add("merge");
@@ -226,6 +245,7 @@ function finishMove(plan, token) {
   setScore(score + plan.gained);
   spawn();
   animating = false;
+  undoBtn.disabled = false;
   if (plan.gained) gameAudio.effect("merge");
 
   if (!celebrated && has2048()) {
@@ -243,7 +263,7 @@ function finishMove(plan, token) {
   if (queuedDirection && mode === "play") {
     const direction = queuedDirection;
     queuedDirection = null;
-    requestAnimationFrame(() => move(direction));
+    requestAnimationFrame(() => { if(token===generation)move(direction); });
   }
   gameAudio.sync();
 }
@@ -255,8 +275,12 @@ function move(direction) {
     queuedDirection = direction;
     return false;
   }
+  const cells = grid.map(row => row.map(tile => tile?.value || 0));
   const plan = planMove(direction);
   if (!plan.changed) return false;
+  snapshots.push({cells,score,celebrated});
+  if (snapshots.length > 12) snapshots.shift();
+  undoBtn.disabled = true;
 
   gameAudio.effect("move", { volume: .4 });
   animating = true;
@@ -275,6 +299,8 @@ function move(direction) {
 }
 
 function fresh() {
+  snapshots.length = 0;
+  undoBtn.disabled = true;
   GameUX.cancelNext();
   generation += 1;
   grid = Array.from({ length: 4 }, () => Array(4).fill(null));

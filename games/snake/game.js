@@ -30,6 +30,7 @@ const snake = [];
 let dir = { x: 1, y: 0 };
 let queuedDir = null;
 let food = null;
+let coolDown = 0;
 let score = 0;
 let best = 0;
 let speed = 3.5;
@@ -109,6 +110,7 @@ function reset() {
   dir = { x: 1, y: 0 };
   queuedDir = null;
   score = 0;
+  coolDown = 0;
   speed = 3.5;
   running = false;
   paused = false;
@@ -164,7 +166,10 @@ function update(dt) {
     queuedDir = null;
   }
   const head = snake[0];
-  const distance = speed * dt / 1000;
+  const before = coolDown;
+  coolDown = Math.max(0,coolDown-dt);
+  if (before && !coolDown) hintEl.textContent = "每吃 5 颗果子，就能减速 4 秒";
+  const distance = speed * (coolDown ? .73 : 1) * dt / 1000;
   head.x += dir.x * distance;
   head.y += dir.y * distance;
 
@@ -205,7 +210,15 @@ function update(dt) {
     const tail = snake[snake.length - 1];
     snake.push({ x: tail.x, y: tail.y });
     score += 1;
+    Stamps.earn(score);
     remember();
+    if (score % 5 === 0) {
+      coolDown = 4000;
+      hintEl.textContent = "金果减速啦，趁现在绕开尾巴！";
+      gameAudio.effect("clear", {volume:.42});
+    } else if (score % 5 === 4) {
+      hintEl.textContent = "吃金果，慢下来 4 秒！";
+    }
     gameAudio.effect("collect");
     placeFood();
     speed = Math.min(6.2, 3.5 + score * 0.12);
@@ -227,7 +240,17 @@ function drawFood(x, y) {
   const cx = x * cell;
   const cy = y * cell;
   const radius = cell * FOOD_RADIUS;
-  ctx.fillStyle = "#ff6b93";
+  const golden = score % 5 === 4;
+  if (golden) {
+    ctx.fillStyle = "#ffc84c55";
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius*1.55, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = "#e49b24";
+    ctx.lineWidth = Math.max(1,cell*.035);
+    ctx.stroke();
+  }
+  ctx.fillStyle = golden ? "#ffae1c" : "#ff6b93";
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fill();
@@ -248,7 +271,7 @@ function draw() {
   snake.forEach((part, index) => {
     const pad = cell * 0.16;
     const size = cell - pad * 2;
-    ctx.fillStyle = index === 0 ? "#ff7eae" : index > snake.length * 0.55 ? "#d7c6ff" : "#ffb3d4";
+    ctx.fillStyle = coolDown && index !== 0 ? (index%2 ? "#65c6be" : "#b0e8d1") : index === 0 ? "#ff7eae" : index > snake.length * 0.55 ? "#d7c6ff" : "#ffb3d4";
     roundRect(part.x * cell - size / 2, part.y * cell - size / 2, size, size, cell * 0.22);
     ctx.fill();
     if (index !== 0) return;

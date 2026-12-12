@@ -57,6 +57,12 @@
         if(old)ghost(old,true);
         animate(el,[{transform:'perspective(500px) rotateY(-90deg)',opacity:0},{transform:'perspective(500px) rotateY(0deg)',opacity:1}],{delay:old?110:0,duration:180,fill:'backwards'});
       }else if(kind==='pipe')animate(el,old?.mask!==el.dataset.pipeMask?[{transform:'rotate(-90deg)'},{transform:'rotate(0deg)'}]:[{opacity:.3},{opacity:1}],{duration:240});
+      else if(kind==='drop'&&el.matches('.scoop,.topping')){
+        animate(el,[{transform:'translateY(-36px) rotate(-10deg)',opacity:0},
+          {transform:'scale(1.14,.85)',opacity:1,offset:.62},
+          {transform:'scale(.96,1.05)',offset:.8},{transform:'none'}],
+          {duration:420,easing:'ease-out'});
+      }
       else if(kind==='drop'){if(old&&key.startsWith('.tile'))ghost(old);animate(el,[{transform:'translateY(-28px) scale(.65)',opacity:.2},{transform:'translateY(3px) scale(1.06)',opacity:1,offset:.72},{transform:'translateY(0) scale(1)',opacity:1}],{delay:Math.min(index++*12,120),fill:'backwards'});}
       else animate(el,[{transform:kind==='enter'?'translateX(18px)':'scale(.85)',opacity:.4},{transform:'translateX(0) scale(1)',opacity:1}]);
     }

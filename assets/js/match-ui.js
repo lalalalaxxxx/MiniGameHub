@@ -8,7 +8,8 @@
   const specials = {row:'横向条纹',col:'纵向条纹',bomb:'包装炸弹',rainbow:'彩色炸弹',glow:'发光小鸟',fire:'燃火小鸟',lightning:'闪电小鸟',whirlwind:'黑旋风小鸟'};
   const palette = A.theme(id).colors;
   const modeNames = {practice:'慢慢练习',classic:'经典上升',pandora:'潘多拉',ice:'破冰挑战',fever:'狂热冲分'};
-  let s = C.fresh(id), sound = true, progress = {}, history = [], selected = -1, hints = [], drag = null;
+  const totalLevels=C.levels(id).length;
+  let s= C.fresh(id), sound = true, progress = {}, history = [], selected = -1, hints = [], drag = null;
   let view, active = null, queue = [], raf = 0, busy = false, paused = false, lastClock = 0, clockSave = 0, clockTimer = 0;
   let messageTimer = 0, pending = null, suppressClick = 0, ratio = 1, lastGoals = '', lastResult = '';
   const particles = [], rings = [], beams = [], sprites = new Map(), cells = [];
@@ -43,10 +44,10 @@
     if($('mode')) $('mode').value=s.mode||'practice';
   }
   let earnedWin=false;
-  function offerAdvance(){if(!earnedWin||busy||s.phase!=='won')return;earnedWin=false;if(s.level>=11)return;const won=s;GameUX.queueNext({button:$('next'),host:$('result'),valid:()=>s===won&&!paused,next:()=>reset(s.level+1)});}
+  function offerAdvance(){if(!earnedWin||busy||s.phase!=='won')return;earnedWin=false;if(s.level>=totalLevels-1)return;const won=s;GameUX.queueNext({button:$('next'),host:$('result'),valid:()=>s===won&&!paused,next:()=>reset(s.level+1)});}
   function status(boardChanged=true) {
     const conf=cfg(),shown=busy&&active?.frame.stats?{...s,...active.frame.stats}:s;
-    text('level-title',`${s.level+1} / 12 · ${conf.name}`);
+    text('level-title',`${s.level+1} / ${totalLevels} · ${conf.name}`);
     text('level-note',bird?'移动各列最顶端的小鸟，同色连通 3 只就爆破。':id==='candyland'?'交换相邻糖果，四连、五连和 T/L 形能合成特殊糖果。':'先解开锁链，再消除宝箱下方的宝石，让宝箱落到底部。');
     text('moves-label',s.movesLeft==null?'已经移动':'剩余步数');text('moves',s.movesLeft == null ? `${s.movesUsed} 次` : `${shown.movesLeft} 步`); text('score',shown.score);
     if($('timer')) {
@@ -70,8 +71,8 @@
     const resultKey=`${s.phase}:${s.score}:${s.level}`;
     if(finished&&resultKey!==lastResult){
       lastResult=resultKey;text('result-title',s.phase==='won'?'太棒啦！这一关完成了':'再试一次，也可以撤销');
-      text('result-text',s.phase==='won'?`获得 ${s.score} 分${s.level===11?' · 十二关都体验过后，还可以挑战更高分。':'，准备好再出发吧。'}`:`这次获得 ${s.score} 分。调整顺序，特殊组合会很有帮助。`);
-      text('next',s.level<11?'下一关 →':'回到第一关');$('next').hidden=s.phase!=='won';
+      text('result-text',s.phase==='won'?`获得 ${s.score} 分${s.level===totalLevels-1?' · 全部关卡体验过后，还可以挑战更高分。':'，准备好再出发吧。'}`:`这次获得 ${s.score} 分。调整顺序，特殊组合会很有帮助。`);
+      text('next',s.level<totalLevels-1?'下一关 →':'回到第一关');$('next').hidden=s.phase!=='won';
     }
     if(boardChanged)updateCells();syncClock();offerAdvance();
   }
@@ -199,7 +200,7 @@
         playFrames([{...swap,kind:'swap'},{...before,kind:'swap'}]);
       }else{status();requestDraw();}return;
     }
-    history.push(before);history=history.slice(-24);save();saveWin();earnedWin=s.phase==='won';
+    history.push(before);history=history.slice(-24);save();saveWin();earnedWin=s.phase==='won';if(earnedWin)Stamps.earn(s.level);
     say(s.phase==='won'?'完成啦！可以继续下一关。':bird?'选中最顶端的小鸟，再放到另一列顶部。':'组合特殊图块，可以触发更大的爆破。');
     playFrames(result.frames);audio.effect('move',{volume:.24});
   }
@@ -251,7 +252,7 @@
   $('undo').onclick=()=>{if(!history.length)return;GameUX.cancelNext();earnedWin=false;cancelDrag();finishAnimation();s=history.pop();selected=-1;hints=[];lastResult='';save();finishAnimation();say('已回到上一步，可以换一种走法。');};
   if($('result-undo'))$('result-undo').onclick=()=>$('undo').onclick();
   $('restart').onclick=()=>ask('重新开始这一关？','本关会重新排列，已经完成的关卡记录会保留。',()=>reset());
-  $('retry').onclick=()=>reset();$('next').onclick=()=>reset((s.level+1)%12);
+  $('retry').onclick=()=>reset();$('next').onclick=()=>reset((s.level+1)%totalLevels);
   $('levels').onchange=event=>{const n=Number(event.target.value);event.target.value=s.level;if(n!==s.level)ask('切换关卡？','当前这一关会重新开始。',()=>reset(n));};
   if($('mode'))$('mode').onchange=event=>{const mode=event.target.value;event.target.value=s.mode;if(mode!==s.mode)ask(`进入${modeNames[mode]}？`,'当前这一局会重新开始。计时模式可以随时暂停，离开页面也会暂停。',()=>reset(s.level,mode));};
   $('pause').onclick=()=>{if(s.phase!=='playing')return;finishAnimation();paused=!paused;lastClock=performance.now();status();requestDraw();audio.sync();};

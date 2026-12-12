@@ -11,7 +11,17 @@
     ['########','#  .   #','#  $   #','# ##   #','#  $ . #','# @    #','########'],
     ['########','# . .  #','#  $$  #','# #  . #','#  $   #','#   @  #','########'],
     ['########','# . .  #','# $ $  #','#   #. #','#  $   #','# @    #','########'],
-    ['########','#. . . #','# # # ##','#$ $ $ #','#  $  .#','# @    #','########']
+    ['########','#. . . #','# # # ##','#$ $ $ #','#  $  .#','# @    #','########'],
+    ["########","#   #  #","# $. $ #","# .$ . #","#   @  #","#  # # #","########"],
+    ["########","#. .   #","# @  $ #","## .   #","# $  ##","#   #  #","########"],
+    ["########","##     #","# $  # #","#  $@ #","#.    .#","#   . ##","########"],
+    ["########","#   #  #","# @ $ .#","# # $  #","# $  . #","#   # .#","########"],
+    ["########","#     .#","# # $  #","# $. @ #","# $    #","##   #.#","########"],
+    ["########","#      #","# . ## #","#  $#. #","# @$  #","#   .  #","########"],
+    ["########","#      #","# $.$###","# $@ # #","#  .  .#","#      #","########"],
+    ["########","#      #","# $@.  #","#. # $ #","# ##$  #","#     .#","########"],
+    ["########","#    . #","# $#  ##","# @.$  #","# $    #","# # .  #","########"],
+    ["########","# #..# #","#  $   #","# $ @. #","# $    #","#     ##","########"]
   ];
   const boards=MAPS.map(rows=>{const w=rows[0].length,h=rows.length,walls=[],goals=[],boxes=[];let player=0;rows.forEach((row,y)=>[...row].forEach((v,x)=>{const i=y*w+x;if(v==='#')walls.push(i);if(v==='.')goals.push(i);if(v==='$')boxes.push(i);if(v==='@')player=i;}));const floor=new Set(Array.from({length:w*h},(_,i)=>i).filter(i=>!walls.includes(i))),safe=new Set(goals),queue=goals.slice();for(let k=0;k<queue.length;k++)for(const [dx,dy]of Object.values(DIRS)){const a=queue[k]-dx-dy*w,b=a-dx-dy*w;if(floor.has(a)&&floor.has(b)&&!safe.has(a)){safe.add(a);queue.push(a);}}return{w,h,walls,goals,boxes,player,floor,safe};});
   const anims=new WeakMap(),gestures=new WeakMap(),pars=new Map();
@@ -30,7 +40,7 @@
       for(let k=0;k<a.boxes.length;k++)for(const [dir,[dx,dy]]of Object.entries(DIRS)){const d=dx+dy*b.w,from=a.boxes[k]-d,to=a.boxes[k]+d;if(!walk.has(from)||!b.safe.has(to)||occupied.has(to))continue;const boxes=a.boxes.slice();boxes[k]=to;queue.push({p:a.boxes[k],boxes,prev:head,dirs:walk.get(from).concat(dir)});}
     }return null;
   }
-  function create(level=0,seed=1){level=Math.max(0,Math.min(9,Math.floor(level)));seed>>>=0;const b=boards[level],s={v:1,id:ID,level,seed,rng:seed,phase:'playing',score:0,stars:0,moves:0,t:0,p:b.player,boxes:b.boxes.slice(),route:[]};if(!pars.has(level))pars.set(level,solve(s)?.length||1);return s;}
+  function create(level=0,seed=1){level=Math.max(0,Math.min(MAPS.length-1,Math.floor(level)));seed>>>=0;const b=boards[level],s={v:1,id:ID,level,seed,rng:seed,phase:'playing',score:0,stars:0,moves:0,t:0,p:b.player,boxes:b.boxes.slice(),route:[]};if(!pars.has(level))pars.set(level,solve(s)?.length||1);return s;}
   function dead(s){const b=boards[s.level];return s.boxes.filter(i=>!b.safe.has(i));}
   function result(s){const b=boards[s.level];s.moves=s.route.length;if(solved(b,s.boxes)){s.phase='won';s.stars=s.moves<=(pars.get(s.level)||1)+3?3:s.moves<=(pars.get(s.level)||1)*2+8?2:1;s.score=Math.max(100,1200+s.level*100-s.moves*5);}else{s.phase='playing';s.stars=0;s.score=0;}}
   function move(s,dir){const b=boards[s.level],n=transition(b,s.p,s.boxes,dir);if(!n)return{ok:false,events:[{type:'hit',...center(s,s.p),message:'这里过不去，箱子只能向前推，不能拉。',count:3}]};if(s.route.length>=4000)return{ok:false,events:[]};anims.set(s,{p:s.p,boxes:s.boxes.slice(),age:0,pushed:n.pushed});s.p=n.p;s.boxes=n.boxes;s.route.push(dir);result(s);const p=center(s,n.pushed<0?s.p:s.boxes[n.pushed]),onGoal=n.pushed>=0&&b.goals.includes(s.boxes[n.pushed]);const events=[{type:onGoal?'collect':n.pushed<0?'move':'drop',...p,color:onGoal?'#f2c85b':'#bf915e',label:onGoal?'到家啦！':undefined}];if(dead(s).length)events.push({type:'hit',...p,message:'箱子进了无法到达目标的死角，点「退一步」就能救回来。'});if(s.phase==='won')events.push({type:'clear',...p,color:'#f2c85b',label:'全部送到！'});return{ok:true,events};}
@@ -57,7 +67,7 @@
   function hud(s){const b=boards[s.level],done=s.boxes.filter(i=>b.goals.includes(i)).length;return{scoreLabel:'走了几步',score:s.moves,statLabel:'送到目标',stat:done+'/'+b.goals.length,goal:'把全部蜂蜜箱推到星星地垫',progress:done/b.goals.length,message:dead(s).length?'有箱子进了死角！点「退一步」恢复。':'滑动走一格，点相邻格也可以；箱子只能推，不能拉。'};}
   function controls(s){return[{id:'up',label:'↑ 向上'},{id:'left',label:'← 向左'},{id:'down',label:'↓ 向下'},{id:'right',label:'→ 向右'},{id:'back',label:'↶ 退一步',disabled:!s.route.length}];}
   function hint(s){const route=solve(s);if(!route){const stuck=dead(s);return{text:stuck.length?'箱子进了死角。先点「退一步」，让箱子离开红框位置。':'暂时没找到后续路线。可以先退一步，换个方向再推。',targets:stuck.map(i=>center(s,i)),action:['back',{}]};}if(!route.length)return{text:'蜂蜜箱全部到家啦！'};const d=DIRS[route[0]];return{text:'小熊先向'+NAMES[route[0]]+'走一格。',targets:[center(s,s.p+d[0]+d[1]*boards[s.level].w)],action:[route[0],{}]};}
-  function validate(s){const nat=(x,m)=>Number.isInteger(x)&&x>=0&&x<=m;if(!s||s.v!==1||s.id!==ID||!nat(s.level,9)||!nat(s.seed,4294967295)||s.rng!==s.seed||!['playing','won'].includes(s.phase)||!nat(s.moves,4000)||!nat(s.score,3000)||!nat(s.stars,3)||!Number.isFinite(s.t)||s.t<0||s.t>1000000||!Array.isArray(s.route)||s.route.length!==s.moves||!Array.isArray(s.boxes))return false;const b=boards[s.level];let p=b.player,boxes=b.boxes.slice();for(let k=0;k<s.route.length;k++){if(solved(b,boxes))return false;const n=transition(b,p,boxes,s.route[k]);if(!n)return false;p=n.p;boxes=n.boxes;}if(s.p!==p||!same(s.boxes,boxes))return false;if(!pars.has(s.level))create(s.level);const copy={...s};result(copy);return copy.phase===s.phase&&copy.stars===s.stars&&copy.score===s.score;}
-  const G={id:ID,levels:10,meta:{title:'小熊推箱子',category:'解谜',blurb:'滑动小熊，把蜂蜜箱推到星星地垫，想好方向再出发。',tags:['推箱子','空间思维','滑动'],color:'#93b87b',instructions:['滑动屏幕方向，小熊就走一格；也可点相邻格或方向按钮。','箱子只能往前推，不能拉，也不能穿墙或推两个箱子。把全部箱子送到星星地垫即过关。','红框表示箱子进入了无法到达目标的死角，点「退一步」可以撤销。提示会指出真实可行路线的下一步。']},create,act,step,draw,hud,controls,hint,validate,needsFrame,solve,layout,center,dead,boards};
+  function validate(s){const nat=(x,m)=>Number.isInteger(x)&&x>=0&&x<=m;if(!s||s.v!==1||s.id!==ID||!nat(s.level,MAPS.length-1)||!nat(s.seed,4294967295)||s.rng!==s.seed||!['playing','won'].includes(s.phase)||!nat(s.moves,4000)||!nat(s.score,4000)||!nat(s.stars,3)||!Number.isFinite(s.t)||s.t<0||s.t>1000000||!Array.isArray(s.route)||s.route.length!==s.moves||!Array.isArray(s.boxes))return false;const b=boards[s.level];let p=b.player,boxes=b.boxes.slice();for(let k=0;k<s.route.length;k++){if(solved(b,boxes))return false;const n=transition(b,p,boxes,s.route[k]);if(!n)return false;p=n.p;boxes=n.boxes;}if(s.p!==p||!same(s.boxes,boxes))return false;if(!pars.has(s.level))create(s.level);const copy={...s};result(copy);return copy.phase===s.phase&&copy.stars===s.stars&&copy.score===s.score;}
+  const G={id:ID,levels:MAPS.length,meta:{title:'小熊推箱子',category:'解谜',blurb:'滑动小熊，把蜂蜜箱推到星星地垫，想好方向再出发。',tags:['推箱子','空间思维','滑动'],color:'#93b87b',instructions:['滑动屏幕方向，小熊就走一格；也可点相邻格或方向按钮。','箱子只能往前推，不能拉，也不能穿墙或推两个箱子。把全部箱子送到星星地垫即过关。','红框表示箱子进入了无法到达目标的死角，点「退一步」可以撤销。提示会指出真实可行路线的下一步。']},create,act,step,draw,hud,controls,hint,validate,needsFrame,solve,layout,center,dead,boards};
   if(typeof module!=='undefined'&&module.exports)module.exports=G;else(root.ExtraGames||(root.ExtraGames={}))[ID]=G;
 })(typeof window!=='undefined'?window:globalThis);

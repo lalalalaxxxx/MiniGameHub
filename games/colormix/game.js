@@ -105,7 +105,7 @@
     if ($('stir').disabled || document.hidden || document.querySelector('dialog[open]')) return;
     const result = C.stir(state); if (!result) return;
     message = `${round().drops.map(c => C.colors[c].name).join(' + ')} = ${result.name}。${result.discovered ? '发现新朋友，已收入图鉴！' : state.mode === 'lab' ? '换个配方继续探索吧。' : '试着用这个颜色吧。'}`;
-    render(); save(); audio.effect('merge'); speak(`color-${result.id}`);
+    render(); save(); Stamps.earn(result.id);audio.effect('merge'); speak(`color-${result.id}`);
     clearTimeout(stirringTimer); $('bowl').classList.remove('stirring');
     void $('bowl').offsetWidth; $('bowl').classList.add('stirring');
     stirringTimer = setTimeout(() => $('bowl').classList.remove('stirring'), 700);

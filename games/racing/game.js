@@ -93,6 +93,7 @@ function clamp(value, min, max) {
 function updateScore(force = false) {
   const score = Math.floor(distance);
   if (!force && score === shownScore) return;
+  if (Math.floor(score / 10) > Math.floor(shownScore / 10)) Stamps.earn(score);
   shownScore = score;
   if (score > best) {
     best = score;

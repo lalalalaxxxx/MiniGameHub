@@ -77,7 +77,7 @@
     const won=state.phase==='won';$('result-title').textContent=won?'庭院守住了！':'僵尸进入了房子';$('next').textContent=won?'继续冒险':'再试一次';$('next').hidden=won&&state.level===50;
     const reward=won?Object.values(C.plants).find(p=>p.unlock===state.level+1):null;$('reward').hidden=!reward;if(reward){$('reward').src='media/original/'+(reward.art||reward.id)+'.png';$('reward').alt=reward.name;}
     $('result-text').textContent=won?(state.level===50?'冒险模式完成！可以从关卡列表重玩。':reward?`获得 ${reward.name}！下一关可以使用。`:'准备迎接下一段冒险。'):'多种向日葵，分配好每条路线的防守，再来一次。';
-    if(won){profile.unlocked=Math.max(profile.unlocked,state.level+1);profile.coins+=state.coins;}
+    if(won){Stamps.earn(state.level);profile.unlocked=Math.max(profile.unlocked,state.level+1);profile.coins+=state.coins;}
     save();updateHUD();draw();
     if(won&&state.level<50)GameUX.queueNext({next:()=>choose(state.level+1),valid:()=>state.phase==='won'&&!$('info').open,button:$('next'),host:$('result'),delay:5000,text:reward?`新伙伴 ${reward.name} 已加入，马上进入下一关…`:'马上进入下一关…'});
   }

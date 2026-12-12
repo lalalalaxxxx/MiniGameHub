@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 800" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fffdf5" stop-opacity=".5"/></linearGradient>
+  <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#91d2b8"/><stop offset="1" stop-color="#d5eec4"/></linearGradient>
+  <g id="tree">
+   <ellipse rx="39" ry="7" fill="#619780" opacity=".3"/>
+   <path d="M-5 0L-8-98H8L5 0Z" fill="#ae795b"/>
+   <path d="M0-161C-30-161-60-89-49-58C-39-25 39-23 49-58C62-97 28-161 0-161" fill="#52ab90"/>
+   <path d="M-48-72Q-16-84-10-124T19-150Q-17-198-48-92" fill="#96d791"/>
+   <path d="M0-20V-92M0-47L-20-68M0-59L20-78" fill="none" stroke="#3e8678" stroke-width="6" stroke-linecap="round"/>
+   <g fill="#ffe9a3"><circle cx="-27" cy="-92" r="7"/><circle cx="12" cy="-119" r="6"/><circle cx="31" cy="-70" r="5"/></g>
+  </g>
+  <g id="puff" fill="url(#cloud)">
+   <path d="M10 56C-9 56-3 19 28 26C34-12 95-9 101 23Q121 9 135 30C176 24 180 56 157 56Z"/>
+  </g>
+  <g id="flower">
+   <path d="M0 4V29Q-21 27-19 11Q-4 12 0 24M0 28Q0 8 19 12Q20 25 0 28" fill="#62ae76" stroke="#62ae76" stroke-width="3"/>
+   <path d="M0-7C-13-25-23-5-10 0C-24 9-6 20 0 8C9 22 23 5 10 0C23-10 8-20 0-7" fill="#fffef5"/>
+   <circle r="6" fill="#ffb848"/>
+  </g>
+ </defs>
+ <use href="#puff" transform="translate(60 120) scale(1.4)"/>
+ <use href="#puff" x="1165" y="106"/>
+ <use href="#puff" x="930" y="275"/>
+ <use href="#puff" x="370" y="315"/>
+ <path d="M0 578Q210 406 428 560T934 545Q1239 346 1440 525V800H0" fill="url(#hill)" opacity=".62"/>
+ <path d="M0 602Q151 544 448 654T1040 645Q1240 549 1440 600V800H0" fill="#95d7ac"/>
+ <use href="#tree" transform="translate(98 657) scale(1.25)"/>
+ <use href="#tree" transform="translate(197 663) scale(.73)"/>
+ <use href="#tree" transform="translate(1305 648) scale(.9)"/>
+ <use href="#tree" transform="translate(1389 665) scale(1.42)"/>
+ <path d="M0 648Q246 636 490 713T1000 704Q1216 656 1440 678V800H0" fill="#b8e398"/>
+ <path d="M0 754Q370 658 738 759Q1200 815 1440 708V800H0" fill="#d5eda8"/>
+ <use href="#flower" x="44" y="693"/><use href="#flower" x="159" y="730"/><use href="#flower" x="240" y="702"/><use href="#flower" x="1252" y="721"/><use href="#flower" x="1334" y="706"/><use href="#flower" x="1413" y="747"/>
+</svg>

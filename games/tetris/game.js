@@ -276,6 +276,7 @@ function clearLines() {
   const rewards = [0, 100, 300, 500, 800];
   score += rewards[cleared] * level;
   lines += cleared;
+  Stamps.earn(lines);
   level = Math.floor(lines / 10) + 1;
   hintEl.textContent = cleared === 4 ? "太厉害啦！一次消掉四行！" : `消掉 ${cleared} 行，继续加油！`;
   gameAudio.effect("clear");

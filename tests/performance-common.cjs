@@ -7,13 +7,16 @@ const {setup}=require('./helpers/extra-browser.cjs');
 test('audio synchronizes gestures, failures, pause and terminal events without polling',async()=>{
   const events=new Map(),sources=[],requests=[],button={dataset:{},setAttribute(){}},flags={playing:true,enabled:true,paused:false};
   const listen=(name,fn)=>{if(!events.has(name))events.set(name,[]);events.get(name).push(fn);};
-  const emit=name=>events.get(name)?.forEach(fn=>fn({isTrusted:true,target:{closest:()=>false}}));
+  const emit=(name,detail)=>events.get(name)?.forEach(fn=>fn({detail,isTrusted:true,target:{closest:()=>false}}));
   const gain=()=>({gain:{value:1,cancelScheduledValues(){},setTargetAtTime(){}},connect(){},disconnect(){}});
   let context,fail=true;
   class AudioContext{
     constructor(){context=this;this.state='suspended';this.currentTime=10;this.sampleRate=44100;}
     createGain(){return gain();}
-    createBuffer(){return {duration:0};}
+    createBuffer(channels,length,rate){
+      const samples=new Float32Array(length);
+      return {duration:length/rate,getChannelData:()=>samples};
+    }
     createBufferSource(){const source={playbackRate:{value:1},connect(){},disconnect(){},start(){this.active=true;},stop(){this.active=false;}};sources.push(source);return source;}
     addEventListener(name,fn){this.change=fn;}
     async resume(){this.state='running';this.change();}
@@ -36,7 +39,22 @@ test('audio synchronizes gestures, failures, pause and terminal events without p
   document.hidden=false;emit('visibilitychange');await flush();assert.equal(music(),1);
   flags.playing=false;mixer.effect('not-downloaded');assert.equal(music(),0,'terminal state stops music even without a decoded effect');
   flags.playing=true;flags.enabled=false;mixer.sync();assert.equal(button.dataset.audioState,'off');assert.equal(music(),0);
+  const mutedCount=sources.length;
+  emit('stamp:earned',2);assert.equal(sources.length,mutedCount);
   flags.enabled=true;mixer.unlock();await flush();assert.equal(music(),1);
+  mixer.effect('collect');assert.equal(sources.at(-1).playbackRate.value,1);
+  context.currentTime+=.2;
+  mixer.effect('collect');assert(sources.at(-1).playbackRate.value>1);
+  context.currentTime+=2;
+  mixer.effect('collect');assert.equal(sources.at(-1).playbackRate.value,1);
+  for(const tier of [1,2,3]){
+    emit('stamp:earned',tier);
+    const samples=sources.at(-1).buffer.getChannelData(0);
+    assert(samples.some(x=>Math.abs(x)>.1));
+    assert(samples.every(Number.isFinite));
+    assert(Math.abs(samples.at(-1))<.001);
+  }
+  assert.equal(requests.length,loaded,'chimes do not fetch external audio');
   emit('pagehide');assert.equal(music(),0);emit('pageshow');assert.equal(music(),1);
 });
 

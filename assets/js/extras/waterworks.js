@@ -16,10 +16,15 @@
     { source: 8, tank: 31, route: [[8, 5], [33, 17], [33, 23], [14, 27], [14, 34], [31, 42]], rocks: [[0, 20, 26, 3], [21, 30, 27, 2]] },
     { source: 38, tank: 15, route: [[38, 5], [14, 17], [14, 23], [34, 27], [34, 34], [15, 42]], rocks: [[21, 20, 27, 3], [0, 30, 27, 2]] },
     { source: 9, tank: 32, route: [[9, 5], [34, 17], [34, 23], [12, 27], [12, 34], [32, 42]], rocks: [[0, 20, 27, 2], [20, 30, 28, 2], [4, 34, 5, 6]] },
-    { source: 38, tank: 14, route: [[38, 5], [13, 17], [13, 23], [35, 27], [35, 34], [14, 42]], rocks: [[20, 20, 28, 2], [0, 30, 27, 2], [39, 34, 5, 6]] }
+    { source: 38, tank: 14, route: [[38, 5], [13, 17], [13, 23], [35, 27], [35, 34], [14, 42]], rocks: [[20, 20, 28, 2], [0, 30, 27, 2], [39, 34, 5, 6]] },
+    {"source":15,"tank":24,"route":[[15,5],[33,15],[33,21],[16,28],[16,33],[24,42]],"rocks":[[0,17,27,3],[22,30,26,3]]},
+    {"source":29,"tank":20,"route":[[29,5],[14,13],[14,19],[32,26],[32,33],[20,42]],"rocks":[[20,15,28,3],[0,28,26,3],[36,21,6,10]]},
+    {"source":8,"tank":36,"route":[[8,5],[24,15],[24,21],[9,27],[9,32],[36,42]],"rocks":[[0,17,18,2],[15,29,33,2],[33,11,6,12]]},
+    {"source":39,"tank":10,"route":[[39,5],[23,13],[23,19],[35,24],[35,29],[10,42]],"rocks":[[29,15,19,2],[0,26,29,2],[9,12,6,8]]},
+    {"source":12,"tank":14,"route":[[12,5],[29,12],[29,16],[16,22],[16,26],[30,31],[30,35],[14,42]],"rocks":[[0,14,23,1],[22,23,26,2],[0,32,24,2]]}
   ];
   function create(level = 0, seed = 1) {
-    level = clamp(Math.floor(level), 0, 9); seed >>>= 0; const cfg = LEVELS[level];
+    level = clamp(Math.floor(level), 0, LEVELS.length - 1); seed >>>= 0; const cfg = LEVELS[level];
     const soil = Array(COLS * ROWS).fill(1);
     for (let y = 0; y < 8; y++) for (let x = 0; x < COLS; x++) soil[at(x, y)] = 0;
     for (const [rx, ry, rw, rh] of cfg.rocks) for (let y = ry; y < ry + rh; y++) for (let x = rx; x < rx + rw; x++) soil[at(x, y)] = 2;
@@ -109,7 +114,7 @@
   function controls(s) { return [{ id: 'water', label: s.open ? '关水' : s.begun ? '继续开水' : '开水', active: s.open, disabled: s.emitted >= s.total }]; }
   function validate(s) {
     const nat = (v, max) => Number.isInteger(v) && v >= 0 && v <= max, finite = (v, max) => Number.isFinite(v) && v >= 0 && v <= max;
-    if (!s || s.v !== 1 || s.id !== ID || !nat(s.level, 9) || !['playing', 'won', 'lost'].includes(s.phase) || !nat(s.seed, 4294967295) || !nat(s.rng, 4294967295) || !nat(s.score, 1000000) || !nat(s.moves, 100000) || !nat(s.stars, 3) || !finite(s.t, 1000000) || !finite(s.waterTime, 1000000) || !finite(s.acc, .046)) return false;
+    if (!s || s.v !== 1 || s.id !== ID || !nat(s.level, LEVELS.length - 1) || !['playing', 'won', 'lost'].includes(s.phase) || !nat(s.seed, 4294967295) || !nat(s.rng, 4294967295) || !nat(s.score, 1000000) || !nat(s.moves, 100000) || !nat(s.stars, 3) || !finite(s.t, 1000000) || !finite(s.waterTime, 1000000) || !finite(s.acc, .046)) return false;
     const fresh = create(s.level, s.seed); if (s.total !== fresh.total || s.goal !== fresh.goal || s.source !== fresh.source || s.tank !== fresh.tank || typeof s.open !== 'boolean' || typeof s.begun !== 'boolean') return false;
     if (!Array.isArray(s.soil) || s.soil.length !== COLS * ROWS || !s.soil.every((v, i) => [0, 1, 2].includes(v) && (fresh.soil[i] === 2 ? v === 2 : v !== 2) && !(fresh.soil[i] === 0 && v !== 0))) return false;
     if (!Array.isArray(s.drops) || s.drops.length > s.total || !nat(s.emitted, s.total) || !nat(s.collected, s.total) || !nat(s.lost, s.total) || s.collected + s.lost + s.drops.length !== s.emitted || s.nextId !== s.emitted + 1 || !nat(s.dug, COLS * ROWS)) return false;
@@ -123,6 +128,6 @@
     if (s.phase === 'lost' && (s.emitted !== s.total || s.collected + s.drops.length >= s.goal || s.open)) return false;
     return true;
   }
-  const G = { id: ID, meta: { title: '引水小工匠', category: '解谜', blurb: '挖出弯弯水道，让清水绕过岩石找到小鸭子。', tags: ['物理', '画线', '解谜'], color: '#39a9d3', instructions: '用手指划过泥土挖出水道，灰色岩石不能挖。准备好后点开水，水滴会受重力向下流；流动时也能继续挖。有限的清水达到水箱目标即可过关，顺路找到三只小鸭子可以获得三星。' }, levels: 10, create, act, step, draw, hud, controls, hint, validate, solution };
+  const G = { id: ID, meta: { title: '引水小工匠', category: '解谜', blurb: '挖出弯弯水道，让清水绕过岩石找到小鸭子。', tags: ['物理', '画线', '解谜'], color: '#39a9d3', instructions: '用手指划过泥土挖出水道，灰色岩石不能挖。准备好后点开水，水滴会受重力向下流；流动时也能继续挖。有限的清水达到水箱目标即可过关，顺路找到三只小鸭子可以获得三星。' }, levels: LEVELS.length, create, act, step, draw, hud, controls, hint, validate, solution };
   if (typeof module !== 'undefined' && module.exports) module.exports = G; else (root.ExtraGames || (root.ExtraGames = {}))[ID] = G;
 })(typeof window !== 'undefined' ? window : globalThis);

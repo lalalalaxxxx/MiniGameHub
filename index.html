@@ -68,6 +68,12 @@
       </div>
     </header>
 
+    <button id="album-open" type="button" aria-haspopup="dialog">我的贴纸册</button>
+    <dialog id="album" aria-labelledby="album-title">
+      <div class="album-head"><h2 id="album-title">我的贴纸册</h2><button id="album-close">收好</button></div>
+      <p>点一张贴纸去挑战。每款游戏可以得到三颗星，进度保存在这台设备上。</p>
+      <div id="album-grid"></div>
+    </dialog>
     <div class="toolbar">
       <label class="search">
         <span aria-hidden="true">⌕</span><span class="sr">搜索游戏</span>
@@ -87,6 +93,7 @@
     <footer class="foot">最高分记在这台 iPad 上</footer>
   </div>
 
+  <script src="assets/js/trail.js"></script>
   <script src="assets/js/lobby.js"></script>
   <script src="assets/js/offline.js"></script>
 </body>

@@ -35,7 +35,7 @@
     if(focusBoard&&selected>=0)$('board').querySelector(`[data-cell="${selected}"]`).focus({preventScroll:true});
   }
   function select(i){selected=i;pendingHint=null;render();}
-  function change(fn){GameUX.cancelNext();history.push({values:state.values.slice(),notes:state.notes.map(a=>a.slice())});if(history.length>100)history.shift();fn();pendingHint=null;checked=false;save();render();if(complete()){say('完成啦！你让每个数字都找到了自己的位置。');audio.effect('finish',{volume:.3});const won=state;GameUX.queueNext({button:$('next'),host:$('success'),valid:()=>state===won&&complete(),next:()=>newPuzzle(state.mode),text:'全部正确，马上准备下一题…'});}else audio.effect('move',{volume:.2});}
+  function change(fn){GameUX.cancelNext();history.push({values:state.values.slice(),notes:state.notes.map(a=>a.slice())});if(history.length>100)history.shift();fn();pendingHint=null;checked=false;save();render();if(complete()){Stamps.earn();say('完成啦！你让每个数字都找到了自己的位置。');audio.effect('finish',{volume:.3});const won=state;GameUX.queueNext({button:$('next'),host:$('success'),valid:()=>state===won&&complete(),next:()=>newPuzzle(state.mode),text:'全部正确，马上准备下一题…'});}else audio.effect('move',{volume:.2});}
   function put(value,asHint=false){
     if(selected<0){say('先点棋盘上的一个空格吧。');return;}if(state.givens[selected]){say('深色数字是题目线索，请选择一个空格。');return;}
     if(pencil&&!asHint){if(state.values[selected]){say('这个格已经有数字，擦除后才能记草稿。');return;}change(()=>{const notes=state.notes[selected];state.notes[selected]=notes.includes(value)?notes.filter(v=>v!==value):[...notes,value].sort();});say('草稿只是记下可能的数字，再点一次可以取消。');return;}

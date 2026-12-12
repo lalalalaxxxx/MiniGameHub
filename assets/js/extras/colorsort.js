@@ -16,7 +16,17 @@
     { par: 13, bottles: [[3,1,2,3],[2,0,1,3],[1,2,3,0],[2,1,0,0],[],[]] },
     { par: 14, bottles: [[0,3,1,3],[1,2,0,2],[2,1,3,0],[0,1,3,2],[],[]] },
     { par: 16, bottles: [[3,0,4,1],[3,0,1,0],[4,1,2,4],[1,2,4,0],[3,2,2,3],[],[]] },
-    { par: 18, bottles: [[4,1,2,4],[0,2,0,4],[3,2,0,1],[4,3,1,2],[3,1,3,0],[],[]] }
+    { par: 18, bottles: [[4,1,2,4],[0,2,0,4],[3,2,0,1],[4,3,1,2],[3,1,3,0],[],[]] },
+    {"par":15,"bottles":[[0,2,3,3],[0,3,1,4],[2,4,4,1],[4,3,0,1],[2,0,2,1],[],[]]},
+    {"par":15,"bottles":[[2,1,3,1],[4,2,4,3],[2,0,0,3],[0,0,4,1],[2,1,4,3],[],[]]},
+    {"par":15,"bottles":[[0,3,4,0],[0,4,2,1],[4,4,3,1],[2,1,1,0],[2,3,2,3],[],[]]},
+    {"par":16,"bottles":[[2,4,1,3],[0,3,2,0],[3,1,0,1],[4,2,4,4],[3,0,2,1],[],[]]},
+    {"par":16,"bottles":[[1,3,1,2],[2,3,3,0],[2,1,4,0],[4,1,4,0],[2,3,4,0],[],[]]},
+    {"par":16,"bottles":[[1,3,1,3],[4,1,3,2],[2,2,0,2],[1,4,0,4],[4,3,0,0],[],[]]},
+    {"par":16,"bottles":[[4,0,2,1],[0,0,1,2],[3,2,3,4],[4,0,3,4],[1,3,1,2],[],[]]},
+    {"par":16,"bottles":[[2,1,0,1],[0,1,3,4],[2,3,0,4],[2,2,4,3],[3,1,4,0],[],[]]},
+    {"par":16,"bottles":[[0,3,1,3],[2,1,4,2],[3,0,2,3],[2,0,4,4],[1,4,1,0],[],[]]},
+    {"par":16,"bottles":[[2,4,3,2],[0,1,3,0],[1,3,1,4],[4,4,0,3],[2,1,2,0],[],[]]}
   ];
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
   const copy = bottles => bottles.map(b => b.slice());
@@ -29,7 +39,7 @@
     return n && b.length+n<=CAP && (!b.length || b[b.length-1]===a[a.length-1]) ? n : 0;
   }
   function create(level=0, seed=1) {
-    level=Number.isFinite(level)?clamp(Math.floor(level),0,9):0;seed>>>=0;
+    level=Number.isFinite(level)?clamp(Math.floor(level),0,LEVELS.length-1):0;seed>>>=0;
     return {v:1,id:ID,level,seed,rng:seed,phase:'playing',score:0,stars:0,moves:0,t:0,par:LEVELS[level].par,
       bottles:copy(LEVELS[level].bottles),selected:-1,focus:0,selectionAge:LIFT_TIME,anim:null,spark:null,
       note:'先选一瓶，再点另一瓶；相同颜色和图案可以合在一起。'};
@@ -199,7 +209,7 @@
   function controls(s){return [{id:'left',label:'上一瓶',disabled:!!s.anim},{id:'right',label:'下一瓶',disabled:!!s.anim},{id:'confirm',label:s.selected<0?`选 ${s.focus+1} 号瓶`:s.selected===s.focus?'放下这瓶':`倒入 ${s.focus+1} 号`,disabled:!!s.anim},{id:'deselect',label:'取消选中',disabled:s.selected<0||!!s.anim}];}
   function validate(s){
     const nat=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max,finite=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max;
-    if(!s||s.v!==1||s.id!==ID||!nat(s.level,9)||!nat(s.seed,4294967295)||!nat(s.rng,4294967295)||!['playing','won'].includes(s.phase)||!nat(s.moves,100000)||!nat(s.score,1000000)||!nat(s.stars,3)||!finite(s.t,1000000)||s.par!==LEVELS[s.level].par)return false;
+    if(!s||s.v!==1||s.id!==ID||!nat(s.level,LEVELS.length-1)||!nat(s.seed,4294967295)||!nat(s.rng,4294967295)||!['playing','won'].includes(s.phase)||!nat(s.moves,100000)||!nat(s.score,1000000)||!nat(s.stars,3)||!finite(s.t,1000000)||s.par!==LEVELS[s.level].par)return false;
     const n=LEVELS[s.level].bottles.length,colors=n-2,validBottle=b=>Array.isArray(b)&&b.length<=CAP&&b.every(c=>nat(c,colors-1));
     if(!Array.isArray(s.bottles)||s.bottles.length!==n||!s.bottles.every(validBottle)||!Number.isInteger(s.selected)||s.selected< -1||s.selected>=n||!nat(s.focus,n-1)||!finite(s.selectionAge,LIFT_TIME)||typeof s.note!=='string'||s.note.length>200)return false;
     const counts=Array(colors).fill(0);for(const b of s.bottles)for(const color of b)counts[color]++;if(counts.some(c=>c!==CAP))return false;
@@ -215,6 +225,6 @@
     if(s.phase==='won')return solved(s.bottles)&&s.anim===null&&s.spark===null&&s.moves>=s.par&&s.stars===(s.moves<=s.par+2?3:s.moves<=s.par+6?2:1)&&s.score===Math.max(100,1200+s.level*100-Math.max(0,s.moves-s.par)*25);
     return s.score===0&&s.stars===0&&(!solved(s.bottles)||s.anim!==null);
   }
-  const G={id:ID,meta:{title:'彩虹分装师',category:'解谜',blurb:'抬起小瓶，让同色水流相遇，把彩虹一瓶瓶分好。',tags:['颜色分类','逻辑规划','轻松'],color:'#6faa9d',instructions:'每瓶能装 4 格。先点有颜色的瓶子，再点目标瓶；也可以从一只瓶子拖到另一只。最上方连续相同颜色会整段倒出，只能倒入顶部同色或空瓶，空间不够时不会倒水。每种颜色装满一瓶即可过关。图案和数字也能区分颜色。没有倒计时，可提示、撤销和暂停；拖出瓶子再松手不会倒水。'},levels:10,create,act,step,draw,hud,controls,hint,validate,needsFrame,solve,center,geometry,under,amount,complete};
+  const G={id:ID,meta:{title:'彩虹分装师',category:'解谜',blurb:'抬起小瓶，让同色水流相遇，把彩虹一瓶瓶分好。',tags:['颜色分类','逻辑规划','轻松'],color:'#6faa9d',instructions:'每瓶能装 4 格。先点有颜色的瓶子，再点目标瓶；也可以从一只瓶子拖到另一只。最上方连续相同颜色会整段倒出，只能倒入顶部同色或空瓶，空间不够时不会倒水。每种颜色装满一瓶即可过关。图案和数字也能区分颜色。没有倒计时，可提示、撤销和暂停；拖出瓶子再松手不会倒水。'},levels:LEVELS.length,create,act,step,draw,hud,controls,hint,validate,needsFrame,solve,center,geometry,under,amount,complete};
   if(typeof module!=='undefined'&&module.exports)module.exports=G;else(root.ExtraGames||(root.ExtraGames={}))[ID]=G;
 })(typeof window!=='undefined'?window:globalThis);

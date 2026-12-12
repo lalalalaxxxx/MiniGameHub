@@ -4,7 +4,7 @@
   const COLORS = ['#f0f4d7', '#84bc4e', '#439b57', '#277f60', '#e8aa6b', '#e98983', '#ad92d8', '#f4d46d'];
   const NAMES = ['空地', '小草', '灌木', '大树', '小屋', '别墅', '城堡', '彩虹宫殿'];
   const endingAt = new WeakMap();
-  const GOALS = [140, 200, 280, 380, 500, 650, 820, 1050, 1300, 1600];
+  const GOALS = [140, 200, 280, 380, 500, 650, 820, 1050, 1300, 1600, 1750, 1900, 2100, 2300, 2500];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const copy = o => JSON.parse(JSON.stringify(o));
   function rand(s) { s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0; return s.rng / 4294967296; }
@@ -14,9 +14,12 @@
   function pos(i) { return { x: X + (i % N + .5) * CELL, y: Y + (Math.floor(i / N) + .5) * CELL }; }
   function index(x, y) { const c = Math.floor((x - X) / CELL), r = Math.floor((y - Y) / CELL); return c >= 0 && c < N && r >= 0 && r < N ? r * N + c : -1; }
   function create(level = 0, seed = 1) {
-    level = clamp(Math.floor(level), 0, 9); seed = seed >>> 0;
+    level = clamp(Math.floor(level), 0, GOALS.length - 1); seed = seed >>> 0;
     const s = { v: 1, id: ID, level, seed, rng: seed, phase: 'playing', score: 0, stars: 0, moves: 0, t: 0, board: Array(36).fill(0), current: 1, queue: [], bank: 0, stored: false, hammers: 2, hammer: false, goal: GOALS[level], merges: 0, highest: 2, anims: [], last: -1 };
-    const rocks = [[0, 35], [5, 30], [0, 5, 35], [0, 30, 35], [0, 5, 30, 35], [0, 5, 30, 35, 14], [0, 5, 30, 35, 21], [0, 5, 30, 35, 8], [0, 5, 30, 35, 9, 26], [0, 5, 30, 35, 8, 27]][level];
+    const rocks = [[0, 35], [5, 30], [0, 5, 35], [0, 30, 35], [0, 5, 30, 35], [0, 5, 30, 35, 14], [0, 5, 30, 35, 21], [0, 5, 30, 35, 8], [0, 5, 30, 35, 9, 26], [0, 5, 30, 35, 8, 27],
+      [1, 4, 14, 21, 31, 34], [0, 5, 12, 17, 27, 30, 35],
+      [0, 5, 8, 15, 20, 27, 30, 35], [2, 3, 12, 17, 26, 27, 32, 33],
+      [0, 5, 8, 10, 17, 26, 30, 35]][level];
     for (const i of rocks) s.board[i] = -1;
     for (const [i, value] of [[18, 1], [19, 1], [24, 2], [25, 2], [3, 1], [9, 1]]) if (!s.board[i]) s.board[i] = value;
     s.queue = [1, 2, 1]; for (let i = 0; i < 3; i++) rand(s);
@@ -101,7 +104,7 @@
   function hud(s) { return { scoreLabel: '小镇积分', score: s.score, statLabel: '已放置', stat: s.moves, goal: `达到 ${s.goal} 分 · 最高建成${NAMES[s.highest]}`, progress: Math.min(1, s.score / s.goal), message: s.hammer ? '点击要移走的建筑。岩石不能敲掉。' : `现在是${NAMES[s.current]}，三个相邻即可升级。` }; }
   function controls(s) { return [{ id: 'store', label: s.bank ? '交换暂存' : '暂存一个', disabled: s.stored || s.hammer }, { id: 'hammer', label: `小锤子 ${s.hammers}`, disabled: !s.hammers, active: s.hammer }]; }
   function validate(s) {
-    if (!s || s.v !== 1 || s.id !== ID || !Number.isInteger(s.level) || s.level < 0 || s.level > 9 || !['playing', 'won', 'lost'].includes(s.phase)) return false;
+    if (!s || s.v !== 1 || s.id !== ID || !Number.isInteger(s.level) || s.level < 0 || s.level >= GOALS.length || !['playing', 'won', 'lost'].includes(s.phase)) return false;
     const nat = (v, max) => Number.isInteger(v) && v >= 0 && v <= max, finite = (v, max) => Number.isFinite(v) && v >= 0 && v <= max;
     if (!nat(s.seed, 4294967295) || !nat(s.rng, 4294967295) || !nat(s.moves, 100000) || !nat(s.score, 100000000) || !nat(s.stars, 3) || !finite(s.t, 1000000) || s.goal !== GOALS[s.level]) return false;
     if (!Array.isArray(s.board) || s.board.length !== 36 || !s.board.every(v => Number.isInteger(v) && v >= -1 && v <= 7)) return false;
@@ -116,6 +119,6 @@
     if (s.highest < Math.max(...s.board)) return false;
     return true;
   }
-  const G = { id: ID, meta: { title: '合成小镇', category: '策略', blurb: '三棵小草变灌木，连锁建起童话小镇。', tags: ['合成', '空间规划', '策略'], color: '#559967', instructions: '点击空格放置预览元素。三个或更多同级元素上下左右连在一起，就会在落点升级；新建筑还能继续连锁。暂存格可以交换当前元素，小锤子可腾出两格。达到目标积分即可过关。' }, levels: 10, create, act, step, draw, hud, controls, hint, validate, best, names: NAMES };
+  const G = { id: ID, meta: { title: '合成小镇', category: '策略', blurb: '三棵小草变灌木，连锁建起童话小镇。', tags: ['合成', '空间规划', '策略'], color: '#559967', instructions: '点击空格放置预览元素。三个或更多同级元素上下左右连在一起，就会在落点升级；新建筑还能继续连锁。暂存格可以交换当前元素，小锤子可腾出两格。达到目标积分即可过关。' }, levels: GOALS.length, create, act, step, draw, hud, controls, hint, validate, best, names: NAMES };
   if (typeof module !== 'undefined' && module.exports) module.exports = G; else (root.ExtraGames || (root.ExtraGames = {}))[ID] = G;
 })(typeof window !== 'undefined' ? window : globalThis);

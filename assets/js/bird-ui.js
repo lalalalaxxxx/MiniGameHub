@@ -84,6 +84,7 @@
     if(selected&&!alive.has(selected))selected=null;if(drag&&!alive.has(drag.uid))drag=null;
   }
   function burst(e){
+    Stamps.earn(e.removed.length);
     for(const item of e.removed){const p=point(item.index),pose=poses.get(item.tile.uid);emit(ghosts,{...p,x:pose?.x??p.x,y:pose?.y??p.y,tile:item.tile,life:reduced.matches?.12:.32,spin:e.triggers.some(t=>t.special==='whirlwind')},80);}
     const stride=Math.max(1,Math.ceil(e.removed.length/14));
     for(let j=0;j<e.removed.length;j+=stride){const item=e.removed[j],p=point(item.index),color=palette[item.tile.color]||'#b9efff';emit(rings,{...p,color,life:.45,size:65},16);

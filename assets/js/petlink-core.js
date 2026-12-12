@@ -6,10 +6,14 @@
     ['初次见面',6,4,4,'none',100],['好朋友集合',8,4,6,'none',125],['绕个弯找你',6,6,6,'none',140],
     ['滑滑梯',8,6,8,'down',170],['一起向左',8,6,8,'left',170],['一起向右',8,6,8,'right',170],
     ['森林聚会',8,6,10,'none',165],['落叶小径',8,6,10,'down',160],['左边的秘密',8,6,10,'left',155],
-    ['右边的惊喜',8,6,12,'right',155],['气球升空',8,6,12,'up',150],['四季转转',8,6,12,'cycle',150]
+    ['右边的惊喜',8,6,12,'right',155],['气球升空',8,6,12,'up',150],['四季转转',8,6,12,'cycle',150],
+    ['海风吹',6,6,8,'tide',145],['蹦蹦床',6,6,9,'bounce',145],['向心花园',6,6,9,'center',145],
+    ['小小瀑布',8,6,8,'rain',155],['小鱼回家',8,6,8,'center',155],['两岸灯火',8,6,8,'split',155],
+    ['猫咪跳舞',8,6,10,'bounce',150],['潮起潮落',8,6,10,'tide',150],['春天的雨',8,6,10,'rain',150],
+    ['抱抱派对',8,6,12,'center',145],['星星河岸',8,6,12,'split',145],['风车小镇',8,6,12,'spiral',145]
   ];
-  const flows={none:'原地不动',down:'向下掉落',left:'向左靠拢',right:'向右靠拢',up:'向上升起',cycle:'下、左、上、右轮流移动'};
-  function level(index=0){const [name,cols,rows,pets,flow,seconds]=definitions[int(index,0,11)?index:0];return{name,cols,rows,pets,flow,seconds,maxSeconds:seconds+20,hints:3,shuffles:3};}
+  const flows={none:'原地不动',down:'向下掉落',left:'向左靠拢',right:'向右靠拢',up:'向上升起',center:'每行向中间靠拢',split:'每行向两边分开',rain:'每列交替向下、向上',bounce:'上下轮换',tide:'左右轮换',spiral:'向中间、下、两边、上轮换',cycle:'下、左、上、右轮流移动'};
+  function level(index=0){const [name,cols,rows,pets,flow,seconds]=definitions[int(index,0,definitions.length-1)?index:0];return{name,cols,rows,pets,flow,seconds,maxSeconds:seconds+20,hints:3,shuffles:3};}
   const levels=()=>definitions.map((_,i)=>level(i));
   function random(s,n){s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;return Math.floor(s.rng/4294967296*n);}
   const point=(s,i)=>({x:i%s.cols,y:Math.floor(i/s.cols)});
@@ -64,7 +68,7 @@
     }return false;
   }
   function fresh(index=0,seed,mode='timed'){
-    index=int(index,0,11)?index:0;mode=mode==='practice'?'practice':'timed';
+    index=int(index,0,definitions.length-1)?index:0;mode=mode==='practice'?'practice':'timed';
     const cfg=level(index),initial=int(seed,0,4294967295)?seed:Math.floor(Math.random()*4294967296);
     const s={version:1,id:'petlink',level:index,mode,cols:cfg.cols,rows:cfg.rows,seed:initial,rng:initial,board:[],pairs:0,score:0,combo:0,comboLeft:0,timeLeft:mode==='timed'?cfg.seconds:null,hintsLeft:cfg.hints,shufflesLeft:cfg.shuffles,autoShuffles:0,phase:'playing'};
     for(let p=0;p<cfg.cols*cfg.rows/2;p++)for(let j=0;j<2;j++)s.board.push({uid:p*2+j+1,pet:p%cfg.pets});
@@ -72,11 +76,17 @@
   }
   function shift(s,flow){
     if(flow==='none')return;
-    const vertical=flow==='up'||flow==='down',end=flow==='down'||flow==='right';
+    const vertical=flow==='rain'||flow==='up'||flow==='down',end=flow==='down'||flow==='right';
     const lines=vertical?s.cols:s.rows,length=vertical?s.rows:s.cols;
     for(let line=0;line<lines;line++){
       const indexes=Array.from({length},(_,p)=>vertical?p*s.cols+line:line*s.cols+p),tiles=indexes.map(i=>s.board[i]).filter(Boolean);
-      indexes.forEach((i,p)=>s.board[i]=tiles[p-(end?length-tiles.length:0)]||null);
+      const gap=length-tiles.length;
+      const offset=flow==='center'?Math.floor(gap/2):end||flow==='rain'&&line%2===0?gap:0;
+      indexes.forEach(i=>s.board[i]=null);
+      tiles.forEach((tile,p)=>{
+        const rightHalf=flow==='split'&&p>=Math.ceil(tiles.length/2);
+        s.board[indexes[p+(rightHalf?gap:offset)]]=tile;
+      });
     }
   }
   function play(s,a,b){
@@ -88,7 +98,8 @@
     const cfg=level(s.level),bonus=s.timeLeft===null?0:Math.min(cfg.maxSeconds-s.timeLeft,2+.25*Math.min(4,s.combo-1));
     if(s.timeLeft!==null)s.timeLeft+=bonus;
     const frames=[{kind:'link',board:before,path,removed},{kind:'clear',board:before,path,removed}];
-    const flow=cfg.flow==='cycle'?['down','left','up','right'][(s.pairs-1)%4]:cfg.flow;
+    const cycle={cycle:['down','left','up','right'],bounce:['up','down'],tide:['left','right'],spiral:['center','down','split','up']}[cfg.flow];
+    const flow=cycle?cycle[(s.pairs-1)%cycle.length]:cfg.flow;
     const unshifted=clone(s.board);shift(s,flow);
     if(s.board.some((t,i)=>t?.uid!==unshifted[i]?.uid))frames.push({kind:'shift',board:clone(s.board)});
     let automatic=false;
@@ -108,8 +119,8 @@
     if(s.timeLeft!==null){s.timeLeft=Math.max(0,s.timeLeft-seconds);if(!s.timeLeft)s.phase='lost';}
   }
   function restore(raw){
-    const fallback=()=>fresh(int(raw?.level,0,11)?raw.level:0,undefined,raw?.mode);
-    if(!raw||raw.version!==1||raw.id!=='petlink'||!int(raw.level,0,11)||!['timed','practice'].includes(raw.mode))return fallback();
+    const fallback=()=>fresh(int(raw?.level,0,definitions.length-1)?raw.level:0,undefined,raw?.mode);
+    if(!raw||raw.version!==1||raw.id!=='petlink'||!int(raw.level,0,definitions.length-1)||!['timed','practice'].includes(raw.mode))return fallback();
     const cfg=level(raw.level),size=cfg.rows*cfg.cols;
     if(raw.cols!==cfg.cols||raw.rows!==cfg.rows||!int(raw.seed,0,4294967295)||!int(raw.rng,0,4294967295)||!Array.isArray(raw.board)||raw.board.length!==size)return fallback();
     const tiles=raw.board.filter(Boolean),counts=Array(cfg.pets).fill(0);

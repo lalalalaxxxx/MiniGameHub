@@ -181,6 +181,32 @@ window.createGameAudio = function ({ game, isPlaying, isEnabled, isPaused = () =
     sync();
   }
 
+  // A short bell phrase is mixed as one voice. It uses the game's
+  // existing gain, mute/visibility gates and voice limit, including on iOS.
+  function chime(tier) {
+    if (!context || context.state !== "running" || !audible()) return;
+    const name = "stamp" + tier;
+    if (!buffers.has(name)) {
+      const hz = context.sampleRate;
+      const buffer = context.createBuffer(1, Math.ceil(hz * .66), hz);
+      const data = buffer.getChannelData(0);
+      const notes = [523.25, 659.25, 783.99, 1046.5].slice(0, tier+1);
+      notes.forEach((note, j) => {
+        const start = Math.floor(hz * (.055 + j * .087));
+        for (let i = start; i < data.length; i++) {
+          const t = (i-start)/hz, a = 2*Math.PI*note*t;
+          const env = Math.min(1,t*180)*Math.exp(-16*t)*Math.min(1,(data.length-i)/256);
+          data[i] += env*(Math.sin(a)+.17*Math.sin(2.01*a));
+        }
+      });
+      buffers.set(name, buffer);
+    }
+    effect(name, {volume: gentleGames.includes(game) ? .045 : .085});
+  }
+  window.addEventListener("stamp:earned", event => chime(event.detail));
+
+  let lastReward = -Infinity, melody = 0;
+  const intervals = [0,2,4,7,9,12];
   function effect(name, { rate = 1, volume = 1 } = {}) {
     // A terminal event must stop music even when its effect has not downloaded.
     sync();
@@ -194,8 +220,15 @@ window.createGameAudio = function ({ game, isPlaying, isEnabled, isPaused = () =
     const source = context.createBufferSource();
     const gain = context.createGain();
     source.buffer = buffer;
+    // Closely spaced collections climb a pentatonic scale. Keep explicit
+    // pitch cues (combos, fruit sizes and instrument games) intact.
+    if (rate === 1 && ["collect","clear","merge"].includes(name)) {
+      melody = now-lastReward > 1.6 ? 0 : Math.min(melody+1,intervals.length-1);
+      rate *= 2 ** (intervals[melody]/12);
+      lastReward = now;
+    }
     source.playbackRate.value = rate;
-    gain.gain.value = volume;
+    gain.gain.value = volume / Math.sqrt(1 + .35 * voices.size);
     source.connect(gain);
     gain.connect(effectGain);
     voices.add(source);

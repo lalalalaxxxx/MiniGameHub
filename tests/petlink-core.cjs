@@ -43,9 +43,9 @@ test('Pet flow keeps order and identity, moving only into empty squares',()=>{
   const expected={down:[8,10,9,11],up:[0,2,1,3],left:[0,1,4,8],right:[2,3,7,11]};
   for(const flow of Object.keys(expected)){const s=C.clone(source);C.shift(s,flow);const positions=[1,3,6,12].map(uid=>s.board.findIndex(t=>t?.uid===uid));assert.deepEqual(positions,expected[flow],flow);}
 });
-test('Pet campaigns: all 12 stages solve across 24 seeds, preserve exact saves and pet counts',()=>{
+test('Pet campaigns: all 24 stages solve across 24 seeds, preserve exact saves and pet counts',()=>{
   let autos=0;
-  for(let index=0;index<12;index++)for(let seed=0;seed<24;seed++){
+  for(let index=0;index<C.levels().length;index++)for(let seed=0;seed<24;seed++){
     const s=C.fresh(index,seed,seed%2?'practice':'timed');assert.deepEqual(C.restore(s),s);
     let moves=0;
     while(s.phase==='playing'){

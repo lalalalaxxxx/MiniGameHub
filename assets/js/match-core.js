@@ -8,6 +8,14 @@
   const random=(s,n)=>{s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;return Math.floor(s.rng/4294967296*n);};
   const coverPatterns=[[],[30,32,34],[22,24,26,31,33],[15,17,19,29,31,33],[16,17,18,29,30,31,32,33],[8,10,12,22,24,26,36,38,40],[15,16,17,18,19,29,30,31,32,33],[8,9,10,11,12,22,24,26,36,37,38,39,40]];
   const lockPatterns=[[],[22,24,26],[16,18,30,32],[15,17,19,29,31,33],[9,11,22,24,26,37,39],[8,10,12,22,24,26,36,38,40],[8,9,11,12,22,24,26,36,37,39,40]];
+  // Diamond, stairs, butterfly and a winding river.
+  const islands = [
+    [10,16,18,22,26,30,32,38], [8,15,16,23,24,31,32,39,40],
+    [8,12,15,16,18,19,23,25,29,30,32,33,36,40],
+    [9,10,11,18,25,24,23,30,37,38,39]
+  ];
+  coverPatterns.push(...islands);
+  lockPatterns.push(...islands);
   // Each row is an authored step: moves, palette, colour goals, obstacle pattern,
   // rescue columns, and (from later levels) reinforced obstacle cells.
   const definitions={
@@ -23,7 +31,19 @@
       ['双层糖霜',26,5,[[1,28]],6,[],[16,18,30,32]],
       ['樱桃花园',28,5,[[0,24],[4,18]],3,[1,3,5],[17]],
       ['缤纷盛宴',28,5,[[2,30],[3,24]],7,[],[9,11,24,37,39]],
-      ['糖果城堡',29,5,[[0,32],[1,26]],7,[],[8,10,12,22,24,26,38]]
+      ['糖果城堡',29,5,[[0,32],[1,26]],7,[],[8,10,12,22,24,26,38]],
+      ['蜜桃月亮',26,4,[[3,26]],8,[3]],
+      ['彩虹阶梯',27,5,[[2,26],[4,18]],9,[]],
+      ['蝴蝶饼干',28,4,[[1,32]],10,[0,6],[15,19,29,33]],
+      ['果汁小河',28,5,[[0,28]],11,[1,5]],
+      ['薄荷钻石',28,5,[[3,26],[2,22]],8,[],[10,22,26,38]],
+      ['焦糖喷泉',30,4,[[0,36],[1,30]],9,[0,2,4,6]],
+      ['葡萄果冻',30,5,[[4,36]],10,[],[16,18,23,25,30,32]],
+      ['甜橙汽水',30,5,[[2,30]],11,[0,3,6],[9,18,30,39]],
+      ['樱桃花灯',31,5,[[0,30],[3,24]],8,[1,2,4,5]],
+      ['巧克力瀑布',31,5,[[1,32],[4,26]],9,[2,4],[8,16,24,32,40]],
+      ['棉花糖云朵',32,5,[[3,34],[2,24]],11,[1,3,5],[10,24,38]],
+      ['糖果嘉年华',33,5,[[1,32],[0,30]],10,[0,3,6],[8,12,23,25,36,40]]
     ],
     gemquest:[
       ['发现宝藏',19,4,[[0,15]],0,[3]],
@@ -37,12 +57,24 @@
       ['深海宝箱',27,5,[[2,28]],5,[1,3,5]],
       ['黄金走廊',28,5,[[0,28],[4,22]],5,[1,3,5]],
       ['宝藏守护者',29,5,[[1,30],[3,22]],6,[0,2,4,6]],
-      ['宝石大冒险',30,5,[[0,32],[2,24]],6,[0,2,4,6]]
+      ['宝石大冒险',30,5,[[0,32],[2,24]],6,[0,2,4,6]],
+      ['水晶台阶',27,4,[[1,30]],8,[0,6]],
+      ['萤石灯塔',28,5,[[4,28]],7,[1,3,5]],
+      ['海蓝宝湾',28,4,[[2,32],[0,22]],10,[0,2,4,6]],
+      ['蝶翼岩洞',29,5,[[3,26]],9,[2,4]],
+      ['珍珠项链',29,5,[[1,30],[2,20]],7,[0,2,4,6]],
+      ['琥珀海滩',30,4,[[0,36]],8,[0,1,3,5,6]],
+      ['星砂河谷',30,5,[[3,32]],10,[1,2,4,5]],
+      ['蓝蝶秘境',30,5,[[2,30],[4,20]],9,[0,3,6]],
+      ['星光宝冠',31,5,[[0,28],[3,24]],7,[0,1,3,5,6]],
+      ['白银天梯',31,5,[[4,32],[1,24]],8,[0,2,4,6]],
+      ['宝石长河',32,5,[[2,30],[1,26]],10,[0,1,3,5,6]],
+      ['极光宝库',33,5,[[0,32],[4,24]],9,[0,2,4,6]]
     ]
   };
   function level(id,index=0){
     if(!IDS.includes(id))throw new RangeError('Unknown match game');
-    if(!int(index,0,11))throw new RangeError('Unknown level');
+    if(!int(index,0,definitions[id].length-1))throw new RangeError('Unknown level');
     const [name,moves,colors,targets,pattern,rescueCols,reinforced=[]]=definitions[id][index];
     const coverCells=id==='gemquest'?[]:coverPatterns[pattern].map(i=>[i,reinforced.includes(i)?2:1]);
     const lockCells=id==='gemquest'?[...lockPatterns[pattern]]:[];
@@ -270,8 +302,8 @@
     return {ok:true,frames:[frame(s,'shuffle')],total:0,chain:0};
   }
   function restore(id,raw){
-    const fallback=()=>fresh(id,int(raw&&raw.level,0,11)?raw.level:0);
-    if(!raw||raw.version!==1||raw.id!==id||!int(raw.level,0,11))return fallback();
+    const fallback=()=>fresh(id,int(raw&&raw.level,0,definitions[id].length-1)?raw.level:0);
+    if(!raw||raw.version!==1||raw.id!==id||!int(raw.level,0,definitions[id].length-1))return fallback();
     const cfg=level(id,raw.level),array=(v,n,fn)=>Array.isArray(v)&&v.length===n&&v.every(fn);
     if(!int(raw.seed,0,4294967295)||!int(raw.rng,0,4294967295)||!int(raw.nextId,50,10000000)||!int(raw.movesUsed,0,cfg.moves===null?100000:cfg.moves)||!int(raw.score,0,10000000)||!array(raw.collected,5,n=>int(n,0,100000))||!int(raw.rescued,0,cfg.goals.rescue)||JSON.stringify(raw.goals)!==JSON.stringify(cfg.goals)||!int(raw.timeBonus,0,100000))return fallback();
     if(cfg.seconds!==null?raw.movesLeft!==null||!Number.isFinite(raw.timeLeft)||raw.timeLeft<0||raw.timeLeft>180:raw.timeLeft!==null||raw.timeBonus!==0||!int(raw.movesLeft,0,cfg.moves)||raw.movesLeft+raw.movesUsed!==cfg.moves)return fallback();

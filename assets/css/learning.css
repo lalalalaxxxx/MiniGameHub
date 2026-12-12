@@ -4,3 +4,17 @@
 .pipe-grid svg{transform-origin:center}
 .water-flow{animation:water-travel 1.1s linear infinite}@keyframes water-travel{to{stroke-dashoffset:-34}}
 @media(prefers-reduced-motion:reduce){.water-flow{animation:none}}
+
+.memory .memory-card{box-shadow:0 4px #bc99ad;transition:background-color .2s}
+.memory .memory-card.covered{
+  color:#fff8be;border:3px solid #fff6e8;
+  background:radial-gradient(#ffffff38 1.5px,transparent 2px) 0 0/14px 14px,linear-gradient(135deg,#b18ed8,#9165a9)
+}
+.memory .memory-card .petal{display:grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:#7e5597;outline:2px dashed #ffefb8;outline-offset:3px}
+.memory .memory-card.revealed{background:#fff3d3;border-color:#e9ba64;opacity:1}
+.memory .memory-card.matched{background:#ddf4df;border-color:#60b398;box-shadow:0 3px #7cbda6}
+.memory [data-action=peek]{min-height:44px;background:#f7e6ff;color:#70487b}
+@media(prefers-reduced-motion:reduce){.memory .memory-card{transition:none}}
+
+.memory .memory-grid:has(>:last-child:nth-child(6)){grid-template-columns:repeat(3,1fr);max-width:min(440px,65vh)}
+@media(min-width:700px){.memory .memory-grid:has(>:last-child:nth-child(6)){max-width:min(440px,calc((100dvh - 200px)*1.38))}}

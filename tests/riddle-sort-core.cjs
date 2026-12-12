@@ -26,8 +26,8 @@ function distance(bottles){
   }
   return null;
 }
-test('colorsort: ten fixed boards have independently proven shortest solutions and three-star legal play',()=>{
-  for(let level=0;level<10;level++){
+test('colorsort: twenty fixed boards have independently proven shortest solutions and three-star legal play',()=>{
+  for(let level=0;level<G.levels;level++){
     const s=G.create(level,37),route=G.solve(s);assert(G.validate(s));assert(!G.needsFrame(s));
     assert.deepEqual(G.create(level,87).bottles,s.bottles,'seed cannot produce an unsolvable random layout');
     assert.equal(s.bottles.filter(b=>!b.length).length,2);assert.equal(distance(s.bottles),s.par);assert.equal(route.length,s.par);
@@ -73,7 +73,7 @@ test('colorsort: intermediate liquid, lift and celebration saves resume determin
   G.act(s,'pour',{from:2,to:0});assert.equal(s.spark,null,'moving a celebrated bottle clears its old sparkle');assert(G.validate(s));
 });
 test('colorsort: hints are legal from intermediate decisions and real UI plans finish every board',()=>{
-  for(let level=0;level<10;level++){
+  for(let level=0;level<G.levels;level++){
     const s=G.create(level),actions=plan('colorsort',level,37);assert.equal(actions.length,s.par*2);
     const hint=G.hint(s);assert.equal(hint.targets.length,2);const [from,to]=hint.targets.map(p=>G.under(s,p));assert(G.amount(s.bottles,from,to)>0);
     for(const action of actions){assert.equal(action.type,'tap');assert(G.act(s,'pointerup',{...action.point,start:action.point}).ok);settle(s);}
@@ -88,7 +88,7 @@ test('colorsort: saved-state validation rejects corruption, invented pours and p
   for(const mutate of [s=>s.anim.count++,s=>s.anim.target.push(0),s=>s.anim.t=-1,s=>s.anim.source[0]=9,s=>s.anim.color=(s.anim.color+1)%5]){const s=clone(flowing);mutate(s);assert.equal(G.validate(s),false);}
 });
 test('colorsort: iPad bottle hit areas stay separate, color identifiers and control navigation are stable',()=>{
-  for(let level=0;level<10;level++){
+  for(let level=0;level<G.levels;level++){
     const s=G.create(level);assert(G.controls(s).length<=4);assert.equal(new Set(G.controls(s).map(c=>c.id)).size,4);
     for(let i=0;i<s.bottles.length;i++){const p=G.center(s,i);assert.equal(G.under(s,p),i);assert.equal(G.under(s,{x:p.x+54,y:p.y}),i);}
     G.act(s,'right');assert.equal(s.focus,1);G.act(s,'left');assert.equal(s.focus,0);G.act(s,'confirm');assert.equal(s.selected,0);settle(s);G.act(s,'deselect');assert.equal(s.selected,-1);assert(!G.needsFrame(s));

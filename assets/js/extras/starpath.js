@@ -14,13 +14,23 @@
     {name:'三叶星草',...petals(6)},
     {name:'四瓣星花',...petals(8)},
     {name:'月夜万花筒',...wheel(false)},
-    {name:'银河摩天轮',...wheel(true)}
+    {name:'银河摩天轮',...wheel(true)},
+    {name:'小风车',nodes:ring(8),edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0],[0,2],[2,4],[4,6],[6,0]]},
+    {name:'北极星',nodes:ring(7),edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[0,2],[2,4],[4,6],[6,1],[1,3],[3,5],[5,0]]},
+    {name:'五彩花环',nodes:ring(10),edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,0],[0,2],[2,4],[4,6],[6,8],[8,0]]},
+    {name:'金色沙漏',nodes:[...ring(8),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0],[0,8],[8,4],[4,6],[6,8],[8,2],[2,0],[1,3]]},
+    {name:'流星雨',nodes:ring(9),edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,0],[1,4],[4,7],[7,1],[0,3],[3,6],[6,0]]},
+    {name:'星河之桥',nodes:[...ring(8),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0],[0,8],[8,4],[4,2],[2,8],[8,6],[6,0],[1,7],[7,5],[5,3]]},
+    {name:'蓝鲸座',nodes:[...ring(9),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,0],[0,2],[2,4],[4,6],[6,8],[8,1],[1,3],[3,5],[5,7],[7,0],[0,9],[9,4]]},
+    {name:'十角雪花',nodes:[...ring(10),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,0],[0,10],[10,5],[5,3],[3,10],[10,8],[8,0],[2,4],[4,6],[6,10],[10,1]]},
+    {name:'天文台',nodes:[...ring(9),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,0],[0,3],[3,6],[6,0],[1,4],[4,7],[7,1],[2,5],[5,8],[8,2],[1,9],[9,6]]},
+    {name:'星光派对',nodes:[...ring(10),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,0],[0,2],[2,4],[4,6],[6,8],[8,0],[1,3],[3,5],[5,7],[7,9],[9,1],[0,10],[10,5],[5,8],[8,10],[10,3],[3,0]]}
   ];
   const gestures=new WeakMap(),anims=new WeakMap();
   const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a;
   const allEdges=GRAPHS.map(g=>new Set(g.edges.map(([a,b])=>edgeKey(a,b))));
   const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
-  function create(level=0,seed=1){level=Math.max(0,Math.min(9,Math.floor(level)));seed>>>=0;return{v:1,id:ID,level,seed,rng:seed,phase:'playing',score:0,stars:0,moves:0,t:0,path:[]};}
+  function create(level=0,seed=1){level=Math.max(0,Math.min(GRAPHS.length-1,Math.floor(level)));seed>>>=0;return{v:1,id:ID,level,seed,rng:seed,phase:'playing',score:0,stars:0,moves:0,t:0,path:[]};}
   function nodePoint(s,node){const p=GRAPHS[s.level].nodes[node];return p?{x:p[0],y:p[1]}:null;}
   function used(path){return new Set(path.slice(1).map((n,i)=>edgeKey(path[i],n)));}
   function solve(s){
@@ -73,7 +83,7 @@
   function hud(s){const path=visiblePath(s),total=GRAPHS[s.level].edges.length;return{scoreLabel:'已连星路',score:Math.max(0,path.length-1),statLabel:'本关星路',stat:total,goal:'每条虚线走一次，点亮整个星座',progress:Math.max(0,path.length-1)/total,message:path.length?'当前星星有金色圆环；点上一颗星或「退一条线」可回退。':'先选一颗起点星星。逐颗点击或整条拖动，都可以连线。'};}
   function controls(s){return[{id:'back',label:'↶ 退一条线',disabled:!s.path.length},{id:'clear',label:'重新选起点',disabled:!s.path.length}];}
   function hint(s){const route=solve(s);if(!route)return{text:'这条路把剩余星路分开了。先退回一条线，再换个方向。',targets:s.path.length>1?[nodePoint(s,s.path[s.path.length-2])]:[],action:['back',{}]};if(!route.length)return{text:'星座已经全部点亮！'};return{text:s.path.length?'下一步连到 '+(route[0]+1)+' 号星星。':'从 '+(route[0]+1)+' 号星星出发，有一条走完所有线的路线。',targets:[nodePoint(s,route[0])],action:['visit',{node:route[0]}]};}
-  function validate(s){const nat=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;if(!s||s.v!==1||s.id!==ID||!nat(s.level,9)||!nat(s.seed,4294967295)||s.rng!==s.seed||!['playing','won'].includes(s.phase)||!nat(s.moves,50)||!nat(s.stars,3)||!nat(s.score,5000)||!Number.isFinite(s.t)||s.t<0||s.t>1000000||!Array.isArray(s.path)||s.path.length!==s.moves||s.path.length>GRAPHS[s.level].edges.length+1)return false;const seen=new Set();for(let i=0;i<s.path.length;i++){if(!nat(s.path[i],GRAPHS[s.level].nodes.length-1))return false;if(i){const e=edgeKey(s.path[i-1],s.path[i]);if(!allEdges[s.level].has(e)||seen.has(e))return false;seen.add(e);}}const copy={...s};update(copy);return copy.phase===s.phase&&copy.score===s.score&&copy.stars===s.stars;}
-  const G={id:ID,levels:10,meta:{title:'一笔星旅',category:'解谜',blurb:'点亮星星，沿着每条星光路走一次，画出自己的夜空。',tags:['一笔画','路线规划','星座'],color:'#a695d4',instructions:['点击一颗星星作为起点，再逐颗点击相邻星星，也可以按住连续拖动。','沿着虚线走，每条线只能使用一次。路线交叉处没有星星就不是节点，不能转弯。','点刚刚经过的上一颗星星，或点「退一条线」就能回退。拖动被取消时，本次整笔会恢复到按下前。','不计时、不扣分。提示会给出可走完剩余星路的下一颗星星。']},create,act,step,draw,hud,controls,hint,validate,needsFrame,solve,nodePoint,under,visiblePath,graphs:GRAPHS};
+  function validate(s){const nat=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;if(!s||s.v!==1||s.id!==ID||!nat(s.level,GRAPHS.length-1)||!nat(s.seed,4294967295)||s.rng!==s.seed||!['playing','won'].includes(s.phase)||!nat(s.moves,50)||!nat(s.stars,3)||!nat(s.score,5000)||!Number.isFinite(s.t)||s.t<0||s.t>1000000||!Array.isArray(s.path)||s.path.length!==s.moves||s.path.length>GRAPHS[s.level].edges.length+1)return false;const seen=new Set();for(let i=0;i<s.path.length;i++){if(!nat(s.path[i],GRAPHS[s.level].nodes.length-1))return false;if(i){const e=edgeKey(s.path[i-1],s.path[i]);if(!allEdges[s.level].has(e)||seen.has(e))return false;seen.add(e);}}const copy={...s};update(copy);return copy.phase===s.phase&&copy.score===s.score&&copy.stars===s.stars;}
+  const G={id:ID,levels:GRAPHS.length,meta:{title:'一笔星旅',category:'解谜',blurb:'点亮星星，沿着每条星光路走一次，画出自己的夜空。',tags:['一笔画','路线规划','星座'],color:'#a695d4',instructions:['点击一颗星星作为起点，再逐颗点击相邻星星，也可以按住连续拖动。','沿着虚线走，每条线只能使用一次。路线交叉处没有星星就不是节点，不能转弯。','点刚刚经过的上一颗星星，或点「退一条线」就能回退。拖动被取消时，本次整笔会恢复到按下前。','不计时、不扣分。提示会给出可走完剩余星路的下一颗星星。']},create,act,step,draw,hud,controls,hint,validate,needsFrame,solve,nodePoint,under,visiblePath,graphs:GRAPHS};
   if(typeof module!=='undefined'&&module.exports)module.exports=G;else(root.ExtraGames||(root.ExtraGames={}))[ID]=G;
 })(typeof window!=='undefined'?window:globalThis);

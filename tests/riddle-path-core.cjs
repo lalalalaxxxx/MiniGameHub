@@ -6,8 +6,8 @@ const clone=s=>JSON.parse(JSON.stringify(s));
 function tap(G,s,p){G.act(s,'pointerdown',p);return G.act(s,'pointerup',{...p,start:p});}
 function settle(G,s){for(let i=0;i<100&&G.needsFrame(s)&&s.phase==='playing';i++)G.step(s,1/120);}
 
-test('all twenty levels have legal solver wins and replayable touch/button UI plans',()=>{
-  for(const id of Object.keys(games))for(let level=0;level<10;level++)for(const seed of[1,37]){
+test('all forty levels have legal solver wins and replayable touch/button UI plans',()=>{
+  for(const id of Object.keys(games))for(let level=0;level<games[id].levels;level++)for(const seed of[1,37]){
     const {s:won}=solve(id,level,seed);assert.equal(won.phase,'won',id+' '+level);assert.equal(won.stars,3);assert.equal(games[id].validate(won),true);
     const G=games[id],s=G.create(level,seed);for(const a of plan(id,level,seed)){assert.equal(a.type==='tap'?tap(G,s,a.point).ok:G.act(s,a.action).ok,true,id+' touch plan '+level);assert.equal(G.validate(clone(s)),true);settle(G,s);}assert.equal(s.phase,'won');const end=clone(s);G.step(s,.1);assert.deepEqual(s,end);
   }
@@ -22,7 +22,7 @@ test('boxtrail uses orthogonal one-cell movement, blocks walls and never pulls o
 
 test('boxtrail dead squares warn precisely and undo restores a solvable state',()=>{
   const G=games.boxtrail,s=G.create(0);G.act(s,'down');G.act(s,'right');const safe=clone(s),push=G.act(s,'up');assert.equal(push.ok,true);assert.equal(G.dead(s).length,1);assert.ok(push.events.some(e=>e.message?.includes('死角')));assert.equal(G.solve(s),null);assert.equal(G.hint(s).action[0],'back');assert.equal(G.act(s,'back').ok,true);assert.equal(s.p,safe.p);assert.deepEqual(s.boxes,safe.boxes);assert.deepEqual(s.route,safe.route);assert.ok(G.solve(s));
-  for(let level=0;level<10;level++){const state=G.create(level),route=G.solve(state);for(const dir of route){G.act(state,dir);assert.equal(G.dead(state).length,0,'a solved route cannot enter a dead square');}}
+  for(let level=0;level<G.levels;level++){const state=G.create(level),route=G.solve(state);for(const dir of route){G.act(state,dir);assert.equal(G.dead(state).length,0,'a solved route cannot enter a dead square');}}
 });
 
 test('boxtrail cancelled swipes and JSON resume cannot leave partial moves',()=>{
@@ -31,7 +31,7 @@ test('boxtrail cancelled swipes and JSON resume cannot leave partial moves',()=>
 });
 
 test('starpath graphs are connected Euler puzzles with distinct non-overlapping touch targets',()=>{
-  const G=games.starpath;let edges=0;for(const g of G.graphs){assert.ok(g.edges.length>=edges);edges=g.edges.length;const degree=g.nodes.map(()=>0),seen=new Set();for(const[a,b]of g.edges){assert.notEqual(a,b);const key=[a,b].sort((a,b)=>a-b).join(':');assert.ok(!seen.has(key));seen.add(key);degree[a]++;degree[b]++;}assert.ok([0,2].includes(degree.filter(d=>d%2).length));assert.ok(degree.every(d=>d>0));for(let i=0;i<g.nodes.length;i++)for(let j=i+1;j<g.nodes.length;j++)assert.ok(Math.hypot(g.nodes[i][0]-g.nodes[j][0],g.nodes[i][1]-g.nodes[j][1])>=110);}
+  const G=games.starpath;let edges=0;for(const [index,g] of G.graphs.entries()){if(index===10)edges=0;assert.ok(g.edges.length>=edges);edges=g.edges.length;const degree=g.nodes.map(()=>0),seen=new Set();for(const[a,b]of g.edges){assert.notEqual(a,b);const key=[a,b].sort((a,b)=>a-b).join(':');assert.ok(!seen.has(key));seen.add(key);degree[a]++;degree[b]++;}assert.ok([0,2].includes(degree.filter(d=>d%2).length));assert.ok(degree.every(d=>d>0));for(let i=0;i<g.nodes.length;i++)for(let j=i+1;j<g.nodes.length;j++)assert.ok(Math.hypot(g.nodes[i][0]-g.nodes[j][0],g.nodes[i][1]-g.nodes[j][1])>=110);}
 });
 
 test('starpath rejects non-adjacent and reused edges, and retracts exactly the preceding edge',()=>{
@@ -54,7 +54,7 @@ test('hints supply a legal next step from every solver prefix and guide recovery
 });
 
 test('both games sleep once feedback settles and validate progress by replay instead of trusting save fields',()=>{
-  for(const[id,G]of Object.entries(games)){const s=G.create(3);assert.equal(G.needsFrame(s),false);const action=G.hint(s).action;G.act(s,...action);assert.equal(G.needsFrame(s),true);settle(G,s);assert.equal(G.needsFrame(s),false);const saved=clone(s);assert.equal(G.validate(saved),true);for(const[field,value]of[['level',10],['seed',-1],['rng',-1],['moves',s.moves+1],['phase','won'],['score',22],['stars',2],['t',NaN]]){const bad=clone(s);bad[field]=value;assert.equal(G.validate(bad),false,id+' '+field);}if(id==='boxtrail'){const bad=clone(s);bad.boxes[0]=bad.p;assert.equal(G.validate(bad),false);bad.boxes=s.boxes.slice();bad.route.push('diagonal');bad.moves++;assert.equal(G.validate(bad),false);}else{const bad=clone(s);bad.path=[0,1,0];bad.moves=3;assert.equal(G.validate(bad),false,'edge reuse in saves is rejected');}}
+  for(const[id,G]of Object.entries(games)){const s=G.create(3);assert.equal(G.needsFrame(s),false);const action=G.hint(s).action;G.act(s,...action);assert.equal(G.needsFrame(s),true);settle(G,s);assert.equal(G.needsFrame(s),false);const saved=clone(s);assert.equal(G.validate(saved),true);for(const[field,value]of[['level',G.levels],['seed',-1],['rng',-1],['moves',s.moves+1],['phase','won'],['score',22],['stars',2],['t',NaN]]){const bad=clone(s);bad[field]=value;assert.equal(G.validate(bad),false,id+' '+field);}if(id==='boxtrail'){const bad=clone(s);bad.boxes[0]=bad.p;assert.equal(G.validate(bad),false);bad.boxes=s.boxes.slice();bad.route.push('diagonal');bad.moves++;assert.equal(G.validate(bad),false);}else{const bad=clone(s);bad.path=[0,1,0];bad.moves=3;assert.equal(G.validate(bad),false,'edge reuse in saves is rejected');}}
 });
 
 test('committed winning motion survives shell releaseHeld cancellation and expires through terminal drawing',()=>{

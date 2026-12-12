@@ -43,6 +43,26 @@ function renderFilters() {
   }).join("");
 }
 
+function renderAlbum() {
+  let stars = 0;
+  const rows = [];
+  for (const game of state.games) {
+    const p = Stamps.info(game.id);
+    if (!p) continue;
+    stars += p.tier;
+    rows.push({game,p});
+  }
+  document.querySelector('#album-open').hidden = !rows.length;
+  if (!rows.length) return;
+  const unlocked = rows.filter(row=>row.p.tier);
+  document.querySelector('#album-open').innerHTML =
+    Stamps.stamp(unlocked[0]?.p.theme ?? 0,unlocked[0]?.p.tier ?? 0,unlocked[0]?.game.id ?? rows[0]?.game.id) +
+    `我的贴纸册　<strong>★ ${stars} / ${rows.length * 3}</strong>`;
+  document.querySelector('#album-grid').innerHTML = rows.sort((a,b)=>b.p.tier-a.p.tier).map(({game,p})=>
+    `<a data-game="${escapeHtml(game.id)}" href="${escapeHtml(game.entry)}">
+      ${Stamps.stamp(p.theme,p.tier,game.id)}<b>${escapeHtml(game.title)}</b>
+      <span>${p.label}</span><strong>${p.tier===3?'三星达成':p.count+' / '+p.goal}</strong></a>`).join('');
+}
 function cardHtml(game) {
   return `
     <a class="card" data-game="${escapeHtml(game.id)}" href="${escapeHtml(game.entry)}">
@@ -100,6 +120,14 @@ async function init() {
   renderFilters();
   readRecents();
   renderGrid();
+  renderAlbum();
+  const album = document.querySelector('#album');
+  document.querySelector('#album-open').onclick = () => {renderAlbum();album.showModal();};
+  document.querySelector('#album-close').onclick = () => album.close();
+  window.addEventListener('pageshow', renderAlbum);
+  window.addEventListener('storage', e => {
+    if (!e.key || e.key.startsWith('childgame.stamps.')) renderAlbum();
+  });
 
   filtersEl.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-category]");

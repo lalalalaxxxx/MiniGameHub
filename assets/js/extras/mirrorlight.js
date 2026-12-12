@@ -14,7 +14,17 @@
     { source: [0,2,0], mirrors: [2,5,6,12], prisms: [[0,0]], targets: [11,21,1], walls: [4,8], start: 8 },
     { source: [0,2,0], mirrors: [7,22,17,12,20], prisms: [[9,1],[5,0]], targets: [11,6,16], walls: [24,23], start: 10 },
     { source: [0,2,0], mirrors: [5,3,1,22,21,6], prisms: [[11,1],[13,0]], targets: [0,2,8,17], walls: [20,18], start: 44 },
-    { source: [0,2,0], mirrors: [18,19,22,13,24,7,5], prisms: [[8,1],[12,0]], targets: [17,0,23,6], walls: [4,1], start: 16 }
+    { source: [0,2,0], mirrors: [18,19,22,13,24,7,5], prisms: [[8,1],[12,0]], targets: [17,0,23,6], walls: [4,1], start: 16 },
+    {"source":[0,2,0],"mirrors":[13,4,5,2,19,18],"prisms":[[6,1],[11,0]],"targets":[14,0,9,12],"walls":[23,22],"start":16},
+    {"source":[0,2,0],"mirrors":[9,6,7,21,12,22],"prisms":[[13,1],[14,0]],"targets":[16,11,23,17],"walls":[4,8],"start":34},
+    {"source":[0,2,0],"mirrors":[21,23,11,5,15,8],"prisms":[[3,1],[16,0]],"targets":[6,7,1,2],"walls":[0,20],"start":41},
+    {"source":[0,1,0],"mirrors":[9,23,8,19,12,11],"prisms":[[18,1],[7,1]],"targets":[13,22,6,1],"walls":[21,14],"start":26},
+    {"source":[0,2,0],"mirrors":[13,23,2,17,18,5,19],"prisms":[[3,0],[4,1]],"targets":[22,9,7,8],"walls":[1,20],"start":102},
+    {"source":[0,2,0],"mirrors":[24,5,20,22,2,21,11],"prisms":[[1,1],[7,1]],"targets":[15,0,6,12,17],"walls":[19,13],"start":10},
+    {"source":[0,1,0],"mirrors":[23,21,2,12,13,24,6],"prisms":[[16,0],[1,0]],"targets":[15,0,11,22,18],"walls":[10,8],"start":33},
+    {"source":[0,2,0],"mirrors":[23,16,7,18,9,12,1],"prisms":[[8,1],[4,0]],"targets":[19,13,6,3,14],"walls":[15,0],"start":109},
+    {"source":[0,2,0],"mirrors":[22,7,21,5,2,9,20,12],"prisms":[[24,1],[11,1]],"targets":[15,14,16,19,6],"walls":[4,1],"start":142},
+    {"source":[0,3,0],"mirrors":[8,14,17,13,6,3,22,20],"prisms":[[4,1],[21,1]],"targets":[23,11,7,9,18],"walls":[1,12],"start":251}
   ];
   for (const m of MAPS) { for (const k of ['source','mirrors','targets','walls']) Object.freeze(m[k]); m.prisms.forEach(Object.freeze); Object.freeze(m.prisms); Object.freeze(m); } Object.freeze(MAPS);
   const caches = new WeakMap(), endings = new WeakMap(), solved = new Map();
@@ -44,7 +54,7 @@
   function light(s) { let cached = caches.get(s); if (!cached || cached.bits !== s.bits) { cached = { bits: s.bits, value: trace(MAPS[s.level], s.bits) }; caches.set(s, cached); } return cached.value; }
   function solutions(level) { if (!solved.has(level)) { const m = MAPS[level], list = []; for (let b = 0; b < 1 << m.mirrors.length; b++) if (trace(m, b).won) list.push(b); solved.set(level, list); } return solved.get(level); }
   function solve(s) { const choices = solutions(s.level); if (!choices.length) return null; let best = choices[0]; for (const b of choices) if (pop(b ^ s.bits) < pop(best ^ s.bits)) best = b; return MAPS[s.level].mirrors.map((_, index) => ({ type: 'rotate', index })).filter(a => (best ^ s.bits) & 1 << a.index); }
-  function create(level = 0, seed = 1) { level = Number.isFinite(level) ? Math.max(0, Math.min(9, Math.floor(level))) : 0; seed >>>= 0; const s = { v: 1, id: ID, level, seed, rng: seed, phase: 'playing', score: 0, stars: 0, moves: 0, t: 0, bits: MAPS[level].start, selected: 0, par: 0, pulse: 0, anims: [] }; s.par = solve(s).length; return s; }
+  function create(level = 0, seed = 1) { level = Number.isFinite(level) ? Math.max(0, Math.min(MAPS.length-1, Math.floor(level))) : 0; seed >>>= 0; const s = { v: 1, id: ID, level, seed, rng: seed, phase: 'playing', score: 0, stars: 0, moves: 0, t: 0, bits: MAPS[level].start, selected: 0, par: 0, pulse: 0, anims: [] }; s.par = solve(s).length; return s; }
   function center(s, index) { return point(MAPS[s.level].mirrors[index]); }
   const angle = b => b ? Math.PI / 4 : -Math.PI / 4;
   const ease = t => 1 - Math.pow(1 - Math.min(1, t / .28), 3);
@@ -94,7 +104,7 @@
   function controls(s) { return [{ id: 'left', label: '上一面镜子' }, { id: 'rotate', label: `旋转 ${s.selected + 1} 号镜子` }, { id: 'right', label: '下一面镜子' }]; }
   function validate(s) {
     const nat = (v, max) => Number.isInteger(v) && v >= 0 && v <= max, finite = (v, max) => Number.isFinite(v) && v >= 0 && v <= max;
-    if (!s || s.v !== 1 || s.id !== ID || !nat(s.level,9) || !nat(s.seed,4294967295) || s.rng !== s.seed || !['playing','won'].includes(s.phase) || !nat(s.moves,10000000) || !finite(s.t,10000000) || !finite(s.pulse,.65)) return false;
+    if (!s || s.v !== 1 || s.id !== ID || !nat(s.level,MAPS.length-1) || !nat(s.seed,4294967295) || s.rng !== s.seed || !['playing','won'].includes(s.phase) || !nat(s.moves,10000000) || !finite(s.t,10000000) || !finite(s.pulse,.65)) return false;
     const m = MAPS[s.level]; if (!nat(s.bits,(1 << m.mirrors.length)-1) || !nat(s.selected,m.mirrors.length-1) || s.par !== create(s.level,s.seed).par || !Array.isArray(s.anims) || s.anims.length > m.mirrors.length) return false;
     const distance = pop(s.bits ^ m.start); if (distance > s.moves || (distance & 1) !== (s.moves & 1) || (!s.moves && (s.anims.length || s.pulse))) return false;
     if (s.anims.some(a => !a || !nat(a.index,m.mirrors.length-1) || !Number.isFinite(a.from) || Math.abs(a.from)>Math.PI/4+.00001 || !finite(a.t,.28)) || new Set(s.anims.map(a=>a.index)).size !== s.anims.length) return false;
@@ -102,6 +112,6 @@
     if (!won) return s.stars === 0 && s.score === 0;
     return s.moves > 0 && s.stars === (s.moves <= s.par+2 ? 3 : s.moves <= s.par*2+3 ? 2 : 1) && s.score === Math.max(100,1000+s.level*100-Math.max(0,s.moves-s.par)*25);
   }
-  const G = { id: ID, meta: { title: '星光镜子屋', category: '解谜', blurb: '转动银色镜子，把温柔的光送进每一个星星罐。', tags: ['观察','光线','空间思维'], color: '#79bac3', instructions: ['点击银色镜子旋转，让光线同时照到所有星星罐。','石墙会挡光；蓝色水晶固定不动，会把光分成直行和反射两路。','直接点镜子即可旋转；“更多”里的提示会标出下一面镜子。'] }, levels: 10, create, act, step, draw, hud, controls, hint, validate, solve, center, trace, layouts: MAPS, needsFrame: s => s.phase === 'playing' && (s.pulse > 0 || s.anims.length > 0) };
+  const G = { id: ID, meta: { title: '星光镜子屋', category: '解谜', blurb: '转动银色镜子，把温柔的光送进每一个星星罐。', tags: ['观察','光线','空间思维'], color: '#79bac3', instructions: ['点击银色镜子旋转，让光线同时照到所有星星罐。','石墙会挡光；蓝色水晶固定不动，会把光分成直行和反射两路。','直接点镜子即可旋转；“更多”里的提示会标出下一面镜子。'] }, levels:MAPS.length, create, act, step, draw, hud, controls, hint, validate, solve, center, trace, layouts: MAPS, needsFrame: s => s.phase === 'playing' && (s.pulse > 0 || s.anims.length > 0) };
   (root.ExtraGames || (root.ExtraGames = {}))[ID] = G; if (typeof module !== 'undefined' && module.exports) module.exports = G;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

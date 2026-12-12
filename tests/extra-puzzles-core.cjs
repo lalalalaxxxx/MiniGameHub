@@ -5,8 +5,8 @@ const { games, plan, point } = require('./helpers/extra-puzzles.js');
 const clone = s => JSON.parse(JSON.stringify(s));
 function advance(g, s, seconds) { for (let i = 0; i < seconds * 120 && s.phase === 'playing'; i++) g.step(s, 1 / 120); }
 
-test('all thirty puzzle levels are legally solvable with original pointer gestures', () => {
-  for (const id of Object.keys(games)) for (const seed of [1, 37, 91]) for (let level = 0; level < 10; level++) {
+test('all forty-five puzzle levels are legally solvable with original pointer gestures', () => {
+  for (const id of Object.keys(games)) for (const seed of [1, 37, 91]) for (let level = 0; level < games[id].levels; level++) {
     const g = games[id], s = g.create(level, seed);
     assert.equal(g.validate(s), true, `${id} fresh save rejected`);
     for (const a of plan(id, level, seed)) { if (a.wait) advance(g, s, a.wait); else assert.equal(g.act(s, a.type, a.payload).ok, true, `${id} level ${level} rejected ${a.type}`); assert.equal(g.validate(clone(s)), true, `${id} live save rejected`); }
@@ -52,7 +52,7 @@ test('water loses when the finite supply is routed away from the tank', () => {
 
 test('parking solver verifies increasing optimal move counts and legal constrained motion', () => {
   const g = games.trafficpark;
-  for (let level = 0; level < 10; level++) { const s = g.create(level, 7), solution = g.solve(s); assert.equal(solution.length, level + 1); for (const move of solution) { const before = clone(s); assert.equal(g.act(s, 'slide', move).ok, true); const car = s.cars[move.id]; assert.equal(car.axis === 'h' ? car.y : car.x, car.axis === 'h' ? before.cars[move.id].y : before.cars[move.id].x); assert.equal(g.validate(s), true); } assert.equal(s.phase, 'won'); }
+  for (let level = 0; level < g.levels; level++) { const s = g.create(level, 7), solution = g.solve(s); assert.equal(solution.length, level + 1); for (const move of solution) { const before = clone(s); assert.equal(g.act(s, 'slide', move).ok, true); const car = s.cars[move.id]; assert.equal(car.axis === 'h' ? car.y : car.x, car.axis === 'h' ? before.cars[move.id].y : before.cars[move.id].x); assert.equal(g.validate(s), true); } assert.equal(s.phase, 'won'); }
   const s = g.create(9, 2), before = clone(s); assert.equal(g.act(s, 'slide', { id: 0, delta: 100 }).ok, false); assert.equal(s.cars[0].x, before.cars[0].x);
   const car = s.cars[2], p = g.center(car); g.act(s, 'pointerup', { start: p, x: p.x + 350, y: p.y }); assert.equal(car.x, before.cars[2].x); assert.equal(car.y, before.cars[2].y);
   g.act(s, 'slide', { id: 0, delta: -100 }); assert.equal(s.cars[0].x, 0);
