@@ -28,6 +28,9 @@
   group('racing', 5, '一局行驶米数', [50, 200, 500], 'best');
   group('shooter', 5, '一局获得分数', [50, 200, 500], 'best');
   group('watermelon', 3, '一局合成次数', [3, 10, 25], 'best');
+  group('critterdrop', 1, '一局合成小动物', [3, 15, 45], 'best');
+  group('bubblebay', 3, '一局合成海洋伙伴', [3, 15, 45], 'best');
+  group('orbitmerge', 0, '一局合成小星球', [3, 15, 45], 'best');
 
   const themes = [
     ['月光兔', '#a79bec', '#fff3fc', '#ffb6c9', 'bunny'],

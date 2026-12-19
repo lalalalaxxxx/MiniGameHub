@@ -1,0 +1,126 @@
+*{box-sizing:border-box}
+body {
+  --ink:#274f49; --main:#207659; --soft:#dcf5d6; --base:#e6f9e6; --base2:#fff1cd;
+  --rim:#74ae7c; --paper:#fffdf4; --shade:#33684924;
+  margin:0; height:100vh; height:100dvh; overflow:hidden;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  font:700 16px/1.4 system-ui,"PingFang SC","Microsoft Yahei",sans-serif;
+  color:var(--ink); display:grid; grid-template-rows:auto minmax(0,1fr); gap:12px
+}
+body[data-game=bubblebay] {
+  --ink:#204961; --main:#106e92; --soft:#d6f5f5; --base:#c9f8f0; --base2:#bbdeff;
+  --rim:#5fbcce; --paper:#f8ffff; --shade:#27559125
+}
+body[data-game=orbitmerge] {
+  --ink:#43376e; --main:#684ba4; --soft:#eee8ff; --base:#e1dcff; --base2:#ffdfed;
+  --rim:#8c7fc7; --paper:#fffcff; --shade:#40268125
+}
+body.game-ux[data-stamp-theme],body {
+  background:radial-gradient(circle at 20% 65%,#ffffff83 1.7px,transparent 2.5px) 0 0 / 34px 34px,
+    radial-gradient(ellipse at 80% 30%,#ffffff66,transparent 60%),linear-gradient(154deg,var(--base),var(--base2))
+}
+button,a {
+  min-height:44px; padding:8px 17px; font:inherit; font-size:15px; color:var(--ink); background:var(--paper);
+  border:1px solid #fff; border-radius:16px; box-shadow:0 3px var(--shade);
+  display:inline-flex; align-items:center; justify-content:center; text-decoration:none; cursor:pointer;
+}
+button:disabled{opacity:.55;cursor:default}
+button:not(:disabled):active,a:active{transform:translateY(2px);box-shadow:none}
+header { display:flex; gap:9px; align-items:center; width:min(100%,970px); margin:auto }
+h1,h2,p{margin:0}
+h1 { font-size:clamp(18px,3.7vw,27px);letter-spacing:.04em;flex:1 }
+main {display:grid; width:min(100%,970px); grid-template-columns:minmax(0,1fr) clamp(245px,32%,324px);
+  gap:clamp(12px,2.7vw,30px);margin:0 auto;min-height:0}
+#play {display:grid;min-height:0;min-width:0;place-items:center;grid-template:100% / 100%;padding:6px}
+#board {display:block;touch-action:none;cursor:crosshair;border-radius:6% / 5%;
+  box-shadow:0 0 0 5px var(--paper),0 6px 0 5px var(--rim),0 17px 35px var(--shade)}
+aside {display:flex;flex-direction:column;justify-content:center;gap:clamp(9px,2vh,20px)}
+.stats,.collection,dialog {
+  background:var(--paper);padding:18px;border:2px solid white; border-radius:26px;
+  box-shadow:0 5px 0 var(--shade),0 12px 28px var(--shade)
+}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;padding:12px 6px;align-items:center}
+.stats div{display:grid;justify-items:center;align-content:center;gap:4px;min-height:74px;font-size:14px}
+.stats div+div{border-left:1px dashed var(--rim)}
+.stats strong{color:var(--main);font:900 clamp(21px,3vw,28px)/1.55 system-ui}
+#next canvas{width:48px;height:48px}
+.collection h2 {display:flex;justify-content:space-between;font-size:17px;align-items:center}
+#total {font-size:14px;color:var(--main);border-radius:22px;background:var(--soft);padding:4px 11px}
+#album {display:block;width:100%;height:auto;margin:14px 0}
+#goal {text-align:center;padding:8px 0;background:var(--soft);border-radius:15px;color:var(--main);font-size:15px}
+.buttons{display:flex;gap:10px}
+.buttons button{min-height:54px;font-size:17px;flex:1;padding:5px}
+#skill,#confirm{background:var(--main);color:white;border-color:#ffffff80}
+#skill{flex:1.7}
+#tip{text-align:center;font-size:15px;min-height:3em}
+dialog{color:var(--ink);width:min(390px,92vw);text-align:center;padding:24px}
+dialog::backdrop{background:#131f3d88}
+#message {white-space:pre-line;line-height:1.75;margin:14px auto 20px;font-weight:600;text-align:left}
+#notice div{display:flex;justify-content:center;gap:12px}
+#notice button{min-width:98px}
+[hidden]{display:none!important}
+@media (orientation:landscape) and (min-width:596px) {
+  main{grid-template-rows:minmax(0,1fr)}
+  aside{min-height:0}
+  #album{max-width:max(132px,calc(100dvh - 461px));margin:10px auto}
+}
+@media (orientation:landscape) and (max-height:620px) {
+  aside{gap:10px}
+  .stats,.collection{padding:9px}
+  #tip{font-size:14px;min-height:1.5em}
+}
+@media (max-height:530px) and (orientation:landscape){
+  body{padding-top:max(5px,env(safe-area-inset-top));gap:4px}
+  main{grid-template-columns:minmax(0,1fr) min(43vw,350px)}
+  aside{gap:8px}
+  .stats,.collection{padding:5px;border-radius:16px}
+  .stats div{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:12px}
+  #next canvas{width:34px;height:34px}
+  .stats strong{font-size:18px}
+  .collection h2,#goal{display:none}
+  #album{margin:0;max-width:100%}
+  .buttons button{min-height:44px;font-size:14px}
+  #tip{min-height:1.5em;font-size:13px}
+}
+@media (orientation:portrait),(max-width:595px) and (min-height:531px) {
+  header,main{width:min(100%,650px)}
+  main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:10px;justify-items:center}
+  aside{display:contents}
+  .stats{grid-row:1;width:100%;padding:3px 0;border-radius:18px}
+  .stats div{display:flex;align-items:center;justify-content:center;min-height:46px;gap:6px;font-size:14px}
+  #next canvas{width:42px;height:42px}
+  #play{width:100%;height:100%}
+  .collection{margin-top:4px;width:100%;padding:6px 12px;display:flex;gap:10px;align-items:center;justify-content:center;border-radius:18px}
+  .collection h2{font-size:14px;gap:8px}
+  #album{margin:0;min-width:0;flex:1;max-width:415px}
+  #goal{font-size:14px;padding:6px 10px}
+  .buttons{width:100%}
+  #tip{font-size:14px;min-height:1.45em}
+}
+@media (max-width:650px) and (orientation:portrait),(max-width:595px) and (min-height:531px) {
+  body{gap:7px}
+  main{gap:7px}
+  .collection h2,#goal{display:none}
+  .collection{padding:4px 8px}
+  .buttons button{min-height:46px;font-size:15px}
+  header{gap:6px}
+  header button,header a{padding:6px 11px;font-size:14px}
+  h1{font-size:clamp(15px,4.6vw,20px);letter-spacing:0;text-align:center}
+  .stats div{min-height:36px;gap:4px;font-size:12px}
+  .stats strong{font-size:18px}
+  #next canvas{width:35px;height:35px}
+  #tip{font-size:13px}
+}
+@media(max-height:370px) and (orientation:landscape){
+  .collection{display:none}
+}
+@media(max-width:355px){header button,header a{padding:6px 8px}.game-ux header .ux-more{min-width:46px;padding:6px 8px}}
+@media(max-aspect-ratio: 1/2) and (min-height:720px) {
+  main{gap:13px}
+  .collection{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px}
+  .collection h2{display:flex;justify-content:flex-start;font-size:14px}
+  #goal{display:block;font-size:13px}
+  #album{grid-row:2;grid-column:1/-1;width:100%}
+  .stats div{min-height:52px}
+  .buttons button{min-height:52px}
+}

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>萌兽叠叠岛 · 软软游戏屋</title>
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../../assets/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="../../assets/css/game-ux.css">
+  <link rel="stylesheet" href="../../assets/css/merges.css">
+</head>
+<body data-game="critterdrop">
+  <header>
+    <a href="../../index.html">‹ 大厅</a>
+    <h1>萌兽叠叠岛</h1>
+    <button id="pause">暂停</button>
+    <button id="sound">声音</button>
+    <button id="help">怎么玩</button>
+    <button id="restart">重新开始</button>
+  </header>
+  <main>
+    <section id="play">
+      <canvas id="board" tabindex="0" aria-label="萌兽叠叠岛投放区，方向键瞄准，空格投放"></canvas>
+    </section>
+    <aside>
+      <div class="stats">
+        <div>得分<strong id="score">0</strong></div>
+        <div>最高<strong id="record">0</strong></div>
+        <div id="next">下一个<canvas width="124" height="124"></canvas></div>
+      </div>
+      <div class="collection">
+        <h2>成长图鉴 <span id="total"></span></h2>
+        <canvas id="album" width="570" height="190" role="img" aria-label="合成顺序"></canvas>
+        <p id="goal"></p>
+      </div>
+      <div class="buttons">
+        <button id="skill"></button>
+        <button id="undo" disabled>撤回</button>
+      </div>
+      <p id="tip" role="status"></p>
+    </aside>
+  </main>
+  <dialog id="notice" aria-labelledby="heading">
+    <h2 id="heading"></h2><p id="message"></p>
+    <div><button id="cancel">取消</button><button id="confirm">好的</button></div>
+  </dialog>
+  <script src="../../assets/js/game-ux.js"></script>
+  <script src="../../assets/js/trail.js"></script>
+  <script src="../../assets/js/audio.js"></script>
+  <script src="../../assets/js/merge-core.js"></script>
+  <script src="../../assets/js/merge-ui.js"></script>
+  <script src="../../assets/js/offline.js"></script>
+</body>
+</html>

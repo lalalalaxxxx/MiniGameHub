@@ -1,5 +1,32 @@
 [
   {
+    "id": "critterdrop",
+    "title": "萌兽叠叠岛",
+    "blurb": "放下小动物，口袋里留一只，看看谁能合出狮子王。",
+    "category": "合成",
+    "tags": ["叠叠乐", "大西瓜", "动物", "口袋", "合成"],
+    "cover": "games/critterdrop/cover.svg",
+    "entry": "games/critterdrop/index.html"
+  },
+  {
+    "id": "bubblebay",
+    "title": "泡泡鲸鱼湾",
+    "blurb": "让泡泡向上浮，借水流反弹，把小虾变成大蓝鲸。",
+    "category": "合成",
+    "tags": ["海洋", "泡泡", "大西瓜", "鲸鱼", "合成"],
+    "cover": "games/bubblebay/cover.svg",
+    "entry": "games/bubblebay/index.html"
+  },
+  {
+    "id": "orbitmerge",
+    "title": "星球抱抱团",
+    "blurb": "环绕星核发射，卷起星球旋风，点亮一颗小太阳。",
+    "category": "合成",
+    "tags": ["太空", "星球", "大西瓜", "引力", "合成"],
+    "cover": "games/orbitmerge/cover.svg",
+    "entry": "games/orbitmerge/index.html"
+  },
+  {
     "id": "sheepguard",
     "title": "小羊守护队",
     "blurb": "摆好小围栏，堵住大灰狼的路，再带每只小羊安心回家。",
@@ -738,8 +765,9 @@
     "id": "watermelon",
     "title": "水果合成",
     "blurb": "让相同水果碰一碰，合成大水果",
-    "category": "休闲",
+    "category": "合成",
     "tags": [
+      "大西瓜",
       "单人",
       "触摸"
     ],
