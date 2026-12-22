@@ -1,5 +1,15 @@
 # MiniGameHub
 
+## 新游园会
+
+大厅点「新游园会」或打开 [本地新游园会](http://127.0.0.1:8934/#fair)，可以单独浏览 50 款新游戏。体育、射击、益智、冒险、棋牌、策略、敏捷、休闲、儿童、模拟经营各 5 款，每款 6 关。全站现有 114 款，贴纸册共 342 颗星。[选题对照表](FAIR.md) 列出 4399 的分类总榜前五、实际参考条目的名次和新作入口。
+
+支持单人触控和鼠标。实时游戏等首次操作后才开始，菜单和后台暂停，回合制游戏可撤销。在「更多」中可选关、开关声音或重玩。每款通过 1、3、6 个不同关卡分别获得一颗贴纸星。设备本地的 `childgame.fair.<id>.v1` 记录选关、过关列表和声音偏好，刷新会重新开始所选关卡。
+
+- 规则和绘制位于 `assets/js/fair/`。分类、参考记录和说明在 `tools/fair-catalog.json`，运行 `node tools/build_fair.cjs` 生成页面、封面、清单条目、贴纸目标和对照表。封面用 Playwright 在本地绘制首关，跳过封面可加 `--pages-only`。
+- 运行 `node --test --test-concurrency=1 tests/fair-core.cjs tests/fair-ui.cjs` 验证 300 关的操作解法及 50 款首关的浏览器触控。操作序列来自 `tests/fair-routes.json` 和 `tests/helpers/fair-solutions.cjs`，只经输入与计时接口推进。
+- 修改公开文件后执行 `python tools/build_offline.py`，把生成的 `sw.js` 一起提交。发布前运行 `python tools/build_offline.py --check`。
+
 ## 合成乐园
 
 大厅「合成」分类收录原来的水果合成和三款新游戏。每款新游戏都有九级图鉴、连锁加分、一次撤回和三档贴纸挑战。全站共 64 款游戏，可收集 192 颗星。

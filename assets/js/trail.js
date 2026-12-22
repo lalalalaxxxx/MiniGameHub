@@ -32,6 +32,18 @@
   group('bubblebay', 3, '一局合成海洋伙伴', [3, 15, 45], 'best');
   group('orbitmerge', 0, '一局合成小星球', [3, 15, 45], 'best');
 
+  // Fair games
+  group('feather looprace busbay hoop cushion', 0, '完成不同关卡', [1, 3, 6], 'levels');
+  group('skydots bankshot outpost woolshot breeze', 1, '完成不同关卡', [1, 3, 6], 'levels');
+  group('leafpairs raincut softland beadline raybeans', 2, '完成不同关卡', [1, 3, 6], 'levels');
+  group('twinhike jellycave nightwalk starhop raftwood', 3, '完成不同关卡', [1, 3, 6], 'levels');
+  group('den fourfall petals airpost leapfrog', 4, '完成不同关卡', [1, 3, 6], 'levels');
+  group('dewguard bendfort flagduel portmap campfire', 5, '完成不同关卡', [1, 3, 6], 'levels');
+  group('minnows pinwheel hillrun tintgate pondline', 0, '完成不同关卡', [1, 3, 6], 'levels');
+  group('beeplot creamart gemdrill inkpond seashow', 1, '完成不同关卡', [1, 3, 6], 'levels');
+  group('townblocks toothbrush dialbell tidyroom tilepaint', 2, '完成不同关卡', [1, 3, 6], 'levels');
+  group('bunshop toastbay ribbon mooninn sproutshop', 3, '完成不同关卡', [1, 3, 6], 'levels');
+  // End fair
   const themes = [
     ['月光兔', '#a79bec', '#fff3fc', '#ffb6c9', 'bunny'],
     ['探险熊', '#6bc5b1', '#e79756', '#ffca8c', 'bear'],

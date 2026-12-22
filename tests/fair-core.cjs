@@ -1,0 +1,37 @@
+'use strict';
+const test = require('node:test'),
+  assert = require('node:assert/strict');
+const A = require('./helpers/fair.cjs'),
+  solve = require('./helpers/fair-solutions.cjs'),
+  catalog = require('../tools/fair-catalog.json');
+const entries = require('../games/manifest.json').filter((g) => g.collection === 'fair');
+test('ten categories have five independent new games each', () => {
+  assert.equal(new Set(entries.map((g) => g.id)).size, 50);
+  assert.equal(new Set(entries.map((g) => g.category)).size, 10);
+  assert.equal(Object.keys(A.games).length, 50);
+  for (const g of catalog) {
+    const ids = entries.filter((e) => e.category === g.category).map((e) => e.id);
+    assert.equal(ids.length, 5);
+    assert.deepEqual(
+      ids,
+      g.games.map((r) => r[2]),
+    );
+    assert.equal(new Set(ids.map((id) => A.games[id].tap)).size, 5);
+  }
+});
+for (const { id } of entries)
+  test(id + ' clears all six stages using legal touch input', () => {
+    const failures = [];
+    for (let l = 1; l <= 6; l++) {
+      const s = A.fresh(id, l);
+      assert.equal(s.phase, 'play');
+      assert(s.goal > 0);
+      solve(s);
+      if (s.phase !== 'won') failures.push([l, s.n, s.note]);
+      const end = JSON.stringify(s);
+      A.play(s, 10, 10);
+      A.advance(s, 0.1);
+      assert.equal(JSON.stringify(s), end);
+    }
+    assert.deepEqual(failures, [], id + ' ' + JSON.stringify(failures));
+  });

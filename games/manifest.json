@@ -893,5 +893,705 @@
     ],
     "cover": "games/rhythm/cover.svg",
     "entry": "games/rhythm/index.html"
+  },
+  {
+    "id": "feather",
+    "title": "棉云羽球赛",
+    "blurb": "羽球落到薄荷绿圈时点一下回球",
+    "category": "体育",
+    "tags": [
+      "羽毛球",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/feather/cover.webp",
+    "entry": "games/feather/index.html"
+  },
+  {
+    "id": "looprace",
+    "title": "星环小赛车",
+    "blurb": "点赛道切换内外圈",
+    "category": "体育",
+    "tags": [
+      "赛车",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/looprace/cover.webp",
+    "entry": "games/looprace/index.html"
+  },
+  {
+    "id": "busbay",
+    "title": "巴士停靠站",
+    "blurb": "点箭头前进、倒车或转向",
+    "category": "体育",
+    "tags": [
+      "停车",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/busbay/cover.webp",
+    "entry": "games/busbay/index.html"
+  },
+  {
+    "id": "hoop",
+    "title": "桃子投篮馆",
+    "blurb": "点空中设定球路的最高点，试着让篮球从上方落进篮筐",
+    "category": "体育",
+    "tags": [
+      "篮球",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/hoop/cover.webp",
+    "entry": "games/hoop/index.html"
+  },
+  {
+    "id": "cushion",
+    "title": "薄荷台球厅",
+    "blurb": "点桌面控制白球的方向和力度，把彩球撞进角袋，白球别落袋",
+    "category": "体育",
+    "tags": [
+      "台球",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/cushion/cover.webp",
+    "entry": "games/cushion/index.html"
+  },
+  {
+    "id": "skydots",
+    "title": "晴空靶场",
+    "blurb": "点中移动的星星靶",
+    "category": "射击",
+    "tags": [
+      "打靶",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/skydots/cover.webp",
+    "entry": "games/skydots/index.html"
+  },
+  {
+    "id": "bankshot",
+    "title": "回弹小坦克",
+    "blurb": "点墙边瞄准",
+    "category": "射击",
+    "tags": [
+      "坦克",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/bankshot/cover.webp",
+    "entry": "games/bankshot/index.html"
+  },
+  {
+    "id": "outpost",
+    "title": "云堡小弓手",
+    "blurb": "点天空发射直线箭，拦住下落的气球",
+    "category": "射击",
+    "tags": [
+      "弓箭",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/outpost/cover.webp",
+    "entry": "games/outpost/index.html"
+  },
+  {
+    "id": "woolshot",
+    "title": "绒球发射台",
+    "blurb": "看清炮口的花纹，点同花纹的一列发射，别让绒球压到红线",
+    "category": "射击",
+    "tags": [
+      "大炮",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/woolshot/cover.webp",
+    "entry": "games/woolshot/index.html"
+  },
+  {
+    "id": "breeze",
+    "title": "风向神箭手",
+    "blurb": "看风向和偏移格数，点靶场放箭",
+    "category": "射击",
+    "tags": [
+      "射箭",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/breeze/cover.webp",
+    "entry": "games/breeze/index.html"
+  },
+  {
+    "id": "leafpairs",
+    "title": "萌宠对对碰",
+    "blurb": "点两只一样的小动物",
+    "category": "益智",
+    "tags": [
+      "连连看",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/leafpairs/cover.webp",
+    "entry": "games/leafpairs/index.html"
+  },
+  {
+    "id": "raincut",
+    "title": "山泉浇花",
+    "blurb": "从水滴开始向下或左右挖水渠，绕开石头，按顺序经过水珠再浇花",
+    "category": "益智",
+    "tags": [
+      "引水",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/raincut/cover.webp",
+    "entry": "games/raincut/index.html"
+  },
+  {
+    "id": "softland",
+    "title": "纸箱降落塔",
+    "blurb": "点箱子移走相连的同色方块，让三只小熊落在虚线标出的高度",
+    "category": "益智",
+    "tags": [
+      "拆除",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/softland/cover.webp",
+    "entry": "games/softland/index.html"
+  },
+  {
+    "id": "beadline",
+    "title": "彩珠小棋盘",
+    "blurb": "先选彩珠，再点沿空格能到的地方",
+    "category": "益智",
+    "tags": [
+      "连珠",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/beadline/cover.webp",
+    "entry": "games/beadline/index.html"
+  },
+  {
+    "id": "raybeans",
+    "title": "口袋豆豆阵",
+    "blurb": "点空格，向四面看",
+    "category": "益智",
+    "tags": [
+      "消豆豆",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/raybeans/cover.webp",
+    "entry": "games/raybeans/index.html"
+  },
+  {
+    "id": "twinhike",
+    "title": "双峰回家路",
+    "blurb": "点方向键，两只小兔左右相反、上下相同",
+    "category": "冒险",
+    "tags": [
+      "双人迷宫",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/twinhike/cover.webp",
+    "entry": "games/twinhike/index.html"
+  },
+  {
+    "id": "jellycave",
+    "title": "果冻溜冰洞",
+    "blurb": "点方向键，果冻会滑到碰壁为止",
+    "category": "冒险",
+    "tags": [
+      "冰面",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/jellycave/cover.webp",
+    "entry": "games/jellycave/index.html"
+  },
+  {
+    "id": "nightwalk",
+    "title": "月夜收果子",
+    "blurb": "点方向键走一步，巡逻虫也走一步",
+    "category": "冒险",
+    "tags": [
+      "吃豆豆",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/nightwalk/cover.webp",
+    "entry": "games/nightwalk/index.html"
+  },
+  {
+    "id": "starhop",
+    "title": "摘星小熊",
+    "blurb": "点亮格，走一个日字跳到新岛",
+    "category": "冒险",
+    "tags": [
+      "跳格子",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/starhop/cover.webp",
+    "entry": "games/starhop/index.html"
+  },
+  {
+    "id": "raftwood",
+    "title": "木筏出发啦",
+    "blurb": "点方向键去砍树，带着木头过水",
+    "category": "冒险",
+    "tags": [
+      "探索",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/raftwood/cover.webp",
+    "entry": "games/raftwood/index.html"
+  },
+  {
+    "id": "den",
+    "title": "小兽夺旗",
+    "blurb": "选蓝方再走一格",
+    "category": "棋牌",
+    "tags": [
+      "斗兽棋",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/den/cover.webp",
+    "entry": "games/den/index.html"
+  },
+  {
+    "id": "fourfall",
+    "title": "云朵四连棋",
+    "blurb": "点一列放下粉色棋子",
+    "category": "棋牌",
+    "tags": [
+      "四子棋",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/fourfall/cover.webp",
+    "entry": "games/fourfall/index.html"
+  },
+  {
+    "id": "petals",
+    "title": "花瓣纸牌",
+    "blurb": "点列尾的牌或连续的一叠，移到大一的牌下或空列",
+    "category": "棋牌",
+    "tags": [
+      "纸牌",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/petals/cover.webp",
+    "entry": "games/petals/index.html"
+  },
+  {
+    "id": "airpost",
+    "title": "飞行邮局",
+    "blurb": "选一张步数牌飞行，星格多飞三步，乌云倒退两步",
+    "category": "棋牌",
+    "tags": [
+      "飞行棋",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/airpost/cover.webp",
+    "entry": "games/airpost/index.html"
+  },
+  {
+    "id": "leapfrog",
+    "title": "荷塘跳跳棋",
+    "blurb": "选青蛙，横竖跳过一只同伴到空位，被跳过的会离开",
+    "category": "棋牌",
+    "tags": [
+      "跳棋",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/leapfrog/cover.webp",
+    "entry": "games/leapfrog/index.html"
+  },
+  {
+    "id": "dewguard",
+    "title": "露珠保卫队",
+    "blurb": "点一条草地放水滴塔，每回合它会攻击前方虫子",
+    "category": "策略",
+    "tags": [
+      "分路防守",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/dewguard/cover.webp",
+    "entry": "games/dewguard/index.html"
+  },
+  {
+    "id": "bendfort",
+    "title": "河湾哨塔",
+    "blurb": "点空地造塔或升级，保护河湾",
+    "category": "策略",
+    "tags": [
+      "塔防",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/bendfort/cover.webp",
+    "entry": "games/bendfort/index.html"
+  },
+  {
+    "id": "flagduel",
+    "title": "小队出发",
+    "blurb": "看下一支对手，选克制它的小队",
+    "category": "策略",
+    "tags": [
+      "对战",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/flagduel/cover.webp",
+    "entry": "games/flagduel/index.html"
+  },
+  {
+    "id": "portmap",
+    "title": "群岛信使",
+    "blurb": "选蓝岛再点相邻小岛，送出一半信使",
+    "category": "策略",
+    "tags": [
+      "占领",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/portmap/cover.webp",
+    "entry": "games/portmap/index.html"
+  },
+  {
+    "id": "campfire",
+    "title": "星夜营地",
+    "blurb": "每天选一项工作",
+    "category": "策略",
+    "tags": [
+      "生存",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/campfire/cover.webp",
+    "entry": "games/campfire/index.html"
+  },
+  {
+    "id": "minnows",
+    "title": "小鱼长大啦",
+    "blurb": "点或拖动带小鱼游泳，吃比自己小的鱼",
+    "category": "敏捷",
+    "tags": [
+      "大鱼吃小鱼",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/minnows/cover.webp",
+    "entry": "games/minnows/index.html"
+  },
+  {
+    "id": "pinwheel",
+    "title": "风车飞跃",
+    "blurb": "等小兔转到面向下一座风车的金色弧段，点一下跳过去",
+    "category": "敏捷",
+    "tags": [
+      "跳跃",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/pinwheel/cover.webp",
+    "entry": "games/pinwheel/index.html"
+  },
+  {
+    "id": "hillrun",
+    "title": "草莓跨栏",
+    "blurb": "点一下跳过木栏，空中还能再跳一次",
+    "category": "敏捷",
+    "tags": [
+      "跑酷",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/hillrun/cover.webp",
+    "entry": "games/hillrun/index.html"
+  },
+  {
+    "id": "tintgate",
+    "title": "彩门快车",
+    "blurb": "点下方按钮切换车身图案，和即将经过的门保持一致",
+    "category": "敏捷",
+    "tags": [
+      "变色",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/tintgate/cover.webp",
+    "entry": "games/tintgate/index.html"
+  },
+  {
+    "id": "pondline",
+    "title": "池塘垂钓",
+    "blurb": "等浮标沉到水里、冒出水花时点一下收线",
+    "category": "敏捷",
+    "tags": [
+      "钓鱼",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/pondline/cover.webp",
+    "entry": "games/pondline/index.html"
+  },
+  {
+    "id": "beeplot",
+    "title": "蜜蜂花园",
+    "blurb": "点花朵让蜜蜂飞去采蜜",
+    "category": "休闲",
+    "tags": [
+      "种花",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/beeplot/cover.webp",
+    "entry": "games/beeplot/index.html"
+  },
+  {
+    "id": "creamart",
+    "title": "奶油花边",
+    "blurb": "对照蛋糕左半边，选奶油花，再点右半边摆出对称花纹",
+    "category": "休闲",
+    "tags": [
+      "蛋糕",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/creamart/cover.webp",
+    "entry": "games/creamart/index.html"
+  },
+  {
+    "id": "gemdrill",
+    "title": "宝石钻探队",
+    "blurb": "向下、左下或右下钻一格",
+    "category": "休闲",
+    "tags": [
+      "挖矿",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/gemdrill/cover.webp",
+    "entry": "games/gemdrill/index.html"
+  },
+  {
+    "id": "inkpond",
+    "title": "星光画笔",
+    "blurb": "从一号星开始，按数字顺序划过或点亮每颗星，完成一幅星空画",
+    "category": "休闲",
+    "tags": [
+      "画画",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/inkpond/cover.webp",
+    "entry": "games/inkpond/index.html"
+  },
+  {
+    "id": "seashow",
+    "title": "海湾跃浪秀",
+    "blurb": "点一下向上跃，松手向下落，穿过一个个漂浮的金环",
+    "category": "休闲",
+    "tags": [
+      "海豚",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/seashow/cover.webp",
+    "entry": "games/seashow/index.html"
+  },
+  {
+    "id": "townblocks",
+    "title": "积木小街",
+    "blurb": "点一栋小楼添一层，超过最高层会回到底部",
+    "category": "儿童",
+    "tags": [
+      "积木",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/townblocks/cover.webp",
+    "entry": "games/townblocks/index.html"
+  },
+  {
+    "id": "toothbrush",
+    "title": "牙刷小队",
+    "blurb": "在有斑点的牙齿上来回刷，刷掉所有小斑点，露出亮晶晶的笑容",
+    "category": "儿童",
+    "tags": [
+      "刷牙",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/toothbrush/cover.webp",
+    "entry": "games/toothbrush/index.html"
+  },
+  {
+    "id": "dialbell",
+    "title": "铃铃记号码",
+    "blurb": "先记住号码，再按顺序拨号",
+    "category": "儿童",
+    "tags": [
+      "电话",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/dialbell/cover.webp",
+    "entry": "games/dialbell/index.html"
+  },
+  {
+    "id": "tidyroom",
+    "title": "玩具回家",
+    "blurb": "点玩具再点对应的收纳篮",
+    "category": "儿童",
+    "tags": [
+      "整理房间",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/tidyroom/cover.webp",
+    "entry": "games/tidyroom/index.html"
+  },
+  {
+    "id": "tilepaint",
+    "title": "小小拼色画",
+    "blurb": "选颜料，再点或划过方格，照着上面的小图拼出相同的画",
+    "category": "儿童",
+    "tags": [
+      "填色",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/tilepaint/cover.webp",
+    "entry": "games/tilepaint/index.html"
+  },
+  {
+    "id": "bunshop",
+    "title": "层层面包屋",
+    "blurb": "按小票从下往上放食材",
+    "category": "模拟经营",
+    "tags": [
+      "汉堡",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/bunshop/cover.webp",
+    "entry": "games/bunshop/index.html"
+  },
+  {
+    "id": "toastbay",
+    "title": "海风烤串",
+    "blurb": "点烤架放串，进度到绿区再点翻面，第二面烤好时点一下装盘",
+    "category": "模拟经营",
+    "tags": [
+      "烧烤",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/toastbay/cover.webp",
+    "entry": "games/toastbay/index.html"
+  },
+  {
+    "id": "ribbon",
+    "title": "丝带裁缝铺",
+    "blurb": "选一卷布，再点订单裁出相应长度",
+    "category": "模拟经营",
+    "tags": [
+      "服装",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/ribbon/cover.webp",
+    "entry": "games/ribbon/index.html"
+  },
+  {
+    "id": "mooninn",
+    "title": "月亮旅店",
+    "blurb": "点空房安排客人",
+    "category": "模拟经营",
+    "tags": [
+      "旅馆",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/mooninn/cover.webp",
+    "entry": "games/mooninn/index.html"
+  },
+  {
+    "id": "sproutshop",
+    "title": "芽芽农场",
+    "blurb": "看订单选种子，点田播种，继续点田浇水",
+    "category": "模拟经营",
+    "tags": [
+      "农场",
+      "新游",
+      "游园会"
+    ],
+    "collection": "fair",
+    "cover": "games/sproutshop/cover.webp",
+    "entry": "games/sproutshop/index.html"
   }
 ]
