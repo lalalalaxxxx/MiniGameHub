@@ -149,3 +149,80 @@ test('shield, invulnerability and death resolve in order without extra rewards',
   C.step(s, 1 / 60);
   assert.equal(JSON.stringify(s), snapshot);
 });
+test('fork, rear shot and pet bolt keep distinct launch sockets when the archer turns', () => {
+  const s = C.start(C.profile(), 43);
+  Object.assign(s.skills, { fork: 1, volley: 1 });
+  s.p.cool = s.pet.cool = 0;
+  const events = [];
+  C.step(s, 1 / 60, 0, 0, (type, o) => events.push([type, o]));
+  const [main, left, right, back, pet] = s.shots;
+  const origin = events.find(([type]) => type === 'shoot')[1];
+  const xyz = ({ x, y, z }) => ({ x, y, z });
+  assert.deepEqual(C.bowPose(s).rest, origin);
+  for (const arrow of [main, left, right]) assert.deepEqual(xyz(arrow), origin);
+  assert(C.dist(s.p, main) > 1);
+  assert.deepEqual(xyz(back), events.find(([type]) => type === 'spark')[1]);
+  assert(back.dz > 0 && back.z > s.p.z);
+  assert.equal(pet.kind, 1);
+  assert(Math.abs(pet.y - C.petHeight(s.t) + 0.026) < 1e-6);
+  assert.deepEqual(xyz(pet), events.find(([type]) => type === 'petShot')[1]);
+  const saved = { ...origin };
+  C.step(s, 1 / 60, 1, 0);
+  assert.deepEqual(origin, saved);
+  assert(Math.abs(main.x - saved.x) < 1e-9);
+  assert(main.z < saved.z);
+});
+test('a fast tip hits a grazing target between ticks, or reflects from closer cover at the contact point', () => {
+  const s = C.start(C.profile(), 11);
+  const enemy = s.enemies[0];
+  Object.assign(enemy, { x: 0.55, z: 0, hp: 90, wind: 1 });
+  s.enemies = [enemy];
+  s.p.cool = 10;
+  s.pet.cool = 10;
+  const makeShot = () => ({
+    id: 101,
+    x: 0,
+    y: 0.8,
+    z: 2,
+    a: Math.PI,
+    dx: 0,
+    dz: -23,
+    kind: 0,
+    r: 0.105,
+    life: 2,
+    dmg: 17,
+    travel: 0,
+    range: 3,
+    startY: 0.8,
+    endY: 0.8,
+    bounces: 1,
+    hits: [],
+  });
+  const impacts = [];
+  const capture = (type, o) => {
+    if (type === 'impact') impacts.push(o);
+  };
+  s.shots = [makeShot()];
+  s.stones = [{ x: 0, z: 0.8, r: 0.4 }];
+  C.step(s, 0.15, 0, 0, capture);
+  assert.equal(enemy.hp, 90);
+  assert(s.shots[0].dz > 0);
+  assert(Math.abs(impacts[0].z - 1.305) < 1e-6);
+  s.stones = [];
+  s.shots = [makeShot()];
+  C.step(s, 0.15, 0, 0, capture);
+  assert(enemy.hp < 90);
+  assert.equal(impacts.length, 2);
+  assert(Math.abs(C.dist(enemy, impacts[1]) - enemy.r - 0.105) < 1e-6);
+});
+test('an old mid-flight snapshot remains playable', () => {
+  const data = C.profile(),
+    s = (data.run = C.start(data, 271));
+  s.p.cool = 0;
+  C.step(s, 1 / 60);
+  for (const name of ['y', 'range', 'startY', 'endY', 'travel']) delete s.shots[0][name];
+  const restored = C.decode(JSON.stringify(data)).run;
+  C.step(restored, 1 / 60);
+  assert(Number.isFinite(restored.shots[0].y));
+  assert(restored.shots[0].travel > 0);
+});

@@ -61,7 +61,7 @@ export class Stage {
     this.scene.background = sky(zones[zone]);
     this.home = !state;
     this.scene.fog = state
-      ? new T.Fog(zones[zone].sky, 27, 44)
+      ? new T.Fog(zones[zone].sky, 30, 66)
       : new T.Fog(zones[zone].haze, Math.max(7, (5.2 * innerHeight) / innerWidth), 31);
     const span = state ? 12 : 3.4;
     Object.assign(this.sun.shadow.camera, {
@@ -84,9 +84,7 @@ export class Stage {
     base.add(this.hero.root, this.pet.root);
     this.heroShade = this.shadow(base, state ? 0.883 : 1.05);
     this.petShade = this.shadow(base, state ? 0.457 : 0.514);
-    this.camera = state
-      ? new T.OrthographicCamera(-8, 8, 8, -8, 0.1, 80)
-      : new T.PerspectiveCamera(38, 1, 0.1, 90);
+    this.camera = state ? new T.PerspectiveCamera(34, 1, 0.1, 140) : new T.PerspectiveCamera(38, 1, 0.1, 90);
     this.turn = 0;
     this.dust = [];
     const r = random(57);
@@ -137,12 +135,31 @@ export class Stage {
         h,
       );
     } else {
-      const height = Math.max((14.9 * h) / Math.max(200, h - 99), 12.82 / a);
-      const aspect = height * a;
-      Object.assign(cam, { left: -aspect / 2, right: aspect / 2, top: height / 2, bottom: -height / 2 });
-      const z = -0.68 - (height * 22) / h;
-      cam.position.set(0, 20, z + 12);
-      cam.lookAt(0, 0, z);
+      // Fit both the front edge of the floor and the top of the rear gate
+      // in perspective. Reserve screen space for the health and room bars.
+      const tilt = ((this.overhead ? 73 : a < 0.82 ? 63 : 46) * Math.PI) / 180;
+      const up = Math.sin(tilt),
+        back = Math.cos(tilt);
+      const focal = h / (2 * Math.tan((cam.fov * Math.PI) / 360));
+      const top = 62,
+        bottom = 49;
+      const near = (d) => (focal * 7.56 * up) / (d - 7.56 * back);
+      const far = (d) => (focal * (7.63 * up + 2.43 * back)) / (d + 7.63 * back - 2.43 * up);
+      let lo = 10,
+        hi = 160;
+      for (let i = 0; i < 16; i++) {
+        const d = (hi + lo) / 2;
+        if (near(d) + far(d) > Math.max(190, h - top - bottom)) lo = d;
+        else hi = d;
+      }
+      const d = Math.max(hi, (6.46 * 2 * focal) / w + 7.15 * back + 1.52 * up);
+      const offset = (top - bottom + far(d) - near(d)) / 2;
+      cam.aspect = a;
+      cam.position.set(0, d * up, d * back);
+      cam.lookAt(0, 0, 0);
+      cam.setViewOffset(w, h, 0, -offset, w, h);
+      this.scene.fog.near = d + 5.1;
+      this.scene.fog.far = d + 21;
     }
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();

@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 
 const $ = (q) => document.querySelector(q),
   world = $('#world'),
-  fx = $('#effects'),
+  labels = $('#labels'),
   panel = $('#sheet'),
   box = $('article');
 const key = 'childgame.pawarcher.v1';
@@ -26,6 +26,7 @@ let game = null,
   pointerX = 0,
   pointerZ = 0,
   clock = 1,
+  settle = 0,
   menu = false;
 const keys = new Set();
 const audio = createGameAudio({
@@ -38,7 +39,7 @@ const audio = createGameAudio({
 const sound = (name, volume = 0.35) => audio.effect(name, { volume });
 for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = icon(i.dataset.icon);
 const stage = init(),
-  battle = new Battle(stage, fx);
+  battle = new Battle(stage, labels);
 
 function init() {
   try {
@@ -71,6 +72,7 @@ function cancel() {
   $('#stick').hidden = true;
 }
 function hide() {
+  settle = 0;
   panel.hidden = true;
   box.replaceChildren();
   $('header').inert = false;
@@ -93,9 +95,10 @@ function button(id, text, cls = '') {
 }
 function home() {
   game = null;
+  battle.reset();
   hide();
   document.body.classList.remove('playing');
-  for (const id of ['hud', 'pause', 'effects']) $('#' + id).hidden = true;
+  for (const id of ['hud', 'pause', 'labels', 'view']) $('#' + id).hidden = true;
   for (const id of ['gear', 'lobby', 'shade']) $('#' + id).hidden = false;
   $('#gems').textContent = meta.gems;
   const i = meta.zone;
@@ -146,7 +149,7 @@ function setup() {
   hide();
   document.body.classList.add('playing');
   for (const id of ['lobby', 'gear', 'shade']) $('#' + id).hidden = true;
-  for (const id of ['hud', 'pause', 'effects']) $('#' + id).hidden = false;
+  for (const id of ['hud', 'pause', 'labels', 'view']) $('#' + id).hidden = false;
   const s = game;
   battle.load(s);
   battle.draw(s, 0);
@@ -284,7 +287,7 @@ function help() {
     '<p>按住画面，向任意方向拖动来走位。<br>松开手，自动瞄准最近的可见怪物。</p>' +
       '<p>红球、红圈和冲锋路线都要躲开。<br>石柱能挡住两边的箭，绕过去再攻击。</p>' +
       '<p>升级能选技能，每章第 10 关有首领。<br>水晶可以在营地换弓、提升能力。</p>' +
-      '<p>键盘可用方向键或 WASD，空格暂停。</p>' +
+      '<p>点左上角的方块可切换立体和俯视视角。<br>键盘可用方向键或 WASD，空格暂停。</p>' +
       button('ok', '明白了', 'primary'),
     { ok: () => (game ? pause() : hide()) },
   );
@@ -390,8 +393,15 @@ function frame(now) {
     stage.lobby(clock);
     return;
   }
-  const s = game,
-    before = s.gems;
+  const s = game;
+  // Finish the final impact without advancing the simulation under a result dialog.
+  if (settle > 0) {
+    settle = Math.max(0, settle - dt);
+    battle.draw(s, dt);
+    if (!settle) showMode();
+    return;
+  }
+  const before = s.gems;
   const x =
     pointerX +
     Number(keys.has('ArrowRight') || keys.has('KeyD')) -
@@ -413,12 +423,16 @@ function frame(now) {
   }
   if (s.mode !== 'play') {
     if (s.mode === 'won' || s.mode === 'lost') meta.run = null;
-    showMode();
     save();
+    if (s.enemies.length === 0) {
+      settle = 0.39;
+      cancel();
+      $('header').inert = true;
+    } else showMode();
   } else if (s.gems !== before) save();
 }
 world.onpointerdown = (e) => {
-  if (!active() || drag || e.button !== 0) return;
+  if (!active() || settle > 0 || drag || e.button !== 0) return;
   world.setPointerCapture(e.pointerId);
   drag = { id: e.pointerId, x: e.clientX, z: e.clientY, angle: stage.turn };
   if (!game) return;
@@ -474,7 +488,6 @@ window.addEventListener('resize', () => {
   cancel();
   stage.setSize();
   if (game) {
-    battle.resize();
     battle.draw(game, 0);
   } else stage.lobby(clock);
 });
@@ -497,6 +510,13 @@ $('#start').onclick = start;
 $('#restart').onclick = confirmNew;
 $('#difficulty').onclick = changeMode;
 $('#pause').onclick = pause;
+$('#view').onclick = () => {
+  stage.overhead = !stage.overhead;
+  $('#view').setAttribute('aria-pressed', String(stage.overhead));
+  $('#view').setAttribute('aria-label', stage.overhead ? '切换立体视角' : '切换俯视视角');
+  stage.setSize();
+  battle.draw(game, 0);
+};
 $('#sound').onclick = () => {
   meta.sound = audio.toggle();
   if (meta.sound) audio.unlock(true);

@@ -298,12 +298,11 @@
     o.z = clamp(o.z, 7.5 - o.r);
   }
   function clearPath(s, a, b, radius = 0.105) {
-    const dx = b.x - a.x,
-      dz = b.z - a.z;
-    return !s.stones.some((k) => {
-      const t = max(0, min(1, ((k.x - a.x) * dx + (k.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
-      return hypot(k.x - a.x - t * dx, k.z - a.z - t * dz) < k.r + radius;
-    });
+    const length = dist(a, b);
+    if (!length) return true;
+    const ux = (b.x - a.x) / length,
+      uz = (b.z - a.z) / length;
+    return !s.stones.some((k) => circle(a, ux, uz, k, k.r + radius) <= length);
   }
   function nearest(s, o, skip = null) {
     let target = null,
@@ -318,12 +317,69 @@
     }
     return target;
   }
-  function shot(s, o, a, speed, dmg, kind) {
+  // XZ is the floor. Heights, socket positions and flight distances use the same
+  // world units as the meshes. Keeping these transforms pure also supports replays.
+  function orbit(s, sign) {
+    return { x: s.p.x + sign * 1.429 * sin(s.t * 3.56), y: 0.62, z: s.p.z + sign * 1.429 * cos(s.t * 3.56) };
+  }
+  function center(o) {
+    const y = o.boss ? 1.28 : o.elite ? 1.01 : o.type === 2 ? 0.89 : o.type === 0 ? 0.58 : 0.72;
+    return { x: o.x, y, z: o.z };
+  }
+  function petHeight(t) {
+    return 0.94 + 0.126 * sin(t * 4);
+  }
+  // First contact on a ray with a circular footprint, including touching at launch.
+  function circle(o, ux, uz, c, r) {
+    const x = c.x - o.x,
+      z = c.z - o.z,
+      along = x * ux + z * uz;
+    const d = r * r - (x * uz - z * ux) ** 2;
+    if (d < 0) return Infinity;
+    const w = Math.sqrt(d);
+    return along + w < 0 ? Infinity : max(0, along - w);
+  }
+  function wall(s, o, ux, uz, r) {
+    const tx = ux ? ((ux > 0 ? 1 : -1) * (6 - r) - o.x) / ux : Infinity;
+    const tz = uz ? ((uz > 0 ? 1 : -1) * (7.5 - r) - o.z) / uz : Infinity;
+    let distance = min(tx, tz),
+      stone = null;
+    for (const b of s.stones) {
+      const d = circle(o, ux, uz, b, b.r + r);
+      if (d < distance) {
+        distance = d;
+        stone = b;
+      }
+    }
+    return { distance: max(0, distance), stone, vertical: tx <= tz };
+  }
+  function socket(s, o, a, reach, y, r) {
+    const ux = sin(a),
+      uz = cos(a);
+    // Don't let the hand, quiver or a monster's spell spawn beyond cover.
+    const d = min(reach, max(0, wall(s, o, ux, uz, r).distance - 0.002));
+    return { x: o.x + ux * d, y, z: o.z + uz * d };
+  }
+  function bowPose(s) {
+    const p = s.p;
+    const remaining = p.repeat > 0 ? p.repeat : p.cool;
+    const draw = p.walk || remaining <= 0 ? 0 : max(0, min(1, 1 - remaining / 0.177));
+    const recoil = p.shot > 0 ? sin((pi * p.shot) / 0.24) * 0.066 : 0;
+    const y = 0.952 + 0.024 * sin(s.t * 2.8) - recoil - (p.walk ? 0.19 : 0);
+    const rest = socket(s, p, p.a, (p.walk ? 0.72 : 1.058) - recoil, y, 0.105);
+    return { rest, draw };
+  }
+  function shot(s, origin, a, speed, dmg, kind, target) {
     const hostile = kind === 2;
     s.shots.push({
       id: ++s.id,
-      x: o.x,
-      z: o.z,
+      x: origin.x,
+      y: origin.y,
+      z: origin.z,
+      startY: origin.y,
+      endY: target ? center(target).y : 0.72,
+      travel: 0,
+      range: target ? max(0.35, dist(origin, target) - target.r) : 2,
       a,
       dx: sin(a) * speed,
       dz: cos(a) * speed,
@@ -336,23 +392,26 @@
     });
   }
   function shoot(s, goal, again, emit) {
-    const { p, skills: k } = s,
-      damage =
-        (16 + 1.5 * s.rank) *
-        (1 + 0.35 * (k.power || 0) + 0.2 * (k.spirit || 0)) *
-        (again ? 0.7 : 1) *
-        (k.brave && p.hp < p.max / 2 ? 1.6 : 1);
+    const { p, skills: k } = s;
+    const damage =
+      (16 + 1.5 * s.rank) *
+      (1 + 0.35 * (k.power || 0) + 0.2 * (k.spirit || 0)) *
+      (again ? 0.7 : 1) *
+      (k.brave && p.hp < p.max / 2 ? 1.6 : 1);
     const a = (p.a = aim(p, goal));
-    const fire = (offset, mult) => shot(s, p, a + offset, k.spirit ? 23 : 17, damage * mult, 0);
-    fire(0, 1);
-    if (k.fork) {
-      fire(0.36, 0.8);
-      fire(-0.36, 0.8);
-    }
-    if (k.volley) fire(pi, 1);
-    if (!again && k.repeat) p.repeat = 0.146;
     p.shot = 0.24;
-    emit('shoot', p);
+    const { rest } = bowPose(s);
+    const speed = k.spirit ? 23 : 17;
+    shot(s, rest, a, speed, damage, 0, goal);
+    if (k.fork) for (const side of [-1, 1]) shot(s, rest, a + side * 0.36, speed, damage * 0.8, 0, goal);
+    if (k.volley) {
+      const rear = socket(s, p, a + pi, 0.561, 0.86, 0.105);
+      shot(s, rear, a + pi, speed, damage, 0);
+      emit('spark', rear);
+    }
+    if (!again && k.repeat) p.repeat = 0.146;
+    // The origin is an immutable snapshot. A turn on the next tick cannot drag it.
+    emit('shoot', rest, a);
   }
   function damage(e, dmg, emit, crit = false) {
     if (e.hp <= 0) return;
@@ -399,18 +458,26 @@
         }
       } else p.repeat = 0;
     }
-    pet.x += (clamp(p.x + 0.929, 5.61) - pet.x) * min(1, dt * 6);
-    pet.z += (clamp(p.z + 0.622, 7.18) - pet.z) * min(1, dt * 6);
+    // Follow the rear flank instead of sitting on the bow when aiming right.
+    const flank = p.a - 2.19;
+    pet.x += (clamp(p.x + 1.27 * sin(flank), 5.61) - pet.x) * min(1, dt * 6);
+    pet.z += (clamp(p.z + 1.27 * cos(flank), 7.18) - pet.z) * min(1, dt * 6);
     pet.cool -= dt;
     const target = nearest(s, pet);
     if (target && pet.cool <= 0 && (k.pal || !p.walk)) {
       pet.a = aim(pet, target);
       pet.cool = 1.25;
-      shot(s, pet, pet.a, 12, 7 * 2 ** (k.pal || 0), 1);
+      const origin = socket(s, pet, pet.a, 0.275, petHeight(s.t) - 0.026, 0.105);
+      shot(s, origin, pet.a, 12, 7 * 2 ** (k.pal || 0), 1, target);
+      emit('petShot', origin);
     }
   }
   function fan(s, e, a, count, gap, speed, damage) {
-    for (let i = 0; i < count; i++) shot(s, e, a + (i - (count - 1) / 2) * gap, speed, damage, 2);
+    for (let i = 0; i < count; i++) {
+      const dir = a + (i - (count - 1) / 2) * gap;
+      const origin = socket(s, e, dir, (e.r || 0) * 0.82, center(e).y, 0.169);
+      shot(s, origin, dir, speed, damage, 2, s.p);
+    }
   }
   function boss(s, e, dt) {
     const p = s.p,
@@ -439,8 +506,8 @@
         // The drake sweeps parallel lanes. Stand in a gap or move behind it.
         for (let i = -3; i <= 3; i++) {
           const x = i * 1.68 + sin(s.age) * 0.52;
-          shot(s, { x, z: e.z }, 0, 4.43, 21, 2);
-          if (enraged) shot(s, { x, z: e.z }, pi, 3.64, 21, 2);
+          shot(s, { x, y: 0.78, z: e.z }, 0, 4.43, 21, 2);
+          if (enraged) shot(s, { x, y: 0.78, z: e.z }, pi, 3.64, 21, 2);
         }
       } else {
         // The owl crossfires from the two sides of the ring.
@@ -455,6 +522,11 @@
     e.z += clamp(-2.37 + 1.65 * cos(s.age * 0.642) - e.z, 1.62) * dt;
     e.a = a;
   }
+  const dashSpeed = 8.69,
+    dashTime = 0.531;
+  function chargeRange(s, e) {
+    return min(dashSpeed * dashTime, wall(s, e, sin(e.a), cos(e.a), e.r).distance);
+  }
   function enemy(s, e, dt, emit) {
     const { p, skills: k } = s;
     e.flash = max(0, e.flash - dt);
@@ -467,10 +539,7 @@
     }
     if (k.orbit && e.orbit <= 0)
       for (const sign of [-1, 1]) {
-        if (
-          hypot(e.x - p.x - sign * 1.429 * sin(s.t * 3.56), e.z - p.z - sign * 1.429 * cos(s.t * 3.56)) <
-          e.r + 0.328
-        ) {
+        if (dist(e, orbit(s, sign)) < e.r + 0.328) {
           damage(e, 16, emit);
           e.orbit = 0.38;
           break;
@@ -489,12 +558,13 @@
         dir = a;
       if (e.wind > 0) {
         e.wind -= dt;
-        if (e.wind <= 0) e.dash = 0.531;
+        if (e.wind <= 0) e.dash = dashTime;
         step = 0;
       } else if (e.dash > 0) {
-        e.dash -= dt;
         dir = e.a;
-        step = 8.69 * dt;
+        const limit = chargeRange(s, e);
+        step = min(limit, dashSpeed * min(dt, e.dash));
+        e.dash = step === limit ? 0 : e.dash - dt;
       } else {
         e.a = a;
         if (ranged) {
@@ -531,42 +601,42 @@
   function advance(s, b, dt, emit) {
     b.life -= dt;
     if (b.life <= 0) return false;
-    b.x += b.dx * dt;
-    b.z += b.dz * dt;
-    let nx = 0,
-      nz = 0;
-    if (abs(b.x) > 6 - b.r) nx = Math.sign(b.x);
-    else if (abs(b.z) > 7.5 - b.r) nz = Math.sign(b.z);
-    else
-      for (const stone of s.stones)
-        if (dist(b, stone) < stone.r + b.r) {
-          const a = aim(stone, b);
-          nx = sin(a);
-          nz = cos(a);
-          break;
-        }
-    if (nx || nz) {
-      if (!b.bounces) return false;
-      b.bounces--;
-      b.x -= b.dx * dt;
-      b.z -= b.dz * dt;
-      const proj = 2 * (nx * b.dx + nz * b.dz);
-      b.dx -= nx * proj;
-      b.dz -= nz * proj;
-      b.a = atan2(b.dx, b.dz);
-      return true;
+    // v1 saves can already have arrows in flight without a height or range.
+    if (b.travel == null) Object.assign(b, { travel: 0, range: 1, startY: 0.72, endY: 0.72, y: 0.72 });
+    const speed = hypot(b.dx, b.dz),
+      ux = b.dx / speed,
+      uz = b.dz / speed;
+    const startX = b.x,
+      startZ = b.z,
+      travel = b.travel;
+    const limit = wall(s, b, ux, uz, b.r),
+      step = speed * dt,
+      stop = min(limit.distance, step);
+    function move(d) {
+      b.x = startX + ux * d;
+      b.z = startZ + uz * d;
+      b.travel = travel + d;
+      const f = min(1, b.travel / b.range);
+      b.y = b.startY + (b.endY - b.startY) * f;
     }
-    if (b.kind === 2) {
-      if (dist(b, s.p) < b.r + s.p.r) {
+    const targets = b.kind === 2 ? [s.p] : s.enemies;
+    // The arrow tip sweeps the whole step, resolving bodies in flight order.
+    const hits = [];
+    for (const e of targets) {
+      if (e.hp <= 0 || b.hits.includes(e.id)) continue;
+      const d = circle(b, ux, uz, e, e.r + b.r);
+      if (d <= stop && d < limit.distance) hits.push({ e, d });
+    }
+    for (const { e, d } of hits.sort((a, b) => a.d - b.d)) {
+      if (e.hp <= 0) continue;
+      move(d);
+      emit('impact', { x: b.x, y: b.y, z: b.z }, b.kind);
+      if (b.kind === 2) {
         hurt(s, b.dmg, emit);
         return false;
       }
-      return true;
-    }
-    const k = s.skills;
-    for (const e of s.enemies) {
-      if (e.hp <= 0 || b.hits.includes(e.id) || dist(e, b) > b.r + e.r) continue;
-      const crit = random(s) < 0.064 + 0.22 * (k.critical || 0);
+      const k = s.skills,
+        crit = random(s) < 0.064 + 0.22 * (k.critical || 0);
       damage(e, b.dmg * (crit ? 2 : 1), emit, crit);
       if (b.kind) return false;
       if (k.fire) e.burn = 2;
@@ -575,12 +645,31 @@
         const other = nearest(s, e, e);
         if (other && dist(e, other) < 5.73) {
           damage(other, b.dmg * 0.63, emit);
-          emit('arc', e, other);
+          emit('arc', center(e), center(other));
         }
       }
       if (!k.pierce) return false;
       b.hits.push(e.id);
     }
+    move(stop);
+    if (limit.distance > step) return true;
+    emit('impact', { x: b.x, y: b.y, z: b.z }, b.kind);
+    if (!b.bounces) return false;
+    b.bounces--;
+    const normal = limit.stone ? aim(limit.stone, b) : limit.vertical ? pi / 2 : 0;
+    const nx = sin(normal),
+      nz = cos(normal),
+      proj = 2 * (nx * b.dx + nz * b.dz);
+    b.dx -= nx * proj;
+    b.dz -= nz * proj;
+    b.a = atan2(b.dx, b.dz);
+    // Reset the visible trail at the bounce, and step away from the contact.
+    b.x += sin(b.a) * 0.001;
+    b.z += cos(b.a) * 0.001;
+    b.startY = b.y;
+    b.endY = 0.72;
+    b.range = 1;
+    b.travel = 0;
     return true;
   }
   function reward(s, emit) {
@@ -618,6 +707,8 @@
     if (s.mode !== 'play') return;
     s.t += dt;
     s.age += dt;
+    // A new projectile first appears at its socket, with no extra step of travel.
+    const existing = s.shots.length;
     hero(s, dt, x, z, emit);
     for (const e of s.enemies) enemy(s, e, dt, emit);
     s.warnings = s.warnings.filter((w) => {
@@ -626,7 +717,7 @@
       emit('boom', w);
       return false;
     });
-    s.shots = s.shots.filter((b) => advance(s, b, dt, emit));
+    s.shots = s.shots.filter((b, i) => i >= existing || advance(s, b, dt, emit));
     if (s.p.hp <= 0) {
       s.mode = 'lost';
       emit('lost', s.p);
@@ -634,5 +725,21 @@
     }
     reward(s, emit);
   }
-  Object.assign(exports, { profile, decode, start, enter, choose, step, cards, sets, nearest, dist });
+  Object.assign(exports, {
+    profile,
+    decode,
+    start,
+    enter,
+    choose,
+    step,
+    cards,
+    sets,
+    nearest,
+    dist,
+    bowPose,
+    center,
+    orbit,
+    petHeight,
+    chargeRange,
+  });
 })(typeof module !== 'undefined' ? module.exports : (window.Paw = {}));

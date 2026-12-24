@@ -10,12 +10,13 @@
 <body>
 <main>
 <canvas id="world" aria-label="小熊猫弓手栗栗与飞行伙伴"></canvas>
-<canvas id="effects" hidden></canvas>
+<div id="labels" hidden aria-hidden="true"></div>
 <div id="stick" hidden><i></i></div>
 <div id="shade"></div>
 <header>
 <a href="../../index.html" aria-label="返回游戏大厅"><i data-icon="home"></i></a>
 <div class="balance"><i data-icon="gem"></i><span id="gems">0</span></div>
+<button id="view" aria-label="切换俯视视角" aria-pressed="false" title="切换战斗视角" hidden><svg width="26" viewBox="0 0 32 32" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 16 3 29 10 16 17 3 10V23L16 30 29 23V10M16 17V30"/></svg></button>
 <div class="grow"></div>
 <button id="gear"><i data-icon="bow"></i>装备</button>
 <button id="pause" hidden aria-label="暂停"><i data-icon="pause"></i></button>

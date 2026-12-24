@@ -1,3 +1,4 @@
+import { Vector3 } from './three.js';
 import { Clay, group } from './sculpt.js';
 
 const cream = 0xffefd2,
@@ -32,7 +33,7 @@ function feather(c, x, y, z, a, s, tint) {
     0.002,
   );
 }
-function bow(parent, kind, detail) {
+function bow(parent, kind, detail, articulated = false) {
   const g = group(parent, -0.68, 0.015, 0.56);
   g.scale.setScalar(0.805);
   const c = new Clay(detail);
@@ -60,7 +61,7 @@ function bow(parent, kind, detail) {
     c.ball(edge, 0, 0.16 * s, 0, 0.091, 0.048, 0.088);
     c.ball(edge, 0.15, 0.91 * s, 0, 0.062);
     c.gem(stone, 0.15, 1.01 * s, 0, 0.065, 0.11, 0.065);
-    c.stem(cream, [0.155, 0.85 * s, 0], [0.46, 0, 0], 0.008);
+    if (!articulated) c.stem(cream, [0.155, 0.85 * s, 0], [0.46, 0, 0], 0.008);
     for (let i = 0; i < kind + 2; i++) {
       const a = i * 0.045;
       c.ball(i % 2 ? edge : stone, -0.14 - a, s * (0.27 + a * 2), 0, 0.078, 0.19, 0.055, 0.84 * s);
@@ -70,6 +71,68 @@ function bow(parent, kind, detail) {
   }
   c.bake(g);
   return g;
+}
+
+// In battle the arrow rest drives the arms. The bow rolls around its firing
+// axis, so the string, drawing hand and arrow stay on that axis at any angle.
+function archeryRig(root, kind, k) {
+  const grip = bow(root, kind, k, true);
+  const rest = group(grip),
+    nock = group(grip);
+  const forward = new Vector3(0, 0, 1),
+    delta = new Vector3(),
+    target = new Vector3();
+  const left = new Vector3(-0.32, 0.925, 0),
+    right = new Vector3(0.327, 0.926, 0.02);
+  const hand = new Vector3(0, 0.131, 0),
+    end = new Vector3();
+  function link(parent, c) {
+    const mesh = c.bake(parent);
+    return (from, to) => {
+      delta.subVectors(to, from);
+      mesh.position.copy(from);
+      mesh.scale.z = delta.length();
+      mesh.quaternion.setFromUnitVectors(forward, delta.normalize());
+    };
+  }
+  function arm() {
+    const c = new Clay(k);
+    c.stem(coffee, [0, 0, 0], [0, 0, 1], 0.162, 0.124);
+    c.stem(0xb95725, [0, 0, 0.54], [0, 0, 0.79], 0.176, 0.176);
+    c.stem(gold, [0, 0, 0.735], [0, 0, 0.795], 0.186);
+    c.ball(boot, 0, 0, 1, 0.159, 0.165, 0.171);
+    return link(root, c);
+  }
+  const hold = arm(),
+    pull = arm();
+  const cords = sides.map(() => {
+    const c = new Clay(6);
+    c.stem(white, [0, 0, 0], [0, 0, 1], 0.013, 0.013, 5);
+    return link(grip, c);
+  });
+  const shaft = new Clay(8);
+  shaft.stem(0xab6027, [0, 0, 0], [-0.684, 0, 0], 0.024);
+  shaft.stem(gold, [-0.565, 0, 0], [-0.729, 0, 0], 0.068, 0.004);
+  shaft.bake(nock);
+  function aim(s, pose) {
+    const p = s.p,
+      point = pose.rest;
+    const reach = Math.hypot(point.x - p.x, point.z - p.z);
+    grip.position.set(0, point.y / root.scale.y, reach / root.scale.z);
+    grip.scale.setScalar(1.122);
+    const roll = 1.04 + (p.walk ? 0.304 : 0.047 * Math.sin(s.t * 3));
+    grip.rotation.set(0, Math.PI / 2, roll, 'ZXY');
+    grip.updateMatrix();
+    nock.position.set(0.184 + pose.draw * 0.482, 0, 0);
+    nock.visible = pose.draw > 0.06;
+    hold(left, target.copy(hand).applyMatrix4(grip.matrix));
+    // Fingers stay near the cheek after release; only the string snaps forward.
+    target.copy(nock.position);
+    if (!p.walk) target.x = Math.max(target.x, 0.184 + 0.506 * Math.min(1, p.shot / 0.172));
+    pull(right, target.applyMatrix4(grip.matrix));
+    cords.forEach((line, i) => line(end.set(0.155, sides[i] * 0.85, 0), nock.position));
+  }
+  return { rest, nock, aim };
 }
 
 export function panda(kind = 0, large = false) {
@@ -268,19 +331,24 @@ export function panda(kind = 0, large = false) {
     f.ball(gold, 0, -0.275, 0.21, 0.052, 0.047, 0.021);
     f.bake(leg);
   }
-  const arms = group(body, 0, -0.076, 0);
-  const arm = new Clay(k);
-  for (const s of sides) {
-    const x = s < 0 ? -0.65 : 0.401,
-      z = s < 0 ? 0.53 : 0.437,
-      y = s < 0 ? -0.061 : -0.206;
-    arm.stem(coffee, [s * 0.332, 0, 0], [x, y, z], 0.176, 0.143);
-    arm.ball(boot, x, y, z, 0.173, 0.16, 0.161);
-    arm.ball(0xcd6f35, x * 0.88, y, 0.717 * z, 0.182, 0.168, 0.096, -0.15, 0, s * 0.45);
-    arm.ball(gold, x * 0.9, y, 0.773 * z, 0.181, 0.17, 0.033, 0, 0, s * 0.45);
+  let arms, weapon;
+  const rig = large ? null : archeryRig(root, kind, k);
+  if (rig) head.scale.setScalar(0.917);
+  if (large) {
+    arms = group(body, 0, -0.076, 0);
+    const arm = new Clay(k);
+    for (const s of sides) {
+      const x = s < 0 ? -0.65 : 0.401,
+        z = s < 0 ? 0.53 : 0.437,
+        y = s < 0 ? -0.061 : -0.206;
+      arm.stem(coffee, [s * 0.332, 0, 0], [x, y, z], 0.176, 0.143);
+      arm.ball(boot, x, y, z, 0.173, 0.16, 0.161);
+      arm.ball(0xcd6f35, x * 0.88, y, 0.717 * z, 0.182, 0.168, 0.096, -0.15, 0, s * 0.45);
+      arm.ball(gold, x * 0.9, y, 0.773 * z, 0.181, 0.17, 0.033, 0, 0, s * 0.45);
+    }
+    arm.bake(arms);
+    weapon = bow(arms, kind, k);
   }
-  arm.bake(arms);
-  const weapon = bow(arms, kind, k);
   const tail = group(body, 0.032, -0.45, -0.296),
     plume = new Clay(k);
   const rows = [
@@ -305,27 +373,33 @@ export function panda(kind = 0, large = false) {
       step = sin(pace) * stride;
     body.position.y = 0.97 + 0.026 * sway + 0.089 * Math.abs(step);
     body.rotation.x = 0.15 * stride;
+    if (!home) {
+      // Lean into the draw while keeping the head clear of the string.
+      const brace = 1 - stride;
+      head.position.z = -brace * (0.213 + shot * 0.056);
+      head.position.x = brace * 0.09;
+      head.rotation.order = 'YXZ';
+      body.rotation.y = -0.31 * brace;
+    }
     head.rotation.set(
       (home ? -0.04 : -0.24) + 0.04 * sin(t * 2.1),
-      home ? 0.115 * sin(t * 1.44) : 0,
+      home ? 0.115 * sin(t * 1.44) : 0.31 * (1 - stride),
       0.044 * sin(t * 1.76) + step * 0.064,
     );
     lids.scale.y = 1 - 0.962 * Math.max(0, Math.cos(t * 2.33)) ** 290;
     tail.rotation.set(-0.14 + 0.11 * sin(t * 3), 0.152 * sin(t * 2.54), -0.178 + 0.21 * sin(t * 2.54));
     ribbon.rotation.x = 0.26 * sin(t * 5) + stride * 0.63;
-    arms.rotation.x = -0.11 * sway - 0.1 * stride - 0.57 * shot;
-    arms.rotation.y = home ? 0 : 0.79 + 0.34 * shot;
-    weapon.rotation.set(
-      -0.074,
-      home ? -0.24 : 0.67 - 0.51 * shot,
-      0.32 + 0.048 * sway + 0.86 * stride - 0.4 * shot,
-    );
+    if (home) {
+      arms.rotation.x = -0.11 * sway - 0.1 * stride - 0.57 * shot;
+      arms.rotation.y = 0;
+      weapon.rotation.set(-0.074, -0.24, 0.32 + 0.048 * sway + 0.86 * stride - 0.4 * shot);
+    }
     feet.forEach((f, i) => {
       f.rotation.x = step * (i ? 1 : -1) * 0.88;
       ears[i].rotation.z = 0.079 * sin(t * 3 + i * 0.4) * (i ? 1 : -1);
     });
   }
-  return { root, pose };
+  return { root, pose, rig };
 }
 
 export function owl(variant = 0) {

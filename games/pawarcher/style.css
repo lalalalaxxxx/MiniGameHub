@@ -40,7 +40,7 @@ canvas {
   height: 100%;
   touch-action: none;
 }
-#effects,
+#labels,
 #shade,
 #lobby,
 #hud,
@@ -715,7 +715,11 @@ article .weapon {
     font-size: 11px;
   }
   #tip {
-    bottom: 42px;
+    top: auto;
+    bottom: var(--bottom);
+    max-width: calc(50vw - 119px);
+    white-space: normal;
+    text-align: center;
   }
 }
 @media (max-aspect-ratio: 959/1000) and (min-aspect-ratio: 65/100) {
@@ -741,5 +745,63 @@ article .weapon {
   #chapter {
     font-size: 12px;
     white-space: nowrap;
+  }
+}
+#labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#labels span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+#labels .hp {
+  width: var(--bar);
+  height: 7px;
+  background: #451f36;
+  border: 1.5px solid #48213a;
+  border-radius: 10px;
+  box-shadow: 0 1px #fff7;
+}
+.hp b {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(#ff9179, #f02a54);
+  transform-origin: left;
+}
+#labels .damage {
+  font-weight: 1000;
+  color: #fff;
+  line-height: 1;
+  text-shadow:
+    1px 2px 0 #672729,
+    -1px -1px 0 #672729,
+    1px -1px 0 #672729,
+    -1px 1px 0 #672729;
+}
+#view svg {
+  width: 24px;
+  height: 24px;
+}
+#view[aria-pressed='true'] {
+  background: #fff7c2;
+  color: #13544b;
+}
+@media (max-width: 710px) {
+  #view {
+    position: absolute;
+    left: 0;
+    top: 100px;
+  }
+}
+@media (min-width: 611px) and (max-width: 756px) {
+  #view {
+    position: absolute;
+    left: 0;
+    top: 54px;
   }
 }
