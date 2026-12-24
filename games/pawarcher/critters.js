@@ -19,7 +19,9 @@ export function critter(type, zone, elite) {
     joint = group(root);
   const c = new Clay(type === 4 ? 18 : 12),
     wings = [];
-  const colors = [0xe13247, 0x335cec, 0xc43385];
+  const colors = [
+    0xe13247, 0x335cec, 0xc43385, 0xc36a16, 0xf36548, 0xc53a54, 0x02864a, 0xc6298b, 0x583bc7, 0x19778e,
+  ];
   let lift = 0;
   if (type === 0) {
     // Spot caps
@@ -42,7 +44,7 @@ export function critter(type, zone, elite) {
     for (const s of sides) c.ball(0x6b3152, 0.23 * s, 0.117, 0.08, 0.166, 0.127, 0.213);
   } else if (type === 1) {
     // Armored seed beetles
-    const shell = [0x026c8c, 0x4057b1, 0x6531b5][zone];
+    const shell = [0x026c8c, 0x4057b1, 0x6531b5][zone % 3];
     c.ball(shell, 0, 0.567, 0, 0.522, 0.523, 0.491);
     c.ball(black, 0, 0.533, 0.243, 0.441, 0.333, 0.324);
     c.ball(gold, 0, 0.822, 0.284, 0.494, 0.084, 0.312);
@@ -72,7 +74,7 @@ export function critter(type, zone, elite) {
       wings.push(w);
     }
   } else if (type === 3) {
-    const rock = [0x734354, 0x415091, 0x5b345f][zone];
+    const rock = [0x734354, 0x415091, 0x5b345f][zone % 3];
     c.rock(rock, 0, 0.601, 0, 0.594, 0.614, 0.541);
     c.rock(0xff7343, 0, 0.655, 0.226, 0.46, 0.417, 0.337);
     eyes(c, 0.171, 0.584, 0.495, true);
@@ -82,10 +84,69 @@ export function critter(type, zone, elite) {
       c.rock(black, s * 0.244, 0.151, 0, 0.203, 0.176, 0.256);
       c.stem(cream, [s * 0.26, 0.932, 0], [s * 0.631, 1.224, 0], 0.152, 0.006);
     }
+  } else if (type === 5) {
+    // A walking seed cannon with a hollow barrel.
+    c.ball(0x287f58, 0, 0.55, 0, 0.56, 0.59, 0.49);
+    c.ball(0x99d430, 0, 0.55, 0.17, 0.45, 0.47, 0.38);
+    eyes(c, 0.18, 0.59, 0.5, true);
+    c.stem(colors[zone], [0, 0.91, 0], [0, 1.32, 0.16], 0.22, 0.36, 9);
+    c.stem(gold, [0, 1.3, 0.16], [0, 1.39, 0.19], 0.39, 0.4, 9);
+    c.stem(black, [0, 1.38, 0.19], [0, 1.4, 0.2], 0.29, 0.29, 9);
+    for (const s of sides) {
+      c.ball(0x2fa877, 0.49 * s, 0.68, 0, 0.16, 0.38, 0.18, -0.51 * s);
+      c.gem(cream, 0.61 * s, 1.02, 0, 0.1, 0.24, 0.1, -0.32 * s);
+      c.ball(black, 0.26 * s, 0.12, 0.11, 0.2, 0.14, 0.24);
+    }
+  } else if (type === 6) {
+    // Spinning pearl shell.
+    c.ball(0x33385e, 0, 0.5, 0, 0.5, 0.5, 0.5);
+    c.ball(0x7c55ce, 0, 0.83, 0, 0.63, 0.41, 0.6);
+    c.ring(gold, 0, 0.8, 0, 0.61, 0.044, Math.PI / 2);
+    for (const s of sides) {
+      c.ball(cyan, 0.19 * s, 0.53, 0.47, 0.086, 0.137, 0.04, s * 0.25);
+      c.ball(0x7744ba, s * 0.32, 0.174, 0.127, 0.26, 0.19, 0.25);
+    }
+    const w = group(joint, 0, 0.94, 0),
+      f = new Clay(9);
+    for (let i = 0; i < 7; i++) {
+      const a = (i * 2 * Math.PI) / 7;
+      f.gem(i % 2 ? cream : cyan, 0.51 * Math.sin(a), 0.12, 0.51 * Math.cos(a), 0.14, 0.26, 0.14, 0, 0.61, a);
+    }
+    f.ball(cream, 0, 0.27, 0, 0.22);
+    f.bake(w);
+    wings.push(w);
+  } else if (type === 7) {
+    lift = 0.3;
+    c.ball(colors[zone], 0, 0.6, 0, 0.47, 0.53, 0.43);
+    c.ball(black, 0, 0.6, 0.24, 0.43, 0.32, 0.21);
+    c.gem(gold, 0, 0.99, 0.29, 0.11, 0.22, 0.1);
+    for (const s of sides) {
+      c.ball(0xfff697, s * 0.16, 0.61, 0.44, 0.072, 0.125, 0.036, s * 0.3);
+      c.gem(colors[zone], s * 0.31, 1.02, 0, 0.23, 0.39, 0.16, -s * 0.4);
+      c.gem(cream, s * 0.32, 1.06, 0.09, 0.112, 0.22, 0.1, -s * 0.4);
+      const w = group(joint, 0.29 * s, 0.37, 0),
+        f = new Clay(9);
+      f.ball(cyan, 0.25 * s, 0.08, -0.04, 0.16, 0.46, 0.12, -1.11 * s);
+      f.ball(cream, 0.36 * s, 0.19, 0, 0.13, 0.31, 0.09, -0.95 * s);
+      f.bake(w);
+      wings.push(w);
+    }
   } else {
-    // Three guardian silhouettes: oak stag, glacier drake and twilight owl.
-    const base = [0x9d4b29, 0x3169bf, 0x622b93][zone];
-    const edge = [0x38ab53, cyan, 0xff72af][zone];
+    const base = [
+      0x9d4b29, 0x3169bf, 0x622b93, 0x92442d, 0xdc4748, 0xfe9325, 0xf47838, 0xf87daf, 0x4953a9, 0x158987,
+    ][zone];
+    const edge = [
+      0x38ab53,
+      cyan,
+      0xff72af,
+      0xffaf29,
+      0xff945b,
+      0xee3e1d,
+      0x36bc79,
+      0x76e7e0,
+      0xffdc42,
+      0x6effde,
+    ][zone];
     c.ball(base, 0, 0.596, -0.061, 0.621, 0.674, 0.582);
     c.ball(cream, 0, 0.552, 0.215, 0.481, 0.481, 0.431);
     c.ball(base, 0, 1.19, 0, 0.763, 0.707, 0.674);
@@ -115,7 +176,68 @@ export function critter(type, zone, elite) {
       c.ball(black, s * 0.256, 1.16, 0.793, 0.066, 0.124, 0.033);
       if (zone !== 2) c.ball(black, s * 0.271, 1.289, 0.771, 0.223, 0.057, 0.026, 0.345 * s);
       else c.ball(cream, s * 0.256 - 0.012, 1.216, 0.834, 0.048);
-      if (zone === 0) {
+      if (zone === 3 || zone === 4) {
+        // Articulated pincers, with a raised segmented stinger for the scorpion.
+        const w = group(joint, 0.53 * s, 0.65, 0),
+          f = new Clay(12);
+        f.stem(base, [0, 0, 0], [0.67 * s, 0.18, 0.3], 0.14, 0.21);
+        f.ball(edge, 0.74 * s, 0.32, 0.35, 0.39, 0.43, 0.32);
+        for (const side of sides)
+          f.gem(edge, (0.74 + side * 0.24) * s, 0.69, 0.38, 0.19, 0.47, 0.19, -s * side * 0.29);
+        f.bake(w);
+        wings.push(w);
+        for (let i = 0; i < 3; i++)
+          c.stem(base, [0.41 * s, 0.49, 0], [s * (0.89 + i * 0.15), 0.09, 0.38 - i * 0.34], 0.136, 0.045);
+        if (zone === 4) {
+          c.stem(base, [s * 0.34, 1.54, 0], [s * 0.67, 1.94, 0], 0.08);
+          c.ball(cream, s * 0.67, 1.94, 0, 0.191);
+          c.ball(black, s * 0.67, 1.98, 0.14, 0.088);
+        } else if (s === 1) {
+          for (let i = 0; i < 7; i++)
+            c.ball(i % 2 ? edge : base, 0.87 + i * 0.07, 0.32 + i * 0.31, -Math.sin(i * 0.49) * 0.61, 0.227);
+          c.gem(gold, 1.21, 2.3, 0, 0.22, 0.47, 0.21, 0.74);
+        }
+      } else if (zone >= 5 && zone <= 7) {
+        if (zone === 5)
+          for (let j = 0; j < 6; j++) {
+            const a = 0.14 + j * 0.52;
+            c.gem(
+              j % 2 ? edge : gold,
+              s * Math.sin(a) * 0.79,
+              1.22 + Math.cos(a) * 0.79,
+              -0.04,
+              0.32,
+              0.54,
+              0.34,
+              -s * a,
+            );
+          }
+        else if (zone === 6) {
+          c.gem(base, 0.48 * s, 1.79, 0, 0.31, 0.66, 0.2, -0.47 * s);
+          c.gem(black, 0.49 * s, 1.83, 0.114, 0.19, 0.38, 0.14, -0.47 * s);
+          for (let i = 0; i < 3; i++) {
+            const x = (0.7 + i * 0.28) * s,
+              y = 1.23 - i * 0.25;
+            c.ball(base, x, y, -0.49, 0.27, 0.73, 0.26, -s * (0.31 + i * 0.32));
+            c.ball(
+              cream,
+              x + s * (0.16 + i * 0.17),
+              y + 0.5 - i * 0.106,
+              -0.47,
+              0.21,
+              0.35,
+              0.21,
+              -s * (0.31 + i * 0.32),
+            );
+          }
+        } else {
+          c.ball(cream, s * 0.51, 2.06, 0, 0.263, 0.79, 0.19, -s * 0.25);
+          c.ball(base, s * 0.51, 2.06, 0.129, 0.16, 0.59, 0.13, -s * 0.25);
+          c.ball(edge, s * 0.23, 0.641, 0.61, 0.286, 0.165, 0.1, -s * 0.38);
+        }
+        c.ball(cream, s * 0.16, 0.934, 0.71, 0.219, 0.141, 0.133);
+        c.ball(base, s * 0.64, 0.547, 0.18, 0.196, 0.38, 0.25, s * 0.34);
+      } else if (zone === 0) {
         c.ball(0x763726, s * 0.304, 0.719, 0.069, 0.463, 0.543, 0.332);
         for (let i = 0; i < 4; i++)
           c.ball(
@@ -152,8 +274,8 @@ export function critter(type, zone, elite) {
       } else {
         const w = group(joint, s * 0.508, 1, -0.217),
           f = new Clay(14);
-        if (zone === 1) {
-          f.profile(0x388ee6, [
+        if (zone === 1 || zone === 9) {
+          f.profile(zone === 9 ? base : 0x388ee6, [
             [-0.311, 0.02, 0.022, s * 0.213],
             [-0.025, 0.578, 0.078, s * 0.633],
             [0.416, 0.698, 0.082, s * 0.881],
@@ -196,12 +318,24 @@ export function critter(type, zone, elite) {
           c.ball(0x224687, s * 0.164, 1.028, 1.048, 0.076, 0.041, 0.053);
           c.gem(edge, s * 0.667, 1.323, -0.092, 0.342, 0.529, 0.169, -s * 1.072);
         } else {
-          c.ball(0x9943cb, s * 0.47, 1.633, 0, 0.264, 0.489, 0.201, -s * 0.542);
+          if (zone === 9)
+            for (let i = 0; i < 3; i++)
+              c.gem(
+                i % 2 ? edge : gold,
+                s * (0.77 + i * 0.17),
+                1.91 - i * 0.16,
+                0,
+                0.13,
+                0.48,
+                0.142,
+                -s * 0.85,
+              );
+          c.ball(zone === 2 ? 0x9943cb : base, s * 0.47, 1.633, 0, 0.264, 0.489, 0.201, -s * 0.542);
           c.gem(gold, s * 0.531, 1.747, 0.184, 0.106, 0.208, 0.058, -s * 0.542);
         }
       }
     }
-    if (!zone) c.ball(black, 0, 0.976, 0.798, 0.147, 0.099, 0.072);
+    if (!zone || (zone >= 3 && zone <= 7)) c.ball(black, 0, 0.976, 0.798, 0.147, 0.099, 0.072);
     else if (zone === 1) {
       c.ball(0x132958, 0, 0.794, 0.803, 0.4, 0.148, 0.298);
       c.ball(0x74e9ff, 0, 0.926, 0.813, 0.444, 0.186, 0.343);
@@ -245,7 +379,12 @@ export function critter(type, zone, elite) {
       joint.scale.y =
         joint.scale.x * (1 + Math.sin(t * 6.41) * 0.043 - e.flash * 1.17 - (e.wind > 0 ? 0.202 : 0));
       wings.forEach((g, i) => {
-        g.rotation.z = (i ? 1 : -1) * Math.sin(t * (type === 4 ? 5 : 16)) * 0.71;
+        if (type === 6) g.rotation.y = t * 3;
+        else
+          g.rotation.z =
+            (i ? 1 : -1) *
+            Math.sin(t * (type === 4 ? 5 : 16)) *
+            (type === 4 && (zone === 3 || zone === 4) ? 0.22 : 0.71);
       });
     },
   };

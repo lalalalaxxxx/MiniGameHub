@@ -58,7 +58,7 @@ test('lobby, touch, joystick, pause, resume and first level reward', { timeout: 
     await h.close();
   }
 });
-test('root URL, chapter choices, equipment, multiple tabs and victory', { timeout: 60000 }, async () => {
+test('root URL, chapter choices, equipment, multiple tabs and victory', { timeout: 150000 }, async () => {
   const h = await setup(),
     p = h.page;
   try {
@@ -79,7 +79,7 @@ test('root URL, chapter choices, equipment, multiple tabs and victory', { timeou
     await p.locator('#pause').tap();
     save = await read(p);
     assert.equal(save.run.skills.ice, 1);
-    for (const zone of [0, 1, 2]) {
+    for (const zone of C.chapters.keys()) {
       save.zone = zone;
       const s = (save.run = C.start(save, 21));
       s.room = 9;
@@ -94,6 +94,65 @@ test('root URL, chapter choices, equipment, multiple tabs and victory', { timeou
       assert.equal(save.run, null);
       assert.equal(save.best[zone], 10);
     }
+    await p.locator('[data-do=again]').tap();
+    assert.match(await p.locator('article p').innerText(), /100 \/ 100/);
+    await p.locator('[data-do=zone3]').tap();
+    assert.equal(await p.locator('#title').innerText(), '流金沙海');
+  } finally {
+    await h.close();
+  }
+});
+test('phone atlas, skill book, combo hints and one free reroll per level', { timeout: 70000 }, async () => {
+  const h = await setup(),
+    p = h.page;
+  try {
+    await p.setViewportSize({ width: 375, height: 740 });
+    await p.goto(h.base + 'games/pawarcher/index.html');
+    await p.locator('#atlas').tap();
+    assert.equal(await p.locator('.atlas button').count(), 10);
+    await p.locator('[data-do=zone9]').tap();
+    assert.equal(await p.locator('#title').innerText(), '极光天宫');
+    await p.locator('#skills').tap();
+    assert.equal(await p.locator('.codex strong').count(), 8);
+    const names = [];
+    for (const tab of ['attack', 'magic', 'pet', 'guard']) {
+      await p.locator('[data-do=' + tab + ']').tap();
+      names.push(...(await p.locator('.codex strong').allTextContents()));
+      assert(await p.locator('article').evaluate((el) => el.scrollWidth <= el.clientWidth));
+    }
+    assert.deepEqual(
+      names.sort(),
+      Object.values(C.cards)
+        .map((c) => c[0])
+        .sort(),
+    );
+    await p.locator('[data-do=back]').tap();
+    const meta = await read(p);
+    const s = (meta.run = C.start(meta, 17));
+    s.skills.ice = 1;
+    s.mode = 'pick';
+    s.choices = ['fork', 'fire', 'power'];
+    await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [key, meta]);
+    await p.reload();
+    await p.locator('#start').tap();
+    assert.match(await p.locator('[data-do=fire]').innerText(), /冰焰共鸣/);
+    await p.locator('[data-do=refresh]').tap();
+    const rolled = (await read(p)).run;
+    assert(rolled.refreshed);
+    assert(rolled.choices.every((k) => !s.choices.includes(k)));
+    await p.reload();
+    await p.locator('#start').tap();
+    assert.equal(await p.locator('[data-do=refresh]').count(), 0);
+    assert.deepEqual(
+      await p.locator('.choices button').evaluateAll((els) => els.map((el) => el.dataset.do)),
+      rolled.choices,
+    );
+    await p.locator('.choices button').first().tap();
+    await p.locator('#pause').tap();
+    assert.equal((await read(p)).run.skills[rolled.choices[0]], 1);
+    await p.locator('[data-do=skills]').tap();
+    await p.locator('[data-do=back]').tap();
+    await p.locator('[data-do=resume]').tap();
   } finally {
     await h.close();
   }

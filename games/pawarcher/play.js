@@ -104,7 +104,7 @@ function home() {
   const i = meta.zone;
   $('#title').textContent = zones[i].title;
   $('#chapter').textContent =
-    '第 ' + (i + 1) + ' 章　·　' + (meta.best[i] === 10 ? '已通关' : '最佳 ' + meta.best[i] + ' / 10');
+    '第 ' + (i + 1) + ' 章 · ' + (meta.best[i] === 10 ? '已通关' : '最佳 ' + meta.best[i] + ' / 10');
   const resume = meta.run && meta.run.zone === i;
   $('#start span').textContent = resume ? '继续第 ' + meta.run.room + ' 关' : '开始冒险';
   $('#difficulty span').textContent = meta.easy ? '轻松模式' : '挑战模式';
@@ -114,9 +114,109 @@ function home() {
   $('#load').hidden = true;
 }
 function select(dir) {
-  meta.zone = (meta.zone + dir + 3) % 3;
+  meta.zone = (meta.zone + dir + zones.length) % zones.length;
   sound('move');
   home();
+}
+function atlas() {
+  const handlers = { back: hide };
+  const path = zones.map((zone, i) => {
+    handlers['zone' + i] = () => select(i - meta.zone);
+    const progress = meta.best[i];
+    const label = meta.run?.zone === i ? '进行中' : progress === 10 ? '已通关' : progress + '/10';
+    return button(
+      'zone' + i,
+      '<i style="background:#' +
+        zone.rock.toString(16) +
+        '">' +
+        icon(zone.symbol) +
+        '</i>' +
+        '<span><strong>' +
+        (i + 1) +
+        ' · ' +
+        zone.title +
+        '</strong><small>' +
+        zone.boss +
+        '　' +
+        label +
+        '</small>' +
+        '<b><em style="width:' +
+        10 * progress +
+        '%"></em></b></span>',
+      i === meta.zone ? 'is-current' : '',
+    );
+  });
+  popup(
+    '选择章节',
+    '<p>已通过 ' +
+      meta.best.reduce((a, b) => a + b, 0) +
+      ' / ' +
+      zones.length * 10 +
+      ' 关 · 每章可独立出发</p><div class="atlas">' +
+      path.join('') +
+      '</div>' +
+      button('back', '返回营地', 'primary'),
+    handlers,
+  );
+}
+function book(tab = 'pairs', from = hide) {
+  const skills = game?.skills || meta.run?.skills || {};
+  const handlers = { back: from };
+  const tabs = [
+    ['pairs', '组合技'],
+    ['attack', '箭术'],
+    ['magic', '元素'],
+    ['pet', '伙伴'],
+    ['guard', '生存'],
+  ];
+  const groups = {
+    attack:
+      'fork repeat power quick pierce reflect critical spirit brave volley compass far rhythm close hunt charge rush',
+    magic: 'storm ice fire blast orbit nova poison mark comet',
+    pet: 'pal flutter twin',
+    guard: 'feet heart heal guard drain safe thorns phoenix shell ripple bloom',
+  };
+  const nav = tabs.map(([key, title]) => {
+    handlers[key] = () => book(key, from);
+    return button(key, title, key === tab ? 'selected' : '');
+  });
+  const row = (symbol, name, detail, tag = '') =>
+    '<div>' +
+    icon(symbol) +
+    '<span><strong>' +
+    name +
+    '</strong>' +
+    tag +
+    '<small>' +
+    detail +
+    '</small></span></div>';
+  const content =
+    tab === 'pairs'
+      ? Paw.pairs.map(([a, b, name, detail]) =>
+          row(
+            Paw.cards[a][2],
+            name,
+            '<b>' + Paw.cards[a][0] + ' ＋ ' + Paw.cards[b][0] + '</b><br>' + detail,
+            skills[a] && skills[b] ? '<em>已激活</em>' : '',
+          ),
+        )
+      : groups[tab].split(' ').map((k) => {
+          const [name, detail, symbol] = Paw.cards[k];
+          return row(symbol, name, detail, skills[k] ? '<em>已获得 ×' + skills[k] + '</em>' : '');
+        });
+  popup(
+    '技能图鉴',
+    '<p>' +
+      Object.keys(Paw.cards).length +
+      ' 个技能 · 集齐一对自动触发组合技</p>' +
+      '<div class="tabs">' +
+      nav.join('') +
+      '</div><div class="codex">' +
+      content.join('') +
+      '</div>' +
+      button('back', game ? '返回暂停菜单' : '返回营地', 'primary'),
+    handlers,
+  );
 }
 function fresh() {
   game = meta.run = Paw.start(meta);
@@ -172,9 +272,22 @@ function hud() {
   $('#energy em').textContent = 'Lv.' + s.level;
   $('#gems').textContent = meta.gems;
   let tip = '';
-  if (s.room === 1 && s.age < 6) tip = '拖动走位，松手射箭';
+  if (s.room === 1 && s.age < 6)
+    tip = [
+      '拖动走位，松手射箭',
+      '拖动走位，松手射箭',
+      '拖动走位，松手射箭',
+      '留意炮草的红圈',
+      '从贝壳的弹幕间隙穿过',
+      '注意红圈，躲开冲锋',
+      '灵狐会发射双弹',
+      '先消灭放红圈的炮草',
+      '借助石柱躲避红球',
+      '保持走位，逐个击破',
+    ][s.zone];
   else if (s.room === 10 && s.age < 3) tip = '首领来啦 · ' + zones[s.zone].boss;
-  else if (s.room === 5 && s.age < 3) tip = '精英守卫 · 躲开红线';
+  else if (s.room === 5 && s.age < 3)
+    tip = s.zone < 3 || s.zone === 5 ? '精英守卫 · 躲开红线' : '精英守卫 · 当心范围攻击';
   else if (!p.walk && !Paw.nearest(s, p) && s.enemies.length) tip = '被石柱挡住啦，换个位置';
   $('#tip').textContent = tip;
 }
@@ -196,7 +309,18 @@ function list(s) {
     '<div class="skills">' +
     Object.entries(s.skills)
       .filter(([k]) => Paw.cards[k])
-      .map(([k, n]) => '<span>' + Paw.cards[k][0] + (n > 1 ? ' ×' + n : '') + '</span>')
+      .map(
+        ([k, n]) =>
+          '<span>' +
+          Paw.cards[k][0] +
+          (k === 'phoenix' && s.p.revived ? ' · 已用' : n > 1 ? ' ×' + n : '') +
+          '</span>',
+      )
+      .concat(
+        Paw.pairs
+          .filter(([a, b]) => s.skills[a] && s.skills[b])
+          .map(([, , name]) => '<span class="bonus">✦ ' + name + '</span>'),
+      )
       .join('') +
     '</div>'
   );
@@ -204,7 +328,13 @@ function list(s) {
 function showMode() {
   const s = game;
   if (s.mode === 'pick') {
-    const handlers = {},
+    const handlers = {
+        refresh: () => {
+          if (!Paw.refresh(s)) return;
+          save();
+          showMode();
+        },
+      },
       cards = s.choices.map((k) => {
         const [name, detail, symbol] = Paw.cards[k];
         handlers[k] = () => {
@@ -215,18 +345,34 @@ function showMode() {
           hud();
           showMode();
         };
-        return button(k, icon(symbol) + '<strong>' + name + '</strong><small>' + detail + '</small>', 'card');
+        const combo = !s.skills[k] && Paw.partner(s.skills, k);
+        return button(
+          k,
+          icon(symbol) +
+            '<strong>' +
+            name +
+            '</strong><small>' +
+            detail +
+            (combo ? '<b class="bonus">✦ ' + combo[2] + ' · ' + combo[3] + '</b>' : '') +
+            '</small>',
+          'card',
+        );
       });
     popup(
       '升级啦！选一个技能',
-      '<p>等级 ' + s.level + '　·　本次冒险有效</p><div class="choices">' + cards.join('') + '</div>',
+      '<p>等级 ' +
+        s.level +
+        '　·　本次冒险有效</p><div class="choices">' +
+        cards.join('') +
+        '</div>' +
+        (s.refreshed ? '<p>本次升级已换过一批</p>' : button('refresh', icon('turn') + '免费换一批 · 1 次')),
       handlers,
     );
   } else if (s.mode === 'clear') {
     popup(
       '第 ' + s.room + ' 关通过！',
       summary(s) +
-        (s.room === 5 ? '<p>营地补给已恢复生命</p>' : '') +
+        (s.room === 5 || (s.zone >= 3 && s.room === 9) ? '<p>营地补给已恢复生命</p>' : '') +
         button(
           'go',
           s.room === 9 ? '挑战' + zones[s.zone].boss : '前往第 ' + (s.room + 1) + ' 关',
@@ -247,11 +393,24 @@ function showMode() {
       win ? '守护成功！' : '栗栗需要休息啦',
       summary(s) +
         list(s) +
-        button('again', win ? '出发去' + zones[(s.zone + 1) % 3].title : '再试一次', 'primary') +
+        button(
+          'again',
+          win && s.zone === zones.length - 1
+            ? '选择章节'
+            : win
+              ? '出发去' + zones[(s.zone + 1) % zones.length].title
+              : '再试一次',
+          'primary',
+        ) +
         button('back', '返回营地'),
       {
         again: () => {
-          if (win) meta.zone = (s.zone + 1) % 3;
+          if (win && s.zone === zones.length - 1) {
+            home();
+            atlas();
+            return;
+          }
+          if (win) meta.zone = (s.zone + 1) % zones.length;
           fresh();
         },
         back: home,
@@ -274,11 +433,12 @@ function pause() {
       '</p>' +
       button('resume', '继续冒险', 'primary') +
       '<div class="row">' +
-      button('guide', '玩法说明') +
+      button('skills', '技能图鉴') +
+      button('guide', '玩法') +
       button('back', storageOK ? '保存并回营地' : '返回营地') +
       '</div>' +
       button('reset', '重新开始', 'minor'),
-    { resume: hide, guide: help, back: home, reset: confirmNew },
+    { resume: hide, guide: help, skills: () => book('pairs', pause), back: home, reset: confirmNew },
   );
 }
 function help() {
@@ -286,7 +446,7 @@ function help() {
     '栗栗的冒险手册',
     '<p>按住画面，向任意方向拖动来走位。<br>松开手，自动瞄准最近的可见怪物。</p>' +
       '<p>红球、红圈和冲锋路线都要躲开。<br>石柱能挡住两边的箭，绕过去再攻击。</p>' +
-      '<p>升级能选技能，每章第 10 关有首领。<br>水晶可以在营地换弓、提升能力。</p>' +
+      '<p>点章节名可选 10 章，每章第 10 关有首领。<br>升级可免费换一批，组合技在图鉴中查看。<br>水晶可以在营地换弓、提升能力。</p>' +
       '<p>点左上角的方块可切换立体和俯视视角。<br>键盘可用方向键或 WASD，空格暂停。</p>' +
       button('ok', '明白了', 'primary'),
     { ok: () => (game ? pause() : hide()) },
@@ -504,6 +664,8 @@ GameUX.configure({
 });
 $('#guide').onclick = $('#help').onclick = help;
 $('#gear').onclick = gear;
+$('#atlas').onclick = atlas;
+$('#skills').onclick = () => book();
 $('#prev').onclick = () => select(-1);
 $('#next').onclick = () => select(1);
 $('#start').onclick = start;

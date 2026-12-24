@@ -3,8 +3,6 @@ import { group, Clay, random } from './sculpt.js';
 
 export const zones = [
   {
-    title: '风铃森林',
-    boss: '橡果鹿王',
     ground: 0x9adf78,
     path: 0xffdb93,
     slab: 0xebc284,
@@ -19,8 +17,6 @@ export const zones = [
     sun: 0xffe4ac,
   },
   {
-    title: '雪晶峡谷',
-    boss: '冰冠飞龙',
     ground: 0xdbffff,
     path: 0xbaeaff,
     slab: 0xa2cdeb,
@@ -35,8 +31,6 @@ export const zones = [
     sun: 0xfff2eb,
   },
   {
-    title: '星落花园',
-    boss: '暮星夜枭',
     ground: 0xa99de0,
     path: 0xe4cbfc,
     slab: 0xcab4ec,
@@ -50,9 +44,182 @@ export const zones = [
     water: 0x6053bc,
     sun: 0xffdef2,
   },
-];
+  {
+    ground: 0xffe1a4,
+    path: 0xffedc5,
+    slab: 0xeabb75,
+    rim: 0xcd8b49,
+    rock: 0x98563d,
+    leaf: 0x298765,
+    light: 0xfad34a,
+    crown: 0x86c250,
+    sky: 0x66d7ed,
+    haze: 0xffe2a5,
+    water: 0xe8a852,
+    sun: 0xffdf96,
+  },
+  {
+    ground: 0xffefcf,
+    path: 0xe2fff9,
+    slab: 0x8ce2d9,
+    rim: 0x2fb2b0,
+    rock: 0x276584,
+    leaf: 0x136791,
+    light: 0xffe996,
+    crown: 0xff806e,
+    sky: 0x33bdf6,
+    haze: 0xbffff8,
+    water: 0x20bcd9,
+    sun: 0xfff2cb,
+  },
+  {
+    ground: 0xdc9a82,
+    path: 0xffcc8a,
+    slab: 0xb46e65,
+    rim: 0x73394b,
+    rock: 0x452947,
+    leaf: 0x782642,
+    light: 0xffd358,
+    crown: 0xff673b,
+    sky: 0x6d3658,
+    haze: 0xff9b54,
+    water: 0xff6435,
+    sun: 0xffc2a0,
+  },
+  {
+    ground: 0xa5de8b,
+    path: 0xf6e296,
+    slab: 0x9dc573,
+    rim: 0x559e65,
+    rock: 0x376467,
+    leaf: 0x116448,
+    light: 0xe8ee73,
+    crown: 0x72d071,
+    sky: 0x6dbcc4,
+    haze: 0xffefcd,
+    water: 0x4bada3,
+    sun: 0xffe6b7,
+  },
+  {
+    ground: 0xffd2eb,
+    path: 0xffefdc,
+    slab: 0xf3aec7,
+    rim: 0xe27bae,
+    rock: 0x914674,
+    leaf: 0x8845ae,
+    light: 0xfff5c5,
+    crown: 0xff88be,
+    sky: 0xf781b2,
+    haze: 0xffefd3,
+    water: 0x8cd5f1,
+    sun: 0xffdfef,
+  },
+  {
+    ground: 0xbcd4f6,
+    path: 0xfff0bf,
+    slab: 0x9fa5da,
+    rim: 0x6173b2,
+    rock: 0x3a396b,
+    leaf: 0x383c88,
+    light: 0xffed74,
+    crown: 0x96a4ff,
+    sky: 0x303470,
+    haze: 0xb29df8,
+    water: 0x5b75c0,
+    sun: 0xfffaea,
+  },
+  {
+    ground: 0xc1f7fd,
+    path: 0xffefcb,
+    slab: 0x90cdda,
+    rim: 0x3999ac,
+    rock: 0x315181,
+    leaf: 0x274779,
+    light: 0xffdf79,
+    crown: 0x3beac6,
+    sky: 0x283673,
+    haze: 0x69f0c7,
+    water: 0x326ba1,
+    sun: 0xffefdc,
+  },
+].map((p, i) => ({
+  ...p,
+  title: Paw.chapters[i][0],
+  boss: Paw.chapters[i][1],
+  symbol: Paw.chapters[i][2],
+  id: i,
+}));
 const pi = Math.PI;
 function tree(c, p, x, y, z, s, r) {
+  if (p.id === 3 || p.id === 4) {
+    // Saguaro arms and branching coral.
+    const tint = p.id === 3 ? p.leaf : p.crown;
+    for (let i = -1; i <= 1; i++) {
+      const h = (i ? 1.7 + r() * 0.95 : 3.1) * s,
+        dx = i * 0.68 * s;
+      c.stem(tint, [x, y + s * 0.8, z], [x + dx, y + 1.28 * s, z], s * 0.19);
+      c.stem(tint, [x + dx, y + (i ? 1.24 * s : 0), z], [x + dx, y + h, z], (i ? 0.19 : 0.32) * s, s * 0.18);
+      c.ball(tint, x + dx, y + h, z, s * 0.18);
+      if (p.id === 4 || !i) c.rock(p.light, x + dx, y + h + 0.1 * s, z, s * 0.21, s * 0.25, s * 0.18);
+    }
+    return;
+  }
+  if (p.id === 5 || p.id === 9) {
+    for (let i = -1; i <= 1; i++) {
+      const h = (i ? 0.93 + r() * 0.26 : 1.89) * s;
+      c.gem(i ? p.crown : p.leaf, x + i * s * 0.56, y + 0.7 * h, z, h * 0.46, h, h * 0.5, -i * 0.41);
+      c.gem(p.light, x + i * s * 0.56, y + 0.8 * h, z + 0.42 * h, h * 0.13, h * 0.43, h * 0.12, -i * 0.41);
+    }
+    return;
+  }
+  if (p.id === 6) {
+    for (let i = -1; i <= 1; i++) {
+      const xx = x + i * s * 0.45,
+        h = (2.5 + r() * 1.6) * s;
+      c.stem(p.leaf, [xx, y, z], [xx, y + h, z], 0.12 * s);
+      for (let j = 1; j < 5; j++) {
+        const yy = y + (h * j) / 5;
+        c.stem(p.light, [xx, yy, z], [xx, yy + s * 0.09, z], s * 0.14);
+        c.rock(
+          p.crown,
+          xx + (-1) ** j * 0.34 * s,
+          yy + s * 0.25,
+          z,
+          0.53 * s,
+          0.15 * s,
+          0.13 * s,
+          (-1) ** j * 0.61,
+        );
+      }
+    }
+    return;
+  }
+  if (p.id === 7) {
+    c.stem(p.light, [x, y, z], [x, y + s * 2.53, z], 0.18 * s);
+    c.ball(p.crown, x, y + s * 2.52, z, 1.06 * s, 1.06 * s, 0.45 * s);
+    for (let i = 0; i < 16; i++) {
+      const a = i * 0.54,
+        d = i * 0.055 * s;
+      c.ball(p.light, x + d * Math.sin(a), y + s * 2.52 + d * Math.cos(a), z + 0.44 * s - d * 0.15, 0.15 * s);
+    }
+    return;
+  }
+  if (p.id === 8) {
+    for (let i = 0; i < 3; i++) {
+      const yy = y + i * s * 0.94;
+      c.stem(p.rock, [x, yy, z], [x, yy + 0.8 * s, z], s * (0.82 - i * 0.14), s * (0.67 - i * 0.14), 6);
+      c.stem(
+        i === 2 ? p.light : p.crown,
+        [x, yy + 0.76 * s, z],
+        [x, yy + 0.96 * s, z],
+        s * (0.8 - i * 0.14),
+        s * (0.84 - i * 0.14),
+        6,
+      );
+    }
+    c.gem(p.light, x, y + 3.45 * s, z, 0.36 * s, 0.68 * s, 0.34 * s);
+    return;
+  }
   c.stem(0x834826, [x, y, z], [x, y + 2 * s, z], s * 0.24, s * 0.118, 7);
   const fir = r() < 0.44;
   for (let i = 0; i < 3; i++) {
@@ -229,9 +396,15 @@ export function arena(zone, stones) {
   c.brick(p.rim, 0, -0.232, 0, 14.7, 0.25, 17.91);
   c.brick(p.ground, 0, -0.087, 0, 14.31, 0.16, 17.64);
   // A low-contrast inlaid compass stays legible beneath attacks.
-  const sand = [0xdec68b, 0xa0cee8, 0xcaa9e7][zone];
-  const grout = [0xd5b986, 0x95c5df, 0xbea2dc][zone];
-  const inlay = [0xc69d6c, 0x73acd0, 0xa987d0][zone];
+  const sand = [
+    0xdec68b, 0xa0cee8, 0xcaa9e7, 0xe4b579, 0x9bdedb, 0xd79377, 0xbad98c, 0xf1bdd0, 0xa6b3de, 0x96d5dc,
+  ][zone];
+  const grout = [
+    0xd5b986, 0x95c5df, 0xbea2dc, 0xd9ab69, 0x8ed2cc, 0xd28970, 0xadcc83, 0xe6b0c9, 0x9ba8d4, 0x8acbd2,
+  ][zone];
+  const inlay = [
+    0xc69d6c, 0x73acd0, 0xa987d0, 0xbb834d, 0x57b4ae, 0xb76750, 0x85ae6b, 0xd28aab, 0x7d86bb, 0x65afb7,
+  ][zone];
   for (let i = 0; i < 12; i++)
     for (let j = 0; j < 15; j++) {
       const x = i - 5.5,

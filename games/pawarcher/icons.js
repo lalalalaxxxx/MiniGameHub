@@ -1,4 +1,11 @@
 const signs = {
+  cross: '<path d="M16 3v26M3 16h26M11 8l5-5 5 5M8 11l-5 5 5 5M21 24l-5 5-5-5M24 11l5 5-5 5" fill="none"/>',
+  scope:
+    '<circle cx="16" cy="16" r="11" fill="none"/><circle cx="16" cy="16" r="3"/><path d="M16 2v7m0 14v7M2 16h7m14 0h7"/>',
+  triple: '<path d="M4 23l12-8 12 8M4 15l12-8 12 8M6 29l10-6 10 6" fill="none"/>',
+  comet: '<path d="M3 16 8 8l2 6L29 3l-9 17h6l-9 8H8l-5-5Z" fill="none"/><circle cx="12" cy="20" r="4"/>',
+  vine: '<path d="M4 28Q20 25 16 11Q13 3 29 4q0 13-12 10M16 22Q2 24 3 10q10 0 13 12Z" fill="none"/>',
+  wave: '<path d="M2 9q4-5 9 0t9 0q5-5 10 0M2 16q4-5 9 0t9 0q5-5 10 0M2 23q4-5 9 0t9 0q5-5 10 0" fill="none"/>',
   home: '<path d="M4 12 16 2l12 10v15H19v-9h-6v9H4Z"/><path d="M2 13 16 2l14 11"/>',
   bow: '<path d="M5 4Q28 5 28 27L5 4ZM4 28 27 5M19 5h8v8M4 21v7h7" fill="none"/>',
   gem: '<path d="M3 12 9 4h14l6 8-13 17Z" fill="#38e6ff" stroke="#26638d"/><path d="m3 12 26 0-13 17Z" fill="#0099ef" stroke="none"/><path d="m9 12 7-8 7 8-7 17Z" fill="#80ffff" stroke="none"/><path d="M8 10 11 6h4" stroke="#fff" fill="none"/>',

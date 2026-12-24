@@ -14,7 +14,16 @@ const white = 0xfffce2,
   coral = 0xff224a,
   mint = 0x20ffe3,
   amber = 0xffaf19;
-const spell = (s) => (s.skills.fire ? 0xff6325 : s.skills.ice ? 0x23dbff : amber);
+const spell = (s) =>
+  s.skills.fire && s.skills.ice
+    ? 0xba67ff
+    : s.skills.poison
+      ? 0x8ee631
+      : s.skills.fire
+        ? 0xff6325
+        : s.skills.ice
+          ? 0x23dbff
+          : amber;
 
 // Local +Z follows the velocity. The origin is the tip used by hit detection.
 function arrow() {
@@ -78,7 +87,7 @@ export class Effects {
     this.glow = add(rod, 100, soft(0.32), 1);
     this.stars = add(star(), 12, lit);
     this.shadow = add(flat(new T.CircleGeometry(1, 18)), 118, soft(0.255));
-    this.zone = add(flat(new T.CircleGeometry(1, 48)), 12, soft(0.3), 1);
+    this.zone = add(flat(new T.CircleGeometry(1, 48)), 32, soft(0.3), 1);
     this.lane = add(new T.BoxGeometry(), 16, soft(0.36), 1);
     this.ring = add(flat(new T.TorusGeometry(1, 0.034, 6, 48)), 64);
     this.burst = add(flat(new T.TorusGeometry(1, 0.029, 5, 36)), 64, soft(0.71), 2);
@@ -118,6 +127,9 @@ export class Effects {
       shield: 0.317,
       arc: 0.19,
       boom: 0.39,
+      pulse: 0.45,
+      comet: 0.38,
+      heal: 0.54,
     }[type];
     if (!life) return;
     const point = o.y == null ? Paw.center(o) : o;
@@ -227,6 +239,34 @@ export class Effects {
       this.disk(this.shell, p.x, 0.965, p.z, r, p.shield ? 0x67ffed : 0xe2ffff);
       this.disk(this.burst, p.x, 0.56 + 0.27 * sin(t * 5), p.z, r * 0.909, p.shield ? mint : white);
     }
+    if (s.skills.charge && p.energy > 0)
+      for (let i = 0; i < 12 * p.energy; i++) {
+        const a = (i * PI) / 6;
+        this.disk(
+          this.orb,
+          p.x + 0.865 * sin(a),
+          0.09,
+          p.z + 0.865 * cos(a),
+          0.062,
+          p.energy >= 1 ? 0xffed4b : mint,
+        );
+      }
+    for (const e of s.enemies) {
+      if (e.layers) this.disk(this.burst, e.x, 0.23, e.z, e.r * 1.21, 0x6cfa14);
+      for (let i = 0; i < (e.marks || 0); i++) {
+        const a = t * 3 + i * PI;
+        this.place(
+          this.sparks,
+          e.x + sin(a) * e.r,
+          Paw.center(e).y + 0.35,
+          e.z + cos(a) * e.r,
+          0.083,
+          0.177,
+          0.083,
+          0xffce17,
+        );
+      }
+    }
     if (s.skills.orbit)
       for (const sign of [-1, 1]) {
         const { x, y, z } = Paw.orbit(s, sign);
@@ -255,6 +295,31 @@ export class Effects {
   drawBurst(f, s) {
     const { type, x, y, z, n } = f,
       q = f.age / f.life;
+    if (type === 'pulse' || type === 'comet' || type === 'heal') {
+      const tint = type === 'heal' ? 0x7efa65 : type === 'pulse' ? 0x40f6ff : 0xffc343;
+      const reach = n || 1.1;
+      this.disk(this.burst, x, 0.09, z, reach * (0.18 + 0.82 * q), tint);
+      if (type === 'comet') {
+        this.segment(this.glow, x, y, z, x + 0.64, y + 4.2, z - 1, 0.24 * (1 - q), tint);
+        this.place(this.stars, x, y, z, 0.54 * (1 - q), 0.49 * (1 - q), 0.54 * (1 - q), tint, q * 5);
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i * PI) / 6 + q * 0.47,
+          d = reach * (0.14 + q * 0.68);
+        this.place(
+          this.sparks,
+          x + sin(a) * d,
+          y + q * 0.84,
+          z + cos(a) * d,
+          0.08,
+          0.23 * (1 - q),
+          0.08,
+          tint,
+          a,
+        );
+      }
+      return;
+    }
     if (type === 'arc') {
       let px = x,
         py = y,

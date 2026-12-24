@@ -86,7 +86,8 @@ export class Battle {
     g.hero.rig.aim(s, Paw.bowPose(s));
     g.hero.rig.rest.getWorldPosition(this.rest);
     g.pet.root.position.set(pet.x, Paw.petHeight(t), pet.z);
-    g.pet.root.rotation.y = pet.cool >= 1.16 ? pet.a : turn(g.pet.root.rotation.y, pet.a, dt);
+    g.pet.root.rotation.y =
+      pet.cool >= (s.skills.flutter ? 0.63 : 1.16) ? pet.a : turn(g.pet.root.rotation.y, pet.a, dt);
     g.petShade.position.set(pet.x, 0.018, pet.z);
     g.pet.pose(t);
     for (const e of s.enemies) {
@@ -101,7 +102,7 @@ export class Battle {
       this.project(
         a.bar,
         e.x,
-        e.boss ? 3.55 : e.elite ? 2.57 : e.type === 2 ? 1.85 : 1.49,
+        e.boss ? 3.55 : e.elite ? 2.57 : e.type >= 5 || e.type === 2 ? 1.85 : 1.49,
         e.z - e.r * (e.boss ? 1.13 : 1.21),
         -10,
       );

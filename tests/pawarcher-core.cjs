@@ -46,21 +46,31 @@ function adventure(zone, seed, easy = true, rank = 0) {
   let rooms = [];
   for (let i = 0; i < 60 * 280; i++) {
     if (s.mode === 'pick') {
-      const key =
-        [
-          'repeat',
-          'power',
-          'quick',
-          'critical',
-          'fire',
-          'spirit',
-          'storm',
-          'ice',
-          'drain',
-          'fork',
-          'guard',
-          'heart',
-        ].find((k) => s.choices.includes(k)) || s.choices[0];
+      const preferred = [
+        'repeat',
+        'power',
+        'poison',
+        'mark',
+        'phoenix',
+        'quick',
+        'critical',
+        'fire',
+        'spirit',
+        'storm',
+        'rhythm',
+        'far',
+        'ice',
+        'drain',
+        'fork',
+        'guard',
+        'heart',
+      ];
+      if (!preferred.slice(0, 9).some((k) => s.choices.includes(k))) {
+        const old = s.choices;
+        assert(C.refresh(s));
+        assert(!s.choices.some((k) => old.includes(k)));
+      }
+      const key = preferred.find((k) => s.choices.includes(k)) || s.choices[0];
       assert.equal(new Set(s.choices).size, 3);
       assert(C.choose(s, key));
     }
@@ -72,12 +82,12 @@ function adventure(zone, seed, easy = true, rank = 0) {
     if (i % 10 === 0) move = plan(s);
     C.step(s, 1 / 60, ...move);
   }
-  assert.equal(rooms.length, 9);
+  assert.equal(rooms.length, 9, [zone, seed, easy, s.mode, s.room].join('/'));
   return s;
 }
 
 test('all chapters can be cleared using only joystick moves and offered skills', () => {
-  for (const zone of [0, 1, 2])
+  for (const zone of C.chapters.keys())
     for (const easy of [true, false])
       for (let seed = 1; seed <= 6; seed++) {
         const s = adventure(zone, seed, easy);
@@ -225,4 +235,144 @@ test('an old mid-flight snapshot remains playable', () => {
   C.step(restored, 1 / 60);
   assert(Number.isFinite(restored.shots[0].y));
   assert(restored.shots[0].travel > 0);
+});
+
+test('every chapter has safe spawns, a fifth-room elite and a distinct guardian attack', () => {
+  assert.equal(C.chapters.length, 10);
+  const added = new Set(),
+    patterns = new Set();
+  for (const zone of C.chapters.keys()) {
+    const s = C.start({ ...C.profile(), zone }, 118);
+    for (let room = 1; room <= 10; room++) {
+      if (room > 1) {
+        s.mode = 'clear';
+        C.enter(s);
+      }
+      assert.equal(s.room, room);
+      assert.equal(s.enemies.filter((e) => e.boss).length, Number(room === 10));
+      assert.equal(s.enemies.filter((e) => e.elite).length, Number(room === 5));
+      const bodies = [s.p, ...s.stones, ...s.enemies];
+      for (const [j, b] of bodies.entries()) {
+        assert(Number.isFinite(b.r) && Math.abs(b.x) + b.r <= 6 && Math.abs(b.z) + b.r <= 7.5);
+        for (const o of bodies.slice(j + 1)) assert(C.dist(o, b) >= o.r + b.r - 1e-7);
+      }
+      if (zone >= 3 && room < 10) added.add(JSON.stringify([s.stones, s.enemies.map((e) => e.type)]));
+    }
+    const boss = s.enemies[0];
+    boss.pattern = 2 - (zone % 3);
+    boss.cool = 0;
+    C.step(s, 1 / 60);
+    const shots = s.shots.filter((b) => b.kind === 2).map((b) => [b.x, b.z, b.a, b.dx, b.dz]);
+    assert(shots.length || s.warnings.length);
+    patterns.add(JSON.stringify([shots, s.warnings]));
+  }
+  assert.equal(added.size, 63);
+  assert.equal(patterns.size, 10);
+});
+test('a three-chapter save migrates once and a refreshed hand cannot be refreshed after reloading', () => {
+  const m = {
+    ...C.profile(),
+    gems: 73,
+    rank: 2,
+    best: [10, 8, 6],
+    zone: 2,
+    weapon: 1,
+    owned: [true, true, false],
+  };
+  const s = (m.run = C.start(m, 25));
+  s.p.cool = 0;
+  C.step(s, 1 / 60);
+  assert(s.shots.length);
+  const data = C.decode(JSON.stringify(m));
+  assert.deepEqual(data, { ...m, best: [10, 8, 6, 0, 0, 0, 0, 0, 0, 0] });
+  s.mode = 'pick';
+  s.choices = ['power', 'repeat', 'critical'];
+  const original = s.choices;
+  assert(C.refresh(s));
+  assert.equal(new Set(s.choices).size, 3);
+  assert(!s.choices.some((k) => original.includes(k)));
+  assert.equal(C.partner(s.skills, 'fire')[2], '冰焰共鸣');
+  assert(s.choices.includes('fire'));
+  const loaded = C.decode(JSON.stringify(m)).run;
+  assert.deepEqual(loaded, s);
+  assert(!C.refresh(loaded));
+  assert(C.choose(loaded, 'fire'));
+  assert.equal(loaded.skills.fire, 1);
+});
+
+test('skill pairs change projectile counts, timing, damage and the archer’s aim sockets', () => {
+  assert.equal(Object.keys(C.cards).length, 40);
+  assert.equal(C.pairs.length, 8);
+  const s = C.start(C.profile(), 60);
+  s.skills = { fork: 1, repeat: 1, compass: 1, flutter: 1, twin: 1, pal: 1, feet: 1, charge: 1, rhythm: 1 };
+  s.pet.cool = 2;
+  for (let i = 0; i < 24; i++) C.step(s, 1 / 60, 1, 0);
+  assert.equal(s.p.energy, 1);
+  s.p.rounds = 2;
+  s.p.cool = s.pet.cool = 0;
+  C.step(s, 1 / 60);
+  assert.equal(s.shots.filter((b) => b.kind === 1).length, 4);
+  assert.equal(s.shots.filter((b) => !b.kind).length, 5);
+  assert.equal(s.shots[0].dmg, 64);
+  assert.equal(s.p.energy, 0);
+  assert(Math.abs(s.pet.cool - 0.72) < 1e-8);
+  for (let i = 0; i < 9; i++) C.step(s, 1 / 60);
+  assert.equal(s.shots.filter((b) => !b.kind && !b.travel).length, 7);
+});
+
+test('area spells, burning, venom and marks apply at their actual targets', () => {
+  const s = C.start(C.profile(), 36);
+  s.skills = { nova: 1, storm: 1, comet: 1, bloom: 1, ripple: 1, ice: 1, fire: 1 };
+  Object.assign(s.p, { nova: 0, comet: 0, ripple: 0, bloom: 0, hp: 51, cool: 2 });
+  const [a, b, c] = s.enemies;
+  for (const e of s.enemies) e.hp = 100;
+  a.hp = 200;
+  b.burn = 1;
+  s.shots = [{ kind: 2, x: 0, z: 4 }];
+  C.step(s, 1 / 60);
+  assert.deepEqual([a.hp, b.hp, c.hp, s.p.hp, s.shots.length], [128, 63, 74, 57, 0]);
+  assert(s.enemies.every((e) => e.chill > 0));
+  s.skills = { poison: 1, mark: 1 };
+  s.enemies = [a];
+  a.wind = 2;
+  const hits = [];
+  for (let i = 0; i < 3; i++) {
+    s.p.cool = 0;
+    C.step(s, 1 / 60);
+    const arrow = s.shots[0];
+    arrow.dz = -600;
+    arrow.dx = 0;
+    C.step(s, 1 / 60, 0, 0, (type, o, n) => {
+      if (type === 'hit') hits.push(n);
+    });
+  }
+  assert(hits.includes(92));
+  assert.equal(a.layers, 0);
+  assert.equal(a.marks, 0);
+});
+
+test('thorns trigger through a shield and phoenix is spent once per adventure', () => {
+  const s = C.start(C.profile(), 12);
+  s.skills = { thorns: 1, phoenix: 1, shell: 1 };
+  s.p.shield = 1;
+  function warning() {
+    s.p.inv = 0;
+    s.warnings.push({ x: s.p.x, z: s.p.z, r: 1, span: 1, life: 0 });
+    C.step(s, 1 / 60, 1, 0);
+  }
+  const target = s.enemies[0];
+  warning();
+  assert.equal(target.hp, target.max - 22);
+  assert.equal(s.p.hp, s.p.max);
+  s.skills.thorns = 0;
+  warning();
+  assert.equal(s.p.hp, s.p.max - 10);
+  s.p.hp = 1;
+  warning();
+  assert.equal(s.p.hp, s.p.max / 2);
+  s.mode = 'clear';
+  C.enter(s);
+  s.p.hp = 1;
+  warning();
+  assert.equal(s.mode, 'lost');
 });
