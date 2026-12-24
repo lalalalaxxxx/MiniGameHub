@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>萌宠弓箭大冒险</title>
+<link rel="stylesheet" href="../../assets/css/game-ux.css">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+<canvas id="world" aria-label="小熊猫弓手栗栗与飞行伙伴"></canvas>
+<canvas id="effects" hidden></canvas>
+<div id="stick" hidden><i></i></div>
+<div id="shade"></div>
+<header>
+<a href="../../index.html" aria-label="返回游戏大厅"><i data-icon="home"></i></a>
+<div class="balance"><i data-icon="gem"></i><span id="gems">0</span></div>
+<div class="grow"></div>
+<button id="gear"><i data-icon="bow"></i>装备</button>
+<button id="pause" hidden aria-label="暂停"><i data-icon="pause"></i></button>
+<button id="sound">声音</button>
+<button id="help">玩法</button>
+<button id="restart">重新开始</button>
+</header>
+<section id="lobby">
+<h1><span>萌宠弓箭</span><b>大冒险</b></h1>
+<div id="journey">
+<div id="zone">
+<button id="prev" aria-label="上一章"><i data-icon="left"></i></button>
+<div><small id="chapter"></small><strong id="title"></strong></div>
+<button id="next" aria-label="下一章"><i data-icon="right"></i></button>
+</div>
+<button class="primary" data-action="start" id="start"><i data-icon="play"></i><span>开始冒险</span></button>
+<div id="options">
+<button id="difficulty"><i data-icon="leaf"></i><span>轻松模式</span></button>
+<button id="guide"><i data-icon="book"></i>玩法说明</button>
+</div>
+</div>
+<div id="turn"><i data-icon="turn"></i>左右拖动转一转</div>
+</section>
+<section id="hud" hidden>
+<div class="status">
+<div id="health"><i data-icon="heart"></i><div><b></b><strong></strong></div></div>
+<div id="energy"><em>Lv.1</em><div><b></b></div></div>
+</div>
+<div id="track"><strong></strong><div id="dots"></div></div>
+<div id="tip"></div>
+</section>
+<section id="sheet" hidden><article role="dialog" aria-modal="true" aria-labelledby="heading"></article></section>
+<div id="load">正在打开森林…</div>
+</main>
+<script src="../../assets/js/game-ux.js"></script>
+<script src="../../assets/js/trail.js"></script>
+<script src="../../assets/js/audio.js"></script>
+<script src="../../assets/js/offline.js"></script>
+<script src="./core.js"></script>
+<script type="module" src="./play.js"></script>
+</body></html>

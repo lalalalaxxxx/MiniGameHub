@@ -1,5 +1,14 @@
 [
   {
+    "id": "pawarcher",
+    "title": "萌宠弓箭大冒险",
+    "blurb": "带上小熊猫和飞行伙伴，松手射箭，搭配技能，挑战三大首领。",
+    "category": "射击",
+    "tags": ["弓箭", "射箭", "肉鸽", "宠物", "闯关", "3D"],
+    "cover": "games/pawarcher/cover.webp",
+    "entry": "games/pawarcher/index.html"
+  },
+  {
     "id": "critterdrop",
     "title": "萌兽叠叠岛",
     "blurb": "放下小动物，口袋里留一只，看看谁能合出狮子王。",

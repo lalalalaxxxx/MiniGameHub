@@ -7,6 +7,7 @@
   function group(ids, theme, label, steps, kind = 'sum') {
     for (const id of ids.split(' ')) goals[id] = {theme, label, steps, kind};
   }
+  group('pawarcher', 1, '攻克不同关卡', [1, 5, 15], 'levels');
   group('mirrorlight firefly boxtrail colorsort starpath sheepguard', 0, '解开不同的谜题', [1, 5, 15], 'levels');
   group('fireice buildracer mushroomwar zumapath slingblocks bombergarden tankguard tripletown waterworks trafficpark bubblepop brickball goldminer ropefeast snailquest pvz', 1, '攻克不同关卡', [1, 3, 8], 'levels');
   group('candyland gemquest petlink', 2, '通过不同关卡', [1, 6, 18], 'levels');
