@@ -159,6 +159,11 @@ test('complete offline install, all games/audio, atomic updates, failed update, 
     const alias = await context.newPage();
     await alias.goto(base + 'games/tetris/');
     if (supportsAudio) await alias.waitForFunction(() => window.__audioDecoded === 13);
+    await alias.goto(base + 'games/watermelon/?v=old-bookmark');
+    assert.match(await alias.locator('h1').innerText(), /已下架/);
+    await alias.locator('a.game').click();
+    await alias.waitForURL(base + 'games/critterdrop/index.html');
+    await alias.waitForSelector('#board');
     await alias.close();
     console.log('PASS offline reopen, all games and their audio, directory/query aliases');
 

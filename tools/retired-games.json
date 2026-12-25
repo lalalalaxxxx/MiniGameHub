@@ -1,0 +1,23 @@
+{
+  "watermelon": {"title":"水果合成","alternative":"critterdrop","reason":"投放同级物体，碰撞合成更大的物体"},
+  "bubblebay": {"title":"泡泡鲸鱼湾","alternative":"critterdrop","reason":"投放同级物体，碰撞合成更大的物体"},
+  "orbitmerge": {"title":"星球抱抱团","alternative":"critterdrop","reason":"投放同级物体，碰撞合成更大的物体"},
+  "gemquest": {"title":"宝石寻宝","alternative":"candyland","reason":"交换相邻棋子凑三连，完成收集任务"},
+  "fruitgarden": {"title":"水果三消花园","alternative":"candyland","reason":"交换相邻棋子凑三连，完成收集任务"},
+  "gardenwatch": {"title":"花园守卫队","alternative":"pvz","reason":"按行布置防线，阻止敌人越过底线"},
+  "dewguard": {"title":"露珠保卫队","alternative":"pvz","reason":"按行布置防线，阻止敌人越过底线"},
+  "bendfort": {"title":"河湾哨塔","alternative":"toydefense","reason":"在固定路线旁建塔、升级并拦截敌人"},
+  "portmap": {"title":"群岛信使","alternative":"mushroomwar","reason":"派出岛上部分兵力，占领其他岛屿"},
+  "leafpairs": {"title":"萌宠对对碰","alternative":"petlink","reason":"连接符合路径条件的同图案配对"},
+  "raincut": {"title":"山泉浇花","alternative":"waterworks","reason":"开挖水渠，绕开岩石引水到目标"},
+  "softland": {"title":"纸箱降落塔","alternative":"toyblast","reason":"点击相连的同色块消除并让上方物体下落"},
+  "looprace": {"title":"星环小赛车","alternative":"racing","reason":"切换车道躲避前方路障"},
+  "skydots": {"title":"晴空靶场","alternative":"whack","reason":"追点短暂出现的目标，避开干扰项"},
+  "bankshot": {"title":"回弹小坦克","alternative":"brickball","reason":"调整发射角度，借墙反弹击中目标"},
+  "feather": {"title":"棉云羽球赛","alternative":"pinwheel","reason":"等待时机进入提示区，单击得分"},
+  "pondline": {"title":"池塘垂钓","alternative":"pinwheel","reason":"等待时机进入提示区，单击得分"},
+  "tintgate": {"title":"彩门快车","alternative":"woolshot","reason":"在倒计时内从四个选项中选出对应图案"},
+  "dialbell": {"title":"铃铃记号码","alternative":"rhythm","reason":"记住提示顺序并依次点按复现"},
+  "creamart": {"title":"奶油花边","alternative":"tilepaint","reason":"按样图选择色块并在指定格子复原"},
+  "bunshop": {"title":"层层面包屋","alternative":"icecream","reason":"照订单逐层摆放食材后出餐"}
+}

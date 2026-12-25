@@ -1,3 +1,4 @@
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium,webkit}=require('playwright'),C=require('../assets/js/defense-core.js');
@@ -9,7 +10,7 @@ test('Defense real-time countdown: both games, 2x speed, pause, reload and autom
   const page=await browser.newPage({serviceWorkers:'block'}),base=`http://127.0.0.1:${server.address().port}/`,errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const id of ['gardenwatch','toydefense']){
    await page.goto(base+"index.html");const s=C.fresh(id);s.wave=1;s.spawned=7;s.breakLeft=4;
-   await page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[`childgame.defense.${id}.v1`,s]);await page.goto(base+`games/${id}/index.html`);
+   await page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[`childgame.defense.${id}.v1`,s]);await page.goto(base+sourceEntry(id));
    const snap=()=>page.evaluate(()=>DefenseGame.snapshot());assert(await page.evaluate(()=>DefenseGame.paused()));
    await (await uxControl(page,'#speed')).click();await page.locator('#pause').click();await page.waitForTimeout(1000);
    const ticking=await snap();assert(ticking.breakLeft>2.6&&ticking.breakLeft<3.5,'2x must not halve building time');

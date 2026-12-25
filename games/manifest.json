@@ -18,24 +18,6 @@
     "entry": "games/critterdrop/index.html"
   },
   {
-    "id": "bubblebay",
-    "title": "泡泡鲸鱼湾",
-    "blurb": "让泡泡向上浮，借水流反弹，把小虾变成大蓝鲸。",
-    "category": "合成",
-    "tags": ["海洋", "泡泡", "大西瓜", "鲸鱼", "合成"],
-    "cover": "games/bubblebay/cover.svg",
-    "entry": "games/bubblebay/index.html"
-  },
-  {
-    "id": "orbitmerge",
-    "title": "星球抱抱团",
-    "blurb": "环绕星核发射，卷起星球旋风，点亮一颗小太阳。",
-    "category": "合成",
-    "tags": ["太空", "星球", "大西瓜", "引力", "合成"],
-    "cover": "games/orbitmerge/cover.svg",
-    "entry": "games/orbitmerge/index.html"
-  },
-  {
     "id": "sheepguard",
     "title": "小羊守护队",
     "blurb": "摆好小围栏，堵住大灰狼的路，再带每只小羊安心回家。",
@@ -418,37 +400,6 @@
     "entry": "games/candyland/index.html"
   },
   {
-    "id": "gemquest",
-    "title": "宝石寻宝",
-    "blurb": "解开锁链、引爆宝石，把宝箱送到收集点",
-    "tags": [
-      "宝石",
-      "三消",
-      "寻宝",
-      "锁链",
-      "宝箱",
-      "策略"
-    ],
-    "category": "消除",
-    "cover": "games/gemquest/cover.svg",
-    "entry": "games/gemquest/index.html"
-  },
-  {
-    "id": "gardenwatch",
-    "title": "花园守卫队",
-    "blurb": "花朵组队破甲减速，三档难度挑战首领",
-    "tags": [
-      "塔防",
-      "花园",
-      "守护",
-      "策略",
-      "幼儿园"
-    ],
-    "category": "塔防",
-    "cover": "games/gardenwatch/cover.svg",
-    "entry": "games/gardenwatch/index.html"
-  },
-  {
     "id": "toydefense",
     "title": "玩具城堡塔防",
     "blurb": "搭配箭塔、泡泡与冰雪，守住波次突袭",
@@ -476,21 +427,6 @@
     "category": "消除",
     "cover": "games/toyblast/cover.svg",
     "entry": "games/toyblast/index.html"
-  },
-  {
-    "id": "fruitgarden",
-    "title": "水果三消花园",
-    "blurb": "交换消除赚种子，离线种花装饰花园",
-    "tags": [
-      "三消",
-      "种植",
-      "放置",
-      "花园",
-      "消消乐"
-    ],
-    "category": "消除",
-    "cover": "games/fruitgarden/cover.svg",
-    "entry": "games/fruitgarden/index.html"
   },
   {
     "id": "icecream",
@@ -771,19 +707,6 @@
     "entry": "games/racing/index.html"
   },
   {
-    "id": "watermelon",
-    "title": "水果合成",
-    "blurb": "让相同水果碰一碰，合成大水果",
-    "category": "合成",
-    "tags": [
-      "大西瓜",
-      "单人",
-      "触摸"
-    ],
-    "cover": "games/watermelon/cover.svg",
-    "entry": "games/watermelon/index.html"
-  },
-  {
     "id": "pipes",
     "title": "小小水管工",
     "blurb": "转动水管，把清水送到小花园",
@@ -904,34 +827,6 @@
     "entry": "games/rhythm/index.html"
   },
   {
-    "id": "feather",
-    "title": "棉云羽球赛",
-    "blurb": "羽球落到薄荷绿圈时点一下回球",
-    "category": "体育",
-    "tags": [
-      "羽毛球",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/feather/cover.webp",
-    "entry": "games/feather/index.html"
-  },
-  {
-    "id": "looprace",
-    "title": "星环小赛车",
-    "blurb": "点赛道切换内外圈",
-    "category": "体育",
-    "tags": [
-      "赛车",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/looprace/cover.webp",
-    "entry": "games/looprace/index.html"
-  },
-  {
     "id": "busbay",
     "title": "巴士停靠站",
     "blurb": "点箭头前进、倒车或转向",
@@ -974,34 +869,6 @@
     "entry": "games/cushion/index.html"
   },
   {
-    "id": "skydots",
-    "title": "晴空靶场",
-    "blurb": "点中移动的星星靶",
-    "category": "射击",
-    "tags": [
-      "打靶",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/skydots/cover.webp",
-    "entry": "games/skydots/index.html"
-  },
-  {
-    "id": "bankshot",
-    "title": "回弹小坦克",
-    "blurb": "点墙边瞄准",
-    "category": "射击",
-    "tags": [
-      "坦克",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/bankshot/cover.webp",
-    "entry": "games/bankshot/index.html"
-  },
-  {
     "id": "outpost",
     "title": "云堡小弓手",
     "blurb": "点天空发射直线箭，拦住下落的气球",
@@ -1042,48 +909,6 @@
     "collection": "fair",
     "cover": "games/breeze/cover.webp",
     "entry": "games/breeze/index.html"
-  },
-  {
-    "id": "leafpairs",
-    "title": "萌宠对对碰",
-    "blurb": "点两只一样的小动物",
-    "category": "益智",
-    "tags": [
-      "连连看",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/leafpairs/cover.webp",
-    "entry": "games/leafpairs/index.html"
-  },
-  {
-    "id": "raincut",
-    "title": "山泉浇花",
-    "blurb": "从水滴开始向下或左右挖水渠，绕开石头，按顺序经过水珠再浇花",
-    "category": "益智",
-    "tags": [
-      "引水",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/raincut/cover.webp",
-    "entry": "games/raincut/index.html"
-  },
-  {
-    "id": "softland",
-    "title": "纸箱降落塔",
-    "blurb": "点箱子移走相连的同色方块，让三只小熊落在虚线标出的高度",
-    "category": "益智",
-    "tags": [
-      "拆除",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/softland/cover.webp",
-    "entry": "games/softland/index.html"
   },
   {
     "id": "beadline",
@@ -1254,34 +1079,6 @@
     "entry": "games/leapfrog/index.html"
   },
   {
-    "id": "dewguard",
-    "title": "露珠保卫队",
-    "blurb": "点一条草地放水滴塔，每回合它会攻击前方虫子",
-    "category": "策略",
-    "tags": [
-      "分路防守",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/dewguard/cover.webp",
-    "entry": "games/dewguard/index.html"
-  },
-  {
-    "id": "bendfort",
-    "title": "河湾哨塔",
-    "blurb": "点空地造塔或升级，保护河湾",
-    "category": "策略",
-    "tags": [
-      "塔防",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/bendfort/cover.webp",
-    "entry": "games/bendfort/index.html"
-  },
-  {
     "id": "flagduel",
     "title": "小队出发",
     "blurb": "看下一支对手，选克制它的小队",
@@ -1294,20 +1091,6 @@
     "collection": "fair",
     "cover": "games/flagduel/cover.webp",
     "entry": "games/flagduel/index.html"
-  },
-  {
-    "id": "portmap",
-    "title": "群岛信使",
-    "blurb": "选蓝岛再点相邻小岛，送出一半信使",
-    "category": "策略",
-    "tags": [
-      "占领",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/portmap/cover.webp",
-    "entry": "games/portmap/index.html"
   },
   {
     "id": "campfire",
@@ -1366,34 +1149,6 @@
     "entry": "games/hillrun/index.html"
   },
   {
-    "id": "tintgate",
-    "title": "彩门快车",
-    "blurb": "点下方按钮切换车身图案，和即将经过的门保持一致",
-    "category": "敏捷",
-    "tags": [
-      "变色",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/tintgate/cover.webp",
-    "entry": "games/tintgate/index.html"
-  },
-  {
-    "id": "pondline",
-    "title": "池塘垂钓",
-    "blurb": "等浮标沉到水里、冒出水花时点一下收线",
-    "category": "敏捷",
-    "tags": [
-      "钓鱼",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/pondline/cover.webp",
-    "entry": "games/pondline/index.html"
-  },
-  {
     "id": "beeplot",
     "title": "蜜蜂花园",
     "blurb": "点花朵让蜜蜂飞去采蜜",
@@ -1406,20 +1161,6 @@
     "collection": "fair",
     "cover": "games/beeplot/cover.webp",
     "entry": "games/beeplot/index.html"
-  },
-  {
-    "id": "creamart",
-    "title": "奶油花边",
-    "blurb": "对照蛋糕左半边，选奶油花，再点右半边摆出对称花纹",
-    "category": "休闲",
-    "tags": [
-      "蛋糕",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/creamart/cover.webp",
-    "entry": "games/creamart/index.html"
   },
   {
     "id": "gemdrill",
@@ -1492,20 +1233,6 @@
     "entry": "games/toothbrush/index.html"
   },
   {
-    "id": "dialbell",
-    "title": "铃铃记号码",
-    "blurb": "先记住号码，再按顺序拨号",
-    "category": "儿童",
-    "tags": [
-      "电话",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/dialbell/cover.webp",
-    "entry": "games/dialbell/index.html"
-  },
-  {
     "id": "tidyroom",
     "title": "玩具回家",
     "blurb": "点玩具再点对应的收纳篮",
@@ -1532,20 +1259,6 @@
     "collection": "fair",
     "cover": "games/tilepaint/cover.webp",
     "entry": "games/tilepaint/index.html"
-  },
-  {
-    "id": "bunshop",
-    "title": "层层面包屋",
-    "blurb": "按小票从下往上放食材",
-    "category": "模拟经营",
-    "tags": [
-      "汉堡",
-      "新游",
-      "游园会"
-    ],
-    "collection": "fair",
-    "cover": "games/bunshop/cover.webp",
-    "entry": "games/bunshop/index.html"
   },
   {
     "id": "toastbay",

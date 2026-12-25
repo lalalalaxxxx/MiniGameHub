@@ -20,7 +20,11 @@ const aliases = { shooter: "飞机 打飞机 射击", quietbook: "换装 公主 
 Object.assign(icons, {体育:"🏀", 棋牌:"♟", 敏捷:"⚡", 儿童:"🧸", 模拟经营:"🏡", 塔防:"🏰"});
 let recents = [];
 function readRecents() {
-  try { const value = JSON.parse(localStorage.getItem(recentKey)); recents = Array.isArray(value) ? [...new Set(value.filter(id => typeof id === "string"))].slice(0, 6) : []; } catch { recents = []; }
+  try {
+    const value = JSON.parse(localStorage.getItem(recentKey));
+    const active = new Set(state.games.map(game => game.id));
+    recents = Array.isArray(value) ? [...new Set(value.filter(id => active.has(id)))].slice(0, 6) : [];
+  } catch { recents = []; }
 }
 function renderRecent() {
   const games = recents.map(id => state.games.find(game => game.id === id)).filter(Boolean);
@@ -46,7 +50,9 @@ function renderFilters() {
   const games = collection();
   fairEl.setAttribute("aria-pressed", String(state.fair));
   filtersEl.classList.toggle("fair-filters", state.fair);
-  fairEl.textContent = state.fair ? "‹ 返回全部游戏" : "★ 新游园会 · 50 款";
+  const fair = state.games.filter(game => game.collection === "fair");
+  fairEl.textContent = state.fair ? "‹ 返回全部游戏" : `★ 游园会 · ${fair.length} 款`;
+  document.querySelector("#fair-summary").textContent = `${new Set(fair.map(game => game.category)).size} 个类别，每款 6 关`;
   const categories = ["全部", ...new Set(games.map((game) => game.category).filter(Boolean))];
   filtersEl.innerHTML = categories.map((category) => {
     const on = category === state.category;
@@ -104,7 +110,7 @@ function renderGrid() {
   const list = visibleGames();
   countEl.textContent = `${list.length} 个游戏`;
   document.querySelector("#library-title").textContent = state.query ? "搜索结果" : state.category === "全部" ? "全部游戏" : state.category === "学习" ? "学习乐园 · 幼儿园 / 二年级" : `${state.category}游戏`;
-  if (state.fair && !state.query && state.category === "全部") document.querySelector("#library-title").textContent = "新游园会";
+  if (state.fair && !state.query && state.category === "全部") document.querySelector("#library-title").textContent = "游园会";
   resetEl.hidden = !state.query && state.category === "全部" && !state.fair;
   renderRecent();
   emptyEl.hidden = list.length !== 0;

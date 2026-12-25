@@ -1,3 +1,4 @@
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), os = require('node:os');
@@ -67,7 +68,7 @@ test('Defense touch flows: full games, paused restore, upgrades, dialogs, layout
     await page.clock.install();
     const snap = () => page.evaluate(() => DefenseGame.snapshot()), cell = n => page.locator(`[data-cell="${n}"]`);
     for (const id of ['gardenwatch', 'toydefense']) {
-      await page.goto(`http://127.0.0.1:${server.address().port}/games/${id}/index.html`);
+      await page.goto(`http://127.0.0.1:${server.address().port}/${sourceEntry(id)}`);
       assert.equal(await page.locator('.cell').count(), 40);await (await uxControl(page,'#difficulty')).selectOption('easy');await page.locator('#confirm').tap();
       await page.locator('[data-type="1"]').tap(); await cell(placements(id)[0]).tap(); assert.equal((await snap()).towers[0].type, 1);
       await page.locator('#upgrade').tap(); assert.equal((await snap()).towers[0].level, 2); await page.locator('#sell').tap(); assert.equal((await snap()).towers.length, 0);
@@ -104,6 +105,6 @@ test('Defense touch flows: full games, paused restore, upgrades, dialogs, layout
       console.log(`PASS ${id}: six waves through touch UI and paused persistence`);
     }
     await ctx.addInitScript(() => { Storage.prototype.getItem = () => { throw Error('blocked'); }; Storage.prototype.setItem = () => { throw Error('blocked'); }; });
-    await page.goto(`http://127.0.0.1:${server.address().port}/games/gardenwatch/index.html`); await cell(0).tap(); assert.equal((await snap()).towers.length, 1); assert.match(await page.locator('#save-status').textContent(), /无法保存/); assert.deepEqual(errors, []);
+    await page.goto(`http://127.0.0.1:${server.address().port}/archive/gardenwatch/index.html`); await cell(0).tap(); assert.equal((await snap()).towers.length, 1); assert.match(await page.locator('#save-status').textContent(), /无法保存/); assert.deepEqual(errors, []);
   } finally { await browser.close(); await new Promise(r => server.close(r)); }
 });

@@ -15,7 +15,7 @@ test('Busy scenes retain actors, avoid repeated fitting and bound decorative wor
   s.towers=Array.from({length:40},(_,cell)=>cell).filter(cell=>C.buildable(s.id,cell)).map((cell,i)=>({cell,type:i%3,level:3,cooldown:0}));
   s.enemies=Array.from({length:48},(_,i)=>({id:i+1,kind:'armor',p:(i%8)*.55,lane:i%5,hp:1200,max:1200,slow:0}));
   await page.evaluate(s=>localStorage.setItem('childgame.defense.gardenwatch.v1',JSON.stringify(s)),s);
-  await page.goto(base+'games/gardenwatch/index.html');await page.locator('#pause').click();await page.waitForTimeout(400);
+  await page.goto(base+'archive/gardenwatch/index.html');await page.locator('#pause').click();await page.waitForTimeout(400);
   await page.evaluate(()=>{
    window.perf={actor:document.querySelector('.enemy'),added:0,layout:0};perf.transform=perf.actor.getAttribute('transform');
    window.observer=new MutationObserver(rs=>{for(const r of rs){perf.added+=r.addedNodes.length;if(r.target.tagName==='MAIN'&&r.type==='attributes')perf.layout++;}});

@@ -201,4 +201,5 @@ function page(id,title) {
 </body>
 </html>`;
 }
-Object.keys(C.games).forEach(make);
+const retired = require('./retired-games.json');
+Object.keys(C.games).forEach((id, i) => { if (!Object.hasOwn(retired, id)) make(id, i); });

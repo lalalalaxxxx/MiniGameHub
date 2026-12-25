@@ -1,4 +1,5 @@
 'use strict';
+const sourceEntry = require('./helpers/source-entry.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup } = require('./helpers/extra-browser.cjs');
@@ -72,7 +73,7 @@ test('legacy performance: idle, paused and hidden games stop their animation loo
   try {
     await h.page.addInitScript(instrument);
     for (const id of ['snake', 'tetris', 'shooter', 'racing', 'watermelon', 'fruitcut', 'whack', '2048']) {
-      await h.page.goto(h.base + `games/${id}/index.html`);
+      await h.page.goto(h.base + sourceEntry(id));
       await h.page.waitForTimeout(160);
       if (['snake', 'watermelon', 'fruitcut', 'whack', '2048'].includes(id)) {
         await reset(h.page); await h.page.waitForTimeout(160);
@@ -132,7 +133,7 @@ test('legacy performance: cached canvas artwork avoids repeated gradients and gr
   const h = await setup();
   try {
     await h.page.addInitScript(instrument);
-    await h.page.goto(h.base + 'games/watermelon/index.html');
+    await h.page.goto(h.base + 'archive/watermelon/index.html');
     const watermelon = await h.page.evaluate(() => {
       bodies = [makeBody(0, 150, 400), makeBody(0, 165, 400)];
       physicsStep(FIXED_STEP);

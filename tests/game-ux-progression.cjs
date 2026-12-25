@@ -1,8 +1,9 @@
 'use strict';
+const sourceEntry = require('./helpers/source-entry.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {setup}=require('./helpers/extra-browser.cjs'),{uxControl}=require('./helpers/game-ux.cjs');
 const clone=s=>JSON.parse(JSON.stringify(s));
-async function install(h,id,key,state){await h.page.goto(h.base+'index.html');await h.page.evaluate(([key,state])=>localStorage.setItem(key,JSON.stringify(state)),[key,state]);await h.page.goto(h.base+`games/${id}/index.html`);}
+async function install(h,id,key,state){await h.page.goto(h.base+'index.html');await h.page.evaluate(([key,state])=>localStorage.setItem(key,JSON.stringify(state)),[key,state]);await h.page.goto(h.base+sourceEntry(id));}
 async function virtual(page){await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));}
 function matchFinalMove(C,id){
  const value=s=>s.goals.colors.reduce((n,g)=>n+Math.min(g.count,s.collected[g.color])*5,0)+Math.min(s.goals.covers,s.clearedCovers)*8+Math.min(s.goals.locks,s.clearedLocks)*8+Math.min(s.goals.rescue,s.rescued)*28+Math.min(s.goals.score,s.score)/50+s.board.reduce((n,p,i)=>n+(p.kind==='ingredient'||p.kind==='chest'?Math.floor(i/7)*1.5:0)+(p.special?.3:0),0);
@@ -43,7 +44,7 @@ test('match, pet, casual and cozy campaigns advance after real final actions wit
 test('learning rounds and completed sudoku progress automatically, with time to read explanations',{timeout:60000},async()=>{
  const h=await setup();try{await virtual(h.page);
   for(const id of ['shadow','patterns']){
-   await h.page.goto(h.base+`games/${id}/index.html`);
+   await h.page.goto(h.base+sourceEntry(id));
    for(let round=0;round<6;round++){
     const answer=await h.page.evaluate(id=>{const a=LearningApp;return id==='shadow'?LearningCore.detective(a.level,a.seed,a.model.round).target.id:LearningCore.pattern(a.level,a.seed,a.model.round).answer;},id);
     await h.page.locator(`[data-action=answer][data-value="${answer}"]`).click({force:true});await h.page.clock.runFor(1000);assert.equal(await h.page.evaluate(()=>LearningApp.model.round),round);await h.page.clock.runFor(3000);

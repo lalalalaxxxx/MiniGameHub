@@ -1,4 +1,5 @@
 'use strict';
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 
 const {test}=require('node:test');
@@ -85,7 +86,7 @@ test('Match games: real opening levels, touch input, invalid moves, progress, sa
       // saves the old live state, and must not overwrite the test fixture.
       await page.goto(base+'index.html');
       await page.evaluate(([key,state])=>localStorage.setItem(key,JSON.stringify(state)),[storageKey(state.id),state]);
-      await page.goto(base+`games/${state.id}/index.html`);await waitIdle();assert.deepEqual(await snapshot(),state);
+      await page.goto(base+sourceEntry(state.id));await waitIdle();assert.deepEqual(await snapshot(),state);
     }
     async function tapMove(move){for(const i of move)await cell(i).tap();await waitIdle();}
     async function dragMove(move){
@@ -161,7 +162,7 @@ test('Match games: multi-touch isolation, in-flight navigation and loss/retry pr
     page.on('pageerror',error=>errors.push(error.message));
     const snapshot=()=>page.evaluate(()=>MatchGame.snapshot());
     const waitIdle=()=>page.waitForFunction(()=>window.MatchGame&&!MatchGame.busy());
-    async function install(state){await page.goto(base+'index.html');await page.evaluate(([key,state])=>localStorage.setItem(key,JSON.stringify(state)),[storageKey(state.id),state]);await page.goto(base+`games/${state.id}/index.html`);await waitIdle();assert.deepEqual(await snapshot(),state);}
+    async function install(state){await page.goto(base+'index.html');await page.evaluate(([key,state])=>localStorage.setItem(key,JSON.stringify(state)),[storageKey(state.id),state]);await page.goto(base+sourceEntry(state.id));await waitIdle();assert.deepEqual(await snapshot(),state);}
     const initial=C.fresh('candyland',0,741);await install(initial);
     const move=C.hint(initial),expected=clone(initial);assert(C.play(expected,...move).ok);
     await page.evaluate(([a,b])=>{

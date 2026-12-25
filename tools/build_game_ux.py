@@ -1,6 +1,7 @@
 """Install the shared interaction layer in every game and its page builders."""
 from pathlib import Path
 import re
+from build_retired import RETIRED
 
 ROOT = Path(__file__).resolve().parent.parent
 STYLE = '<link rel="stylesheet" href="../../assets/css/game-ux.css">'
@@ -19,6 +20,8 @@ def enhance(text):
 
 def build():
     for page in (ROOT / 'games').glob('*/index.html'):
+        if page.parent.name in RETIRED:
+            continue
         before = page.read_text(encoding='utf-8')
         after = enhance(before)
         # Safari also needs the native gesture guard; viewport alone is insufficient.

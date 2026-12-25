@@ -1,4 +1,5 @@
 'use strict';
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const D=require('../assets/js/defense-core.js'),B=require('../assets/js/bird-core.js'),P=require('../assets/js/petlink-core.js');
@@ -46,7 +47,7 @@ test('puzzle performance: bird and defenses stop paused/hidden frames and resume
   try{
     await h.page.addInitScript(instrument);
     for(const id of ['birdblast','gardenwatch','toydefense']){
-      await h.page.goto(h.base+`games/${id}/index.html`);await h.page.waitForTimeout(100);
+      await h.page.goto(h.base+sourceEntry(id));await h.page.waitForTimeout(100);
       assert.equal((await measured(h.page)).frames,0,id+' initial screen has no game RAF');
       await h.page.locator(id==='birdblast'?'#resume':'#start').click();
       const running=await measured(h.page);assert(running.frames>0&&running.frames<40,id+' uses one simulation RAF');
@@ -99,7 +100,7 @@ test('puzzle performance: practice pets stay idle, cached scenery animates and f
     assert.equal(await h.page.evaluate(()=>PetLinkGame.scheduling().clock),true,'combo countdown starts after pairing');
     await h.page.waitForFunction(()=>PetLinkGame.snapshot().combo===0,null,{timeout:7000});
     assert.equal(await h.page.evaluate(()=>PetLinkGame.scheduling().clock),false,'combo expiry returns to idle');
-    await h.page.goto(h.base+'games/fruitgarden/index.html');
+    await h.page.goto(h.base+'archive/fruitgarden/index.html');
     await h.page.evaluate(()=>window.retainedFruit=document.querySelector('[data-action=tile]'));
     await h.page.locator('[data-action=tile]').first().click();await h.page.locator('[data-action=hint]').click();
     assert(await h.page.evaluate(()=>retainedFruit===document.querySelector('[data-action=tile]')),'selection and hint preserve tile DOM and current animations');
@@ -129,7 +130,7 @@ test('puzzle performance: demand clocks survive mode changes, drag, animation, h
     await h.page.locator('#pause').click();assert.equal(await ticking(),true);
     await (await uxControl(h.page,'#levels')).selectOption('0');await h.page.locator('#confirm').click();assert.equal(await ticking(),false);
 
-    await h.page.goto(h.base+'games/fruitgarden/index.html');
+    await h.page.goto(h.base+'archive/fruitgarden/index.html');
     const growing=()=>h.page.evaluate(()=>CozyGame.scheduling().garden);
     assert.equal(await growing(),false);await h.page.locator('[data-action=tab][data-value=garden]').first().click();assert.equal(await growing(),false,'empty garden has no timer');
     await h.page.locator('[data-action=plant][data-value="0"]').click();assert.equal(await growing(),true);

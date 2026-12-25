@@ -42,18 +42,22 @@ test('fair collection filters ten groups without losing the original library', a
     await p.goto(h.base);
     await p.locator('#fair').tap();
     await p.locator('.card').first().waitFor();
-    assert.equal(await p.locator('.card').count(), 50);
+    assert.equal(await p.locator('.card').count(), games.length);
+    assert.equal(await p.locator('#fair-summary').textContent(), '10 个类别，每款 6 关');
     assert.equal(await p.locator('#filters .chip').count(), 11);
     for (let category of new Set(games.map((g) => g.category))) {
       await p.locator('[data-category="' + category + '"]').tap();
-      assert.equal(await p.locator('.card').count(), 5);
+      assert.deepEqual(
+        await p.locator('.card').evaluateAll(cards => cards.map(el => el.dataset.game)),
+        games.filter(g => g.category === category).map(g => g.id),
+      );
     }
-    await p.locator('#search').fill('汉堡');
+    await p.locator('#search').fill('烤串');
     assert.equal(await p.locator('.card').count(), 1);
     await p.locator('#reset').tap();
     assert.equal(await p.locator('.card').count(), require('../games/manifest.json').length);
     await p.goto(h.base + 'index.html#fair');
-    await p.waitForFunction(() => document.querySelectorAll('.card').length === 50);
+    await p.waitForFunction(n => document.querySelectorAll('.card').length === n, games.length);
     assert(
       await p.evaluate(async () => {
         const all = [...document.querySelectorAll('.cover img')];
@@ -66,7 +70,7 @@ test('fair collection filters ten groups without losing the original library', a
   }
 });
 test(
-  'all 50 first levels by touchscreen, including timed inputs and stamp awards',
+  'all published fair first levels by touchscreen, including timed inputs and stamp awards',
   { timeout: 240000 },
   async (t) => {
     const h = await setup(),
@@ -111,7 +115,7 @@ test('fair games suspend on menus and blur, undo moves and restore chosen level'
   const h = await setup(),
     p = h.page;
   try {
-    await p.goto(h.base + 'games/looprace/index.html');
+    await p.goto(h.base + 'games/minnows/index.html');
     await p.locator('#board').tap();
     await p.waitForFunction(() => FairGame.snapshot().t > 0);
     await p.locator('#game-more').tap();
@@ -134,7 +138,7 @@ test('fair games suspend on menus and blur, undo moves and restore chosen level'
     await p.locator('#undo').tap();
     assert.equal(await p.evaluate(() => FairGame.snapshot().cols.reduce((a, b) => a + b, 0)), 0);
     await p.locator('header a').tap();
-    await p.waitForFunction(() => document.querySelectorAll('.card').length === 50);
+    await p.waitForFunction(n => document.querySelectorAll('.card').length === n, games.length);
   } finally {
     await h.close();
   }

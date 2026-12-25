@@ -3,15 +3,32 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+from build_retired import RETIRED, notices
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTENSIONS = {'.html', '.js', '.css', '.json', '.svg', '.png', '.jpg', '.webp', '.mp3', '.wav'}
 
 
+def publishable(path):
+    if path.suffix not in EXTENSIONS or not path.is_file():
+        return False
+    # Local engine regression fixtures still use these game-specific sounds.
+    relative = path.relative_to(ROOT).parts
+    if relative[:2] == ('assets', 'audio'):
+        game = path.stem if len(relative) == 3 else relative[2]
+        return game not in RETIRED
+    return True
+
+
 def build():
+    for page, html in notices():
+        if not page.exists() or page.read_bytes() != html.encode():
+            raise SystemExit(f"Outdated retired bookmark {page}. Run: python tools/build_retired.py")
+        if any(path != page for path in page.parent.iterdir()):
+            raise SystemExit(f"Unexpected resources in retired game directory: {page.parent}")
     files = [ROOT / 'index.html', ROOT / 'manifest.webmanifest']
     for folder in ('assets', 'games'):
-        files.extend(p for p in (ROOT / folder).rglob('*') if p.suffix in EXTENSIONS and p.is_file())
+        files.extend(p for p in (ROOT / folder).rglob('*') if publishable(p))
     assets = [{'path': p.relative_to(ROOT).as_posix(), 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()}
               for p in sorted(files, key=lambda p: p.relative_to(ROOT).as_posix())]
     template = (ROOT / 'tools/service-worker.template.js').read_text(encoding='utf-8')

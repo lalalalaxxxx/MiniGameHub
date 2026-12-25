@@ -1,11 +1,12 @@
 'use strict';
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {setup}=require('./helpers/extra-browser.cjs');
 const C=require('../assets/js/merge-core.js');
 
 async function open(h,id) {
-  await h.page.goto(h.base+'games/'+id+'/index.html');
+  await h.page.goto(h.base+sourceEntry(id));
   await h.page.waitForFunction(()=>document.getElementById('board').style.width);
 }
 const snapshot=p=>p.evaluate(()=>MergeGame.snapshot());
@@ -108,7 +109,7 @@ test('a full orbit restores its result and can rescue the last shot after reopen
   }finally{await h.close();}
 });
 
-test('all three merge games and the existing fruit game are easy to find, even without storage',async()=>{
+test('only the selected merge game is listed, even without storage',async()=>{
   const h=await setup(),p=h.page;
   try {
     await p.addInitScript(()=>{
@@ -117,7 +118,7 @@ test('all three merge games and the existing fruit game are easy to find, even w
     await p.goto(h.base);
     await p.locator('[data-category="合成"]').tap();
     assert.deepEqual(await p.locator('.card').evaluateAll(els=>els.map(e=>e.dataset.game)),
-      [...Object.keys(C.games),'watermelon']);
+      ['critterdrop']);
     await p.locator('.card[data-game="critterdrop"]').tap();
     await p.waitForURL('**/games/critterdrop/index.html');
     await p.waitForFunction(()=>document.getElementById('board')?.style.width);

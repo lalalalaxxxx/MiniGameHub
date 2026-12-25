@@ -10,11 +10,10 @@
   group('pawarcher', 1, '攻克不同关卡', [1, 5, 15], 'levels');
   group('mirrorlight firefly boxtrail colorsort starpath sheepguard', 0, '解开不同的谜题', [1, 5, 15], 'levels');
   group('fireice buildracer mushroomwar zumapath slingblocks bombergarden tankguard tripletown waterworks trafficpark bubblepop brickball goldminer ropefeast snailquest pvz', 1, '攻克不同关卡', [1, 3, 8], 'levels');
-  group('candyland gemquest petlink', 2, '通过不同关卡', [1, 6, 18], 'levels');
-  group('gardenwatch toydefense', 1, '一局守住的波数', [1, 4, 6], 'best');
+  group('candyland petlink', 2, '通过不同关卡', [1, 6, 18], 'levels');
+  group('toydefense', 1, '一局守住的波数', [1, 4, 6], 'best');
   group('birdblast', 2, '一次解救小鸟', [3, 6, 10], 'best');
   group('toyblast', 2, '一次收走玩具', [4, 8, 14], 'best');
-  group('fruitgarden', 2, '一次收集水果', [4, 10, 18], 'best');
   group('icecream', 3, '招待顾客', [1, 6, 18]);
   group('aquarium', 3, '同时养不同种类', [3, 5, 8], 'best');
   group('quietbook', 3, '试穿不同衣饰', [2, 6, 12], 'levels');
@@ -28,22 +27,19 @@
   group('fruitcut', 5, '一划连切水果', [2, 3, 5], 'best');
   group('racing', 5, '一局行驶米数', [50, 200, 500], 'best');
   group('shooter', 5, '一局获得分数', [50, 200, 500], 'best');
-  group('watermelon', 3, '一局合成次数', [3, 10, 25], 'best');
   group('critterdrop', 1, '一局合成小动物', [3, 15, 45], 'best');
-  group('bubblebay', 3, '一局合成海洋伙伴', [3, 15, 45], 'best');
-  group('orbitmerge', 0, '一局合成小星球', [3, 15, 45], 'best');
 
   // Fair games
-  group('feather looprace busbay hoop cushion', 0, '完成不同关卡', [1, 3, 6], 'levels');
-  group('skydots bankshot outpost woolshot breeze', 1, '完成不同关卡', [1, 3, 6], 'levels');
-  group('leafpairs raincut softland beadline raybeans', 2, '完成不同关卡', [1, 3, 6], 'levels');
+  group('busbay hoop cushion', 0, '完成不同关卡', [1, 3, 6], 'levels');
+  group('outpost woolshot breeze', 1, '完成不同关卡', [1, 3, 6], 'levels');
+  group('beadline raybeans', 2, '完成不同关卡', [1, 3, 6], 'levels');
   group('twinhike jellycave nightwalk starhop raftwood', 3, '完成不同关卡', [1, 3, 6], 'levels');
   group('den fourfall petals airpost leapfrog', 4, '完成不同关卡', [1, 3, 6], 'levels');
-  group('dewguard bendfort flagduel portmap campfire', 5, '完成不同关卡', [1, 3, 6], 'levels');
-  group('minnows pinwheel hillrun tintgate pondline', 0, '完成不同关卡', [1, 3, 6], 'levels');
-  group('beeplot creamart gemdrill inkpond seashow', 1, '完成不同关卡', [1, 3, 6], 'levels');
-  group('townblocks toothbrush dialbell tidyroom tilepaint', 2, '完成不同关卡', [1, 3, 6], 'levels');
-  group('bunshop toastbay ribbon mooninn sproutshop', 3, '完成不同关卡', [1, 3, 6], 'levels');
+  group('flagduel campfire', 5, '完成不同关卡', [1, 3, 6], 'levels');
+  group('minnows pinwheel hillrun', 0, '完成不同关卡', [1, 3, 6], 'levels');
+  group('beeplot gemdrill inkpond seashow', 1, '完成不同关卡', [1, 3, 6], 'levels');
+  group('townblocks toothbrush tidyroom tilepaint', 2, '完成不同关卡', [1, 3, 6], 'levels');
+  group('toastbay ribbon mooninn sproutshop', 3, '完成不同关卡', [1, 3, 6], 'levels');
   // End fair
   const themes = [
     ['月光兔', '#a79bec', '#fff3fc', '#ffb6c9', 'bunny'],

@@ -2,7 +2,11 @@
 const fs = require('node:fs'),
   path = require('node:path');
 const { chromium } = require('playwright');
-const catalog = require('./fair-catalog.json');
+const retired = require('./retired-games.json');
+const catalog = require('./fair-catalog.json').map((group) => ({
+  ...group,
+  games: group.games.filter(([, , id]) => !Object.hasOwn(retired, id)),
+}));
 const root = path.resolve(__dirname, '..');
 function write(file, text) {
   const dest = path.join(root, file);
@@ -107,7 +111,7 @@ async function covers() {
 }
 async function main() {
   let doc =
-    '# 4399 分类总排行与游戏屋新作\n\n2026-12-22 整理。采用 [4399 小游戏排行榜](https://www.4399.com/top/) 的分类总排行，名次按各页从上到下的顺序记录。网站会更新，未提供可比较的全站游玩次数。下表保留各类前五，后面列出实际参考的 50 个条目。选题优先考虑触控、儿童适用性和玩法差异，避开重复版本与大厅已有玩法。\n\n每款新作单人游玩，共六关。只参考常见玩法，独立编写规则与绘制图形。部分题材和操作已简化或改变。\n\n| 分类总榜 | 第 1 名 | 第 2 名 | 第 3 名 | 第 4 名 | 第 5 名 |\n|---|---|---|---|---|---|\n';
+    '# 4399 分类总排行与游戏屋新作\n\n2026-12-22 整理。采用 [4399 小游戏排行榜](https://www.4399.com/top/) 的分类总排行，名次按各页从上到下的顺序记录。网站会更新，未提供可比较的全站游玩次数。下表保留各类前五，后面仅列出目前仍在游戏库内的作品。选题优先考虑触控、儿童适用性和玩法差异。\n\n每款新作单人游玩，共六关。只参考常见玩法，独立编写规则与绘制图形。部分题材和操作已简化或改变。\n\n| 分类总榜 | 第 1 名 | 第 2 名 | 第 3 名 | 第 4 名 | 第 5 名 |\n|---|---|---|---|---|---|\n';
   for (const g of catalog) doc += '| [' + g.category + '](' + g.source + ') | ' + g.top.join(' | ') + ' |\n';
   for (const [i, g] of catalog.entries()) {
     const { category, key, source } = g;

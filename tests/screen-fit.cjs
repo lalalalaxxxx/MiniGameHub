@@ -1,3 +1,4 @@
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium,webkit}=require('playwright');
@@ -13,9 +14,9 @@ test('All game screens and lesson next buttons fit tablet viewports without page
     for(const [id,config]of Object.entries(data))for(const level of [0,1]){
       const s={...C.fresh(level),seed:11,index:2,started:true,solved:true},q=C.questions(config,level,s.seed)[s.index];s.cargo=id==='mathtrain'?q.answer:0;
       if(config.kind)s.work=config.kind==='build'||config.kind==='sentence'?{selected:q.parts.map((_,i)=>i)}:config.kind==='clock'?{time:q.time}:{counts:config.kind==='share'?Array(q.children).fill(q.each):q.order};
-      await page.goto(base+`games/${id}/index.html`);await page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[`childgame.academy.${id}.v1`,s]);await page.reload();await fits(id+' solved '+level);assert(await page.locator('#next-question').isVisible());await (await uxControl(page,'#next-question')).tap();assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).index,`childgame.academy.${id}.v1`),3);
+      await page.goto(base+sourceEntry(id));await page.evaluate(([key,s])=>localStorage.setItem(key,JSON.stringify(s)),[`childgame.academy.${id}.v1`,s]);await page.reload();await fits(id+' solved '+level);assert(await page.locator('#next-question').isVisible());await (await uxControl(page,'#next-question')).tap();assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).index,`childgame.academy.${id}.v1`),3);
     }
-    for(const id of ['toyblast','fruitgarden','icecream','aquarium','gardenwatch','toydefense','sudoku']){await page.goto(base+`games/${id}/index.html`);const help=await uxControl(page,'#help,#rules');await help.tap();await page.waitForTimeout(120);const box=await page.locator('#confirm').boundingBox();assert(box.y>=0&&box.y+box.height<=650,id+' dialog confirm');await page.locator('#confirm').tap();}
+    for(const id of ['toyblast','fruitgarden','icecream','aquarium','gardenwatch','toydefense','sudoku']){await page.goto(base+sourceEntry(id));const help=await uxControl(page,'#help,#rules');await help.tap();await page.waitForTimeout(120);const box=await page.locator('#confirm').boundingBox();assert(box.y>=0&&box.y+box.height<=650,id+' dialog confirm');await page.locator('#confirm').tap();}
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await new Promise(r=>server.close(r));}
 });

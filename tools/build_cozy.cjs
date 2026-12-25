@@ -4,7 +4,7 @@ const games=[
   ['fruitgarden','水果三消花园','交换消除赚种子，离线种花装饰花园',['三消','种植','放置','花园','消消乐'],'#e1edcd','🍓'],
   ['icecream','小熊冰淇淋店','招待小熊顾客，自由搭配冰淇淋作品',['冰淇淋','经营','厨房','自由创作'],'#f7dfe7','🍦'],
   ['aquarium','我的水族馆','邀请小鱼，喂食、布置安静的水底世界',['鱼','放置','水族馆','装饰'],'#d9eff0','🐠']
-];
+].filter(([id])=>!Object.hasOwn(require('./retired-games.json'),id));
 for(const [id,title,blurb,tags,color,emoji]of games){
   const dir=path.join(root,'games',id);fs.mkdirSync(dir,{recursive:true});
   fs.writeFileSync(path.join(dir,'index.html'),`<!doctype html>
@@ -21,6 +21,6 @@ for(const [id,title,blurb,tags,color,emoji]of games){
 }
 const file=path.join(root,'games/manifest.json'),old=JSON.parse(fs.readFileSync(file,'utf8')).filter(g=>!games.some(([id])=>g.id===id));
 fs.writeFileSync(file,JSON.stringify([...games.map(([id,title,blurb,tags])=>({id,title,blurb,tags,category:'休闲',cover:`games/${id}/cover.svg`,entry:`games/${id}/index.html`})),...old],null,2)+'\n');
-console.log('Generated four cozy games, covers and lobby entries.');
+console.log('Generated '+games.length+' cozy games, covers and lobby entries.');
 
 require('node:child_process').execFileSync(process.platform==='win32'?'python':'python3',[require('node:path').join(__dirname,'build_game_ux.py')],{stdio:'inherit'});
