@@ -212,31 +212,34 @@ export function weapon(i) {
     c = [0xffa31b, 0xf04a26, 0x16b2ab, 0xe1e9e6][i],
     pistol = i === 3;
   const len = [1.01, 1.08, 1.29, 0.62][i];
+  const upper = pistol ? group(o) : o;
   box(o, 0, 0, -0.34, 0.18, 0.2, 0.49, dark, 0.027);
-  box(o, 0, 0.034, -0.33, 0.194, 0.116, 0.49, c, 0.021);
-  box(o, 0, 0.051, -0.125, 0.201, 0.102, 0.125, alloy, 0.014);
-  box(o, 0, 0.066, -0.06, 0.146, 0.051, 0.017, black);
-  strip(o, 0, 0.061, -0.049, 0.085, 0.013, cyan);
+  box(upper, 0, 0.034, -0.33, 0.194, 0.116, 0.49, c, 0.021);
+  box(upper, 0, 0.051, -0.125, 0.201, 0.102, 0.125, alloy, 0.014);
+  box(upper, 0, 0.066, -0.06, 0.146, 0.051, 0.017, black);
+  strip(upper, 0, 0.061, -0.049, 0.085, 0.013, cyan);
   for (const side of pair) {
-    box(o, 0.097 * side, 0.021, -0.355, 0.019, 0.104, 0.26, white, 0.007);
-    box(o, 0.108 * side, 0.019, -0.355, 0.013, 0.059, 0.214, alloy);
+    box(upper, 0.097 * side, 0.021, -0.355, 0.019, 0.104, 0.26, white, 0.007);
+    box(upper, 0.108 * side, 0.019, -0.355, 0.013, 0.059, 0.214, alloy);
     for (const z of [-0.43, -0.378, -0.324, -0.27])
-      box(o, side * 0.116, 0.023, z, 0.008, 0.044, 0.028, black).rotation.x = -0.27;
+      box(upper, side * 0.116, 0.023, z, 0.008, 0.044, 0.028, black).rotation.x = -0.27;
     for (const z of [-0.53, -0.19]) tube(o, 0.098 * side, -0.032, z, 0.018, 0.023, steel, 'x', 8);
     box(o, 0.09 * side, -0.056, -0.32, 0.018, 0.018, 0.29, cyan, 0, true);
   }
-  box(o, 0, 0.102, -0.348, 0.132, 0.036, 0.395, black);
+  box(upper, 0, 0.102, -0.348, 0.132, 0.036, 0.395, black);
   if (!pistol && i !== 1)
     for (let j = 0; j < 10; j++) box(o, 0, 0.127, -0.518 + j * 0.036, 0.128, 0.014, 0.019, alloy);
   if (pistol) {
-    box(o, 0, 0.115, -0.322, 0.143, 0.046, 0.5, alloy, 0.01);
-    box(o, 0, 0.151, -0.53, 0.024, 0.035, 0.048, orange);
+    upper.name = 'slide';
+    box(upper, 0, 0.115, -0.322, 0.143, 0.046, 0.5, alloy, 0.01);
+    box(upper, 0, 0.151, -0.53, 0.024, 0.035, 0.048, orange);
     for (const q of pair) {
-      box(o, 0.054 * q, 0.154, -0.115, 0.04, 0.052, 0.057, dark, 0.006);
-      strip(o, 0.054 * q, 0.16, -0.094, 0.028, 0.018, cyan);
+      box(upper, 0.054 * q, 0.154, -0.115, 0.04, 0.052, 0.057, dark, 0.006);
+      strip(upper, 0.054 * q, 0.16, -0.094, 0.028, 0.018, cyan);
       for (let j = 0; j < 6; j++)
-        box(o, 0.093 * q, 0.065, -0.209 - j * 0.029, 0.022, 0.079, 0.012, black).rotation.x = 0.23;
+        box(upper, 0.093 * q, 0.065, -0.209 - j * 0.029, 0.022, 0.079, 0.012, black).rotation.x = 0.23;
     }
+    bake(upper, false);
   }
   if (!pistol) {
     box(o, 0, -0.02, -0.109, 0.154, 0.168, 0.31, alloy, 0.024);
@@ -309,7 +312,7 @@ export function weapon(i) {
   box(o, 0.14, -0.285, -0.092, 0.205, 0.197, 0.415, dark, 0.041).rotation.y = 0.49;
   box(o, 0.133, -0.255, -0.105, 0.231, 0.193, 0.111, c, 0.024).rotation.y = 0.49;
   group(o, 0, 0.004, -len - 0.042).name = 'muzzle';
-  group(o, 0.132, 0.068, -0.31).name = 'port';
+  group(upper, 0.132, 0.068, -0.31).name = 'port';
   o.scale.setScalar(i === 2 ? 0.72 : i === 3 ? 0.89 : 0.81);
   return bake(o, false);
 }

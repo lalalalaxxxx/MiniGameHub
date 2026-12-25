@@ -152,6 +152,9 @@ test(
       await p.locator('[data-do=back]').tap();
       // A saved draft at the last squad lets us exercise the real result flow.
       const s = C.create(0);
+      // Mission from before recoil was simulated must still be playable.
+      delete s.p.recoil;
+      s.p.kick = 0.021;
       s.squad = 2;
       s.phase = 'pick';
       s.choices = [1, 2, 3];
@@ -162,6 +165,7 @@ test(
       await p.locator('#start').tap();
       await p.locator('[data-mod="1"]').tap();
       assert.equal((await snap(p)).p.maxArmor, 95);
+      assert(Number.isFinite((await snap(p)).p.recoil.up));
       await p.evaluate(() => dispatchEvent(new Event('blur')));
       const last = C.create(0);
       last.wave = 1;
@@ -265,8 +269,7 @@ test(
       await ready(p);
       const error = await p.evaluate(async () => {
         const { View } = await import('./view.js');
-        const v = new View(document.createElement('canvas')),
-          s = Storm.create(0);
+        const v = new View(document.createElement('canvas'));
         let err = 0;
         for (const aspect of [16 / 9, 4 / 3, 390 / 844]) {
           for (const c of [v.eye, v.lens]) {
@@ -276,10 +279,17 @@ test(
           for (const weapon of [0, 1, 2, 3])
             for (const ads of [0, 0.6, 1])
               for (const yaw of [-2.4, 0.7, 2.35]) {
-                Object.assign(s.p, { weapon, yaw, pitch: yaw * 0.38, speed: 4, walk: 1.7, kick: 0.073 });
+                const s = Storm.create();
+                Object.assign(s.p, { weapon, yaw, pitch: yaw * 0.38, walk: 1.7 });
+                Storm.tick(s, 1 / 90, { fire: true, scope: ads > 0 });
+                Storm.tick(s, 1 / 90, { scope: ads > 0 });
                 v.ads = ads;
                 v.pose(s, 0);
                 const gun = v.weapons[weapon];
+                const ray = Storm.direction(s.p.yaw, s.p.pitch);
+                const center = v.project(Storm.at(s.p, ray, 10));
+                err = Math.max(err, Math.hypot(center.x - v.w / 2, center.y - v.h / 2));
+                if (weapon === 3 && !(gun.slide.position.z > 0)) throw Error('pistol slide did not cycle');
                 for (const [socket, origin] of [
                   [gun.muzzle, v.muzzle],
                   [gun.port, v.port],

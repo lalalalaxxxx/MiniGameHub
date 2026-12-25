@@ -1,6 +1,9 @@
 /* Mechanical Storm. Distances in metres, time in seconds, yaw 0 faces -Z. */
 (function (root) {
   'use strict';
+  const DEG = Math.PI / 180;
+  // Recoil angles are in degrees, timing in seconds and rearward travel in metres.
+  // drift is a repeating lateral pattern. climb increases lift during a burst.
   const guns = [
     {
       name: '脉冲步枪',
@@ -11,7 +14,20 @@
       gap: 0.111,
       reload: 1.48,
       scatter: 0.013,
-      kick: 0.043,
+      recoil: {
+        lift: 0.86,
+        drift: [0.08, -0.14, 0.22, 0.36, 0.47, 0.29, -0.21, -0.44, -0.49, -0.16],
+        climb: 0.095,
+        bloom: 0.0026,
+        ads: 0.64,
+        move: 0.24,
+        rise: 0.013,
+        hold: 0.079,
+        recovery: 0.16,
+        travel: 0.061,
+        flip: 4.6,
+        spring: 0.055,
+      },
       zoom: 48,
     },
     {
@@ -23,7 +39,20 @@
       gap: 0.74,
       reload: 1.85,
       scatter: 0.109,
-      kick: 0.115,
+      recoil: {
+        lift: 4.4,
+        drift: [-0.72, 0.84],
+        climb: 0,
+        bloom: 0,
+        ads: 0.77,
+        move: 0.19,
+        rise: 0.02,
+        hold: 0.108,
+        recovery: 0.145,
+        travel: 0.113,
+        flip: 10.8,
+        spring: 0.116,
+      },
       zoom: 55,
     },
     {
@@ -34,8 +63,21 @@
       damage: 135,
       gap: 1.02,
       reload: 1.92,
-      scatter: 0.004,
-      kick: 0.106,
+      scatter: 0.023,
+      recoil: {
+        lift: 5.6,
+        drift: [0.48, -0.38],
+        climb: 0,
+        bloom: 0,
+        ads: 0.54,
+        move: 0.38,
+        rise: 0.024,
+        hold: 0.14,
+        recovery: 0.19,
+        travel: 0.127,
+        flip: 8.5,
+        spring: 0.144,
+      },
       zoom: 24,
     },
     {
@@ -47,7 +89,20 @@
       gap: 0.26,
       reload: 1.06,
       scatter: 0.015,
-      kick: 0.038,
+      recoil: {
+        lift: 1.72,
+        drift: [0.33, -0.24, 0.4, -0.36],
+        climb: 0.055,
+        bloom: 0.003,
+        ads: 0.71,
+        move: 0.27,
+        rise: 0.011,
+        hold: 0.065,
+        recovery: 0.091,
+        travel: 0.048,
+        flip: 12.4,
+        spring: 0.064,
+      },
       zoom: 51,
     },
   ];
@@ -270,7 +325,7 @@
       stock: guns.map((g) => g.stock),
       reload: 0,
       timer: 0,
-      kick: 0,
+      recoil: freshRecoil(),
       magnet: 0,
       held: false,
     };
@@ -445,13 +500,83 @@
     }
     return aim(e, chosen).yaw;
   }
+  function freshRecoil() {
+    return { age: 2, burst: 0, up: 0, side: 0, pendingUp: 0, pendingSide: 0, strength: 0, twist: 0 };
+  }
+  // pitch/yaw are the actual view and firing direction. Only return the part
+  // the player hasn't already compensated, even when crossing the yaw seam.
+  function look(p, dx, dy) {
+    const r = p.recoil;
+    const pitch = clamp(p.pitch + dy, -1.27, 1.31);
+    r.up = Math.max(0, r.up + Math.min(0, pitch - p.pitch));
+    if (dx * r.side < 0) r.side -= Math.sign(r.side) * Math.min(Math.abs(dx), Math.abs(r.side));
+    p.pitch = pitch;
+    p.yaw = angle(p.yaw + dx);
+  }
+  function displace(p, dx, dy) {
+    const r = p.recoil;
+    const pitch = clamp(p.pitch + dy, -1.27, 1.31);
+    r.up += pitch - p.pitch;
+    r.side += dx;
+    p.pitch = pitch;
+    p.yaw = angle(p.yaw + dx);
+  }
+  function settle(p, dt) {
+    const r = p.recoil,
+      profile = guns[p.weapon].recoil;
+    if (r.age >= 2) return;
+    r.age = Math.min(2, r.age + dt);
+    // Resolve the fast kick and slower return in simulation time, not render frames.
+    const impulse = 1 - Math.exp(-dt / profile.rise);
+    displace(p, r.pendingSide * impulse, r.pendingUp * impulse);
+    r.pendingSide *= 1 - impulse;
+    r.pendingUp *= 1 - impulse;
+    if (r.age > profile.hold) {
+      const time = Math.min(dt, r.age - profile.hold);
+      const f = 1 - Math.exp(-time / profile.recovery);
+      displace(p, -r.side * f, -r.up * f);
+    }
+    if (r.age >= Math.max(0.29, guns[p.weapon].gap * 1.35)) r.burst = 0;
+    if (r.age >= 2) {
+      displace(p, -r.side, -r.up);
+      p.recoil = freshRecoil();
+    }
+  }
+  function recoil(p, jitter) {
+    const r = p.recoil,
+      profile = guns[p.weapon].recoil;
+    const moving = Math.min(1.5, p.speed / 5.35);
+    const stance = (p.scoped ? profile.ads : 1) * (1 + profile.move * moving + (p.vy ? 0.45 : 0));
+    const strength = stance * (1 + profile.climb * Math.min(6, r.burst));
+    const side = profile.drift[r.burst % profile.drift.length] + jitter * profile.lift * 0.09;
+    const dx = DEG * side * strength;
+    const dy = Math.min(DEG * profile.lift * strength, Math.max(0, 12 * DEG - r.up));
+    r.strength = Math.min(1.2, Math.sqrt(stance) * (1 + profile.climb * Math.min(2, r.burst)));
+    r.twist = side / profile.lift;
+    r.burst++;
+    r.age = 0;
+    // A small immediate response keeps single shots tactile at high frame rates.
+    displace(p, dx * 0.24, dy * 0.24);
+    r.pendingSide += dx * 0.76;
+    r.pendingUp += dy * 0.76;
+  }
+  function spread(p) {
+    const g = guns[p.weapon],
+      r = p.recoil;
+    const movement = Math.min(1.5, p.speed / 5.35) + (p.vy ? 1.4 : 0);
+    const bloom = g.recoil.bloom * Math.min(5, r.burst) * Math.exp(-r.age / 0.19);
+    const error = movement * (p.weapon === 1 ? 0.02 : g.scatter) + bloom;
+    return error * (p.scoped ? 0.38 : 1);
+  }
   function swap(s, i) {
     const p = s.p;
     if (i < 0 || i >= guns.length || p.weapon === i || s.phase !== 'play') return;
     p.weapon = i;
     p.reload = 0;
     p.timer = 0.27;
-    p.kick = 0.11;
+    // Keep the current sightline, easing out any outstanding displacement.
+    const { up, side } = p.recoil;
+    p.recoil = { ...freshRecoil(), up, side, age: guns[i].recoil.hold };
   }
   function reload(s, emit) {
     const p = s.p,
@@ -501,21 +626,25 @@
     if (s.mods.includes(6)) p.ammo[p.weapon] = guns[p.weapon].cap;
     if (s.kills % 3 === 0) s.drops.push({ x: e.x, z: e.z, y: 0.47, k: s.kills % 2 ? 'ammo' : 'med' });
   }
-  function shoot(s, emit) {
+  function shoot(s, emit, overrun) {
     const p = s.p,
       i = p.weapon,
       g = guns[i],
       pellets = i === 1 ? 9 : 1;
     if (p.timer > 0 || p.reload || !p.ammo[i]) return;
-    p.timer = g.gap / (s.mods.includes(0) ? 1.3 : 1);
+    p.timer = g.gap / (s.mods.includes(0) ? 1.3 : 1) - overrun;
     p.ammo[i]--;
-    p.kick = g.kick;
     s.shots++;
     emit('fire', i);
     const seen = new Set();
+    const error = spread(p);
+    let jitter;
     for (let a = 0; a < pellets; a++) {
-      const d = a ? g.scatter * (p.scoped ? 0.63 : 1) : i !== 1 && !p.scoped && p.speed > 1 ? g.scatter : 0;
-      const v = direction(p.yaw + (rand(s) - 0.5) * 2 * d, p.pitch + (rand(s) - 0.5) * 2 * d);
+      const d = a ? g.scatter * (p.scoped ? 0.63 : 1) + error : error;
+      const x = rand(s) * 2 - 1,
+        y = rand(s) * 2 - 1;
+      if (a === 0) jitter = x;
+      const v = direction(p.yaw + x * d, p.pitch + y * d);
       const { unit: e, end, weak } = trace(s, v);
       emit('beam', end, !!e, a === 0);
       if (e) {
@@ -530,6 +659,8 @@
         }
       }
     }
+    // All pellets in a shell leave at the same pre-kick orientation.
+    recoil(p, jitter);
     if (seen.size) s.hit++;
   }
   function catchable(s) {
@@ -806,9 +937,12 @@
       g = guns[i];
     s.t += dt;
     s.waveClock += dt;
+    // Carry the fractional cooldown across held shots. Rounding each interval
+    // up to a simulation step would let some refresh rates recover more between rounds.
+    const overrun = c.fire && p.timer > 0 && !p.reload ? Math.max(0, dt - p.timer) : 0;
     for (const k of ['hurt', 'timer', 'magnet']) p[k] = Math.max(0, p[k] - dt);
     if (!p.hurt) p.armor = Math.min(p.maxArmor, p.armor + dt * 8);
-    p.kick *= Math.exp(-16 * dt);
+    settle(p, dt);
     if (p.reload) {
       p.reload = Math.max(0, p.reload - dt);
       if (!p.reload) {
@@ -844,7 +978,7 @@
         pickup(s, j, emit);
     if (c.pulse) magnet(s, emit);
     if (c.reload || (!p.ammo[i] && c.autoReload !== false)) reload(s, emit);
-    if (c.fire) shoot(s, emit);
+    if (c.fire) shoot(s, emit, overrun);
     enemies(s, dt, emit);
     advance(s, dt, emit);
   }
@@ -860,6 +994,8 @@
     at,
     aim,
     angle,
+    look,
+    spread,
     create,
     visible,
     trace,

@@ -67,7 +67,7 @@ function restore(text) {
     const pos = (a) => numbers(a, 'x y z') && Math.max(Math.abs(a.x), Math.abs(a.z)) <= 17;
     if (
       !pos(s.p) ||
-      !numbers(s.p, 'hp armor maxArmor yaw pitch vy hurt walk speed timer kick magnet reload') ||
+      !numbers(s.p, 'hp armor maxArmor yaw pitch vy hurt walk speed timer magnet reload') ||
       !numbers(s, 't waveClock serial seed progress shots kills hit heading squad arrival') ||
       s.p.hp <= 0 ||
       !Number.isInteger(s.p.weapon) ||
@@ -126,6 +126,22 @@ function restore(text) {
       return null;
     if (!s.bullets.every((b) => pos(b) && pos(b.from) && numbers(b.v, 'x y z') && numbers(b, 'n spd life')))
       return null;
+    // Older missions stored only a cosmetic gun offset.
+    const r = s.p.recoil;
+    if (
+      !r ||
+      !numbers(r, 'age burst up side pendingUp pendingSide strength twist') ||
+      r.age < 0 ||
+      r.age > 2 ||
+      !Number.isInteger(r.burst) ||
+      r.burst < 0 ||
+      r.strength < 0 ||
+      r.strength > 1.2 ||
+      Math.abs(r.twist) > 1 ||
+      [r.up, r.side, r.pendingUp, r.pendingSide].some((v) => Math.abs(v) > 0.5)
+    )
+      s.p.recoil = original.p.recoil;
+    delete s.p.kick;
     s.p.stock[3] = Infinity;
     s.boxes = original.boxes;
     s.exit = original.exit;
@@ -376,6 +392,7 @@ function help() {
     '操作指南',
     `<p><strong>电脑</strong>　WASD 移动，鼠标瞄准，左键射击，右键开镜。Shift 加速，空格跳跃，R 换弹，数字 1～4 或滚轮换枪。Esc / P 暂停。无法锁定鼠标时可拖动或用方向键。</p>
  <p><strong>触屏</strong>　左手推摇杆，右手拖动画面瞄准，按住开火键也能转向。点弹药切换武器。靠近补给和电芯自动拾取。</p>
+ <p><strong>压枪</strong>　步枪连射时向下拖动，远处目标试试短点射。手枪回正快，霰弹枪和狙击枪上跳大。站稳开镜更准，跑跳时弹着点更分散。</p>
  <p><strong>磁力手套</strong>　按 Q 或点磁铁，震退近敌并清除子弹。蓝色导弹靠近时可抓取，再对准敌人按一次反射。打中发光弱点伤害更高。</p>
  <p>雷达红点是敌人，黄点是反应堆。护盾脱战后恢复，4 号手枪有无限备用弹药。局内强化只在本关有效。</p><div class="row">${btn('settings', '操作设置')}${btn('back', '知道了', true)}</div>`,
     'book',
@@ -559,8 +576,7 @@ document.addEventListener('pointerlockchange', () => {
 function turn(dx, dy, sensitivity) {
   const p = state.p,
     rate = sensitivity * (p.scoped ? (p.weapon === 2 ? 0.28 : 0.57) : 1);
-  p.yaw = C.angle(p.yaw + dx * rate);
-  p.pitch = C.clamp(p.pitch - dy * rate, -1.27, 1.31);
+  C.look(p, dx * rate, -dy * rate);
   lookWait = 0.12;
 }
 function axis(e) {
@@ -757,9 +773,11 @@ function assist(s, dt) {
     }
   }
   if (goal) {
-    const f = 1 - Math.exp(-dt * (lookWait > 0 ? 2.4 : touch ? 8.6 : 5));
-    p.yaw += goal.dx * f;
-    p.pitch += goal.dy * f;
+    // Keep short bursts accessible, but leave sustained fire for the player to control.
+    const r = p.recoil;
+    const control = r.age < 0.23 && (r.burst > 3 || p.weapon !== 0) ? (touch ? 0.51 : 0.23) : 1;
+    const f = 1 - Math.exp(-dt * control * (lookWait > 0 ? 2.4 : touch ? 8.6 : 5));
+    C.look(p, goal.dx * f, goal.dy * f);
   }
 }
 function simulate(dt) {

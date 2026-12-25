@@ -69,7 +69,7 @@ export class View {
     this.weapons = C.guns.map((_, i) => {
       const o = weapon(i);
       this.hand.add(o);
-      for (const key of ['muzzle', 'mag', 'port', 'glove']) o[key] = o.getObjectByName(key);
+      for (const key of ['muzzle', 'mag', 'port', 'glove', 'slide']) o[key] = o.getObjectByName(key);
       o.flare = glow(o.muzzle, 0, 0, -0.034, 0.46, 0xffab24);
       o.spark = ball(o.muzzle, 0, 0, -0.07, 0.065, 0xffea89, true);
       return o;
@@ -213,28 +213,44 @@ export class View {
       bob = Math.sin(walk) * stride * (1 - this.ads);
     const load = p.reload / C.guns[i].reload,
       swing = Math.sin(load * Math.PI);
+    // The receiver drives back before the muzzle rises. A damped rebound
+    // settles the hands independently of the actual aiming direction.
     const hip = 1 - this.ads,
-      kick = p.kick * (this.reduced ? 0.42 : 1);
+      r = p.recoil,
+      profile = C.guns[i].recoil;
+    const u = r.age / profile.spring;
+    const response = r.strength * (this.reduced ? 0.38 : 1);
+    const travel = profile.travel * response * (1 - 0.35 * this.ads) * Math.exp(-u) * Math.cos(0.87 * u);
+    const lift = response * Math.exp(-u) * (0.34 * Math.cos(1.42 * u) + 2.02 * Math.sin(1.42 * u));
+    const flip = (Math.PI / 180) * profile.flip * lift * (1 - 0.64 * this.ads);
+    const twist = r.twist * flip;
+    const draw = !r.strength ? Math.max(0, p.timer / 0.27) : 0;
     this.weapons.forEach((w, j) => (w.visible = i === j && !(i === 2 && this.ads > 0.88)));
     const rest = i === 3 ? 0.173 : 0.264;
     const offset = (i === 3 ? 0.166 : 0.198) * gun.scale.y;
     const left = rest * Math.min(1, this.eye.aspect * 1.11);
     gun.position.set(
-      left * hip - 0.12 * swing + bob * 0.012,
+      left * hip - 0.12 * swing + bob * 0.012 + twist * 0.18,
       -(0.297 * hip + offset * this.ads) -
         0.098 * swing +
         0.012 * Math.cos(2 * walk) * stride * hip +
-        0.0018 * Math.sin(t * 2),
-      -0.318 + kick * 0.72 + 0.124 * this.ads,
+        0.0018 * Math.sin(t * 2) +
+        0.09 * flip -
+        0.08 * draw,
+      -0.318 + travel + 0.124 * this.ads,
     );
     gun.rotation.set(
-      0.105 * hip + kick * 0.87 + swing * 0.25,
-      0.18 * hip + swing * 0.55,
-      0.016 * bob + 0.68 * swing,
+      0.105 * hip + flip + swing * 0.25 - 0.19 * draw,
+      0.18 * hip + swing * 0.55 - twist * 0.52,
+      0.016 * bob + 0.68 * swing - twist * 1.65,
       'YXZ',
     );
     gun.mag.position.y = -0.086 - 0.35 * Math.pow(swing, 3);
     if (gun.glove) gun.glove.position.y = -0.163 - 0.26 * swing;
+    if (gun.slide) {
+      const lockedBack = !p.ammo[i] && (!p.reload || load > 0.22);
+      gun.slide.position.z = lockedBack ? 0.084 : 0.084 * response * Math.max(0, 1 - r.age / 0.094) ** 2;
+    }
     gun.flare.visible = gun.spark.visible = this.flash > 0;
     this.light.intensity = this.flash > 0 ? 0.64 : 0;
     this.ball.visible = p.held;
@@ -344,8 +360,10 @@ export class View {
     this.pending.push([type, a, n, weak]);
   }
   effect(type, a, n, weak) {
-    if (type === 'fire') {
-      const m = tube(this.scene, this.port.x, this.port.y, this.port.z, 0.014, 0.052, yellow, 'x', 6);
+    if (type === 'fire' && this.weapons[a].visible) {
+      const radius = [0.006, 0.01, 0.007, 0.005][a];
+      const length = [0.031, 0.044, 0.039, 0.019][a];
+      const m = tube(this.scene, this.port.x, this.port.y, this.port.z, radius, length, yellow, 'x', 6);
       const v = new V(1.42, 1.53, 0.4).applyQuaternion(this.eye.quaternion);
       this.fx.push({ m, v, life: 0.49 });
     }

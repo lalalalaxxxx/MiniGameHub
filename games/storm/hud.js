@@ -181,7 +181,11 @@ export class Hud {
       c.fillStyle = '#ff6534';
       c.fillRect(cx - L / 2 + 2, y + 8, ((L - 4) * boss.hp) / boss.max, 5);
     }
-    const spread = 6 + p.kick * 98 + (i === 1 ? 10 : 0);
+    // Project the current dispersion into HUD pixels, keeping the centre dot
+    // on the same ray as the camera while the weapon kicks and settles.
+    const focal = h / (2 * Math.tan((view.eye.fov * Math.PI) / 360));
+    const pulse = p.recoil.strength * Math.exp(-p.recoil.age / C.guns[i].recoil.spring);
+    const spread = 6 + Math.min(30, C.spread(p) * focal) + 8 * pulse + (i === 1 ? 10 : 0);
     const mark = this.hit > 0;
     this.hit = Math.max(0, this.hit - dt);
     const target = C.trace(s, C.direction(p.yaw, p.pitch)).unit;
