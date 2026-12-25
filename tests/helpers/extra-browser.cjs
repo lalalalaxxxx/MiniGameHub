@@ -19,4 +19,12 @@ async function setup(){
  async function close(){await browser.close();await new Promise(r=>server.close(r));assert.deepEqual(errors,[],'no browser runtime errors');assert.deepEqual(missing,[],'no missing resources');}
  return{page,base,browser,engine,snap,install,point,tap,drag,hold,result,capture,close};
 }
-module.exports={setup};
+async function resizeViewport(page, size) {
+  await page.setViewportSize(size);
+  // Let the browser deliver resize events and ResizeObserver work before
+  // measuring the next frame. A fixed delay can still sample the old canvas.
+  await page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
+}
+module.exports={setup,resizeViewport};

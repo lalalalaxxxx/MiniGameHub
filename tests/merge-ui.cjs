@@ -2,7 +2,7 @@
 const sourceEntry = require('./helpers/source-entry.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {setup}=require('./helpers/extra-browser.cjs');
+const {setup,resizeViewport}=require('./helpers/extra-browser.cjs');
 const C=require('../assets/js/merge-core.js');
 
 async function open(h,id) {
@@ -67,7 +67,7 @@ test('merge games fit mobile and tablet orientations, including tall phones and 
     for(const id in C.games){
       await open(h,id);
       for(const [width,height] of [[320,568],[390,844],[667,375],[768,1024],[820,560],[1024,650],[1180,820]]){
-        await p.setViewportSize({width,height});await p.waitForTimeout(120);
+        await resizeViewport(p,{width,height});
         assert.deepEqual(await p.evaluate(()=>{
           const items=document.querySelectorAll('header button,header a,main button,#board,#tip,#album');
           return [...items].filter(el=>{

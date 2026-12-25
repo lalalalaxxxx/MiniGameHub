@@ -1,7 +1,7 @@
 'use strict';
 const {uxControl}=require('./helpers/game-ux.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {setup}=require('./helpers/extra-browser.cjs');
+const {setup,resizeViewport}=require('./helpers/extra-browser.cjs');
 const ids=['zumapath','slingblocks','tripletown','tankguard','bombergarden','waterworks','trafficpark','fireice','buildracer','mushroomwar'];
 const game=id=>require('../assets/js/extras/'+id+'.js');
 test('Extra shell: ten games fit five tablet/phone sizes; lifecycle, audio and saves',{timeout:180000},async()=>{
@@ -9,7 +9,7 @@ test('Extra shell: ten games fit five tablet/phone sizes; lifecycle, audio and s
  try{for(const id of ids){
   await install(game(id).create(9,37));
   for(const size of [{width:1024,height:650},{width:820,height:560},{width:768,height:500},{width:768,height:1024},{width:390,height:844}]){
-   await page.setViewportSize(size);await page.waitForTimeout(70);
+   await resizeViewport(page,size);
    const r=await page.evaluate(()=>({w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,board:document.querySelector('#board').getBoundingClientRect().toJSON(),bad:[...document.querySelectorAll('button,a,select')].filter(e=>e.getClientRects().length&&!e.closest('[hidden]')).filter(e=>{const r=e.getBoundingClientRect(),side=e.closest('.side')?.getBoundingClientRect(),overlay=e.closest('.overlay')?.getBoundingClientRect();return r.x<0||r.y<0||r.right>innerWidth+1||r.bottom>innerHeight+1||r.height<43||(side&&r.bottom>side.bottom-2)||(overlay&&r.bottom>overlay.bottom);}).map(e=>e.id||e.textContent)}));
    assert(r.sw<=r.w+1&&r.sh<=r.h+1,JSON.stringify(r));assert.deepEqual(r.bad,[],id+' '+size.width+'x'+size.height);assert(r.board.width>240,id+' playable canvas');
   }
