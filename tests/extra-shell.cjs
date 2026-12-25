@@ -35,7 +35,19 @@ test('Extra shell: independent held pointers and keyboard switches release exact
  const h=await setup(),{page,install,snap}=h;
  try{
   await install(game('fireice').create(0,37));await (await uxControl(page,'#resume')).tap();await page.locator('#board').focus();await page.keyboard.press('x');assert.equal((await snap()).active,1);
-  await page.evaluate(()=>{for(const [a,id]of [['right',21],['jump',22]]){const b=document.querySelector(`[data-action="${a}"]`),r=b.getBoundingClientRect();b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===21,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));}});await page.waitForTimeout(150);const moving=await snap();assert(moving.chars[1].x>90);assert(moving.chars[1].y<650);
+  const start = await page.evaluate(() => {
+    for(const [a,id] of [['right',21],['jump',22]]){
+      const b=document.querySelector(`[data-action="${a}"]`),r=b.getBoundingClientRect();
+      b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:id===21,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));
+    }
+    return ExtraGame.snapshot();
+  });
+  // The first animation frame after resume can arrive after 150 ms of wall time.
+  await page.waitForFunction(t=>ExtraGame.snapshot().t>=t+0.15,start.t,{timeout:3000});
+  const moving=await snap();
+  assert(moving.keys.right && moving.keys.jump);
+  assert(moving.chars[1].x>start.chars[1].x);
+  assert(moving.chars[1].y<650);
   await (await uxControl(page,'#help')).tap();const help=await snap();assert(Object.values(help.keys).every(v=>!v));await page.locator('#confirm').tap();await page.waitForTimeout(80);assert(Object.values((await snap()).keys).every(v=>!v));
   await page.locator('#board').focus();await page.keyboard.down('ArrowRight');await (await uxControl(page,'#hint')).tap();await page.keyboard.up('ArrowRight');assert.equal((await snap()).keys.right,false,'keyup releases after focus moves to a toolbar button');
   await page.locator('#board').focus();await page.keyboard.down('ArrowRight');await page.waitForTimeout(100);await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await page.keyboard.up('ArrowRight');assert(await page.evaluate(()=>ExtraGame.paused()));assert(Object.values((await snap()).keys).every(v=>!v));
