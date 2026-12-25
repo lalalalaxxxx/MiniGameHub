@@ -9,6 +9,15 @@
     "entry": "games/pawarcher/index.html"
   },
   {
+    "id": "storm",
+    "title": "代号：机械风暴",
+    "blurb": "冲入 3D 机械工厂，切换武器，用磁力手套反射机甲导弹。",
+    "category": "射击",
+    "tags": ["3D", "FPS", "第一人称", "PVE", "枪战", "机甲", "机器人"],
+    "cover": "games/storm/cover.webp",
+    "entry": "games/storm/index.html"
+  },
+  {
     "id": "critterdrop",
     "title": "萌兽叠叠岛",
     "blurb": "放下小动物，口袋里留一只，看看谁能合出狮子王。",

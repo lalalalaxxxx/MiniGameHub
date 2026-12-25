@@ -7,6 +7,7 @@ window.createGameAudio = function ({ game, isPlaying, isEnabled, isPaused = () =
   const base = gameAudioBaseURL;
   const effects = ["move", "rotate", "drop", "collect", "merge", "clear", "hit", "crash", "start", "finish", "over", "shoot"];
   const customEffects = {
+    storm: ["rifle", "scatter", "sniper", "pistol", "shoot", "hit", "crash", "rotate", "drop", "merge"],
     mirrorlight: ["move", "rotate", "drop", "collect", "clear", "hit", "finish", "over"],
     firefly: ["move", "rotate", "drop", "collect", "clear", "hit", "finish", "over"],
     boxtrail: ["move", "rotate", "drop", "collect", "clear", "hit", "finish", "over"],

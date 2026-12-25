@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <meta name="theme-color" content="#101f34" />
+    <title>代号：机械风暴 · 软软游戏屋</title>
+    <link rel="icon" href="../../assets/img/favicon.svg" />
+    <link rel="stylesheet" href="../../assets/css/game-ux.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <canvas id="world" aria-label="机械风暴工厂战场"></canvas>
+      <div id="wash"></div>
+      <header>
+        <a href="../../index.html" id="home" aria-label="返回游戏大厅"><i data-icon="home"></i></a>
+        <div id="brand"><i data-icon="mark"></i>先锋行动组</div>
+        <div class="space"></div>
+        <button id="pause" hidden aria-label="暂停"><i data-icon="pause"></i></button>
+        <button id="settings" aria-label="操作设置"><i data-icon="cog"></i></button>
+        <button id="sound">开启声音</button>
+        <button id="restart">重新开始</button>
+        <button id="help">操作指南</button>
+      </header>
+      <section id="menu">
+        <div class="identity">
+          <div class="overline"><b></b>代号 &nbsp; / &nbsp; PROJECT STORM</div>
+          <h1>机械<span>风暴</span></h1>
+          <div class="chapter">第 01 章 <b>//</b> 废弃工厂</div>
+        </div>
+        <div class="mission">
+          <div id="route" aria-label="选择任务"></div>
+          <div class="name">
+            <span id="number"></span>
+            <h2 id="mission"></h2>
+            <small id="area"></small>
+          </div>
+          <p id="brief"></p>
+          <div class="row"><button id="start" class="gold" disabled>开始任务</button><button id="hard" aria-label="切换难度"></button></div>
+        </div>
+      </section>
+      <div id="combat" hidden>
+        <canvas id="hud"></canvas>
+        <div id="missionHud"><b id="wave"></b><span id="task"></span></div>
+        <div id="notice" role="status"></div>
+        <div id="touch">
+          <div id="stick"><div></div></div>
+          <button id="fire" aria-label="开火"><i data-icon="aim"></i></button>
+          <button id="jump" aria-label="跳跃"><i data-icon="jump"></i></button>
+          <button id="scope" aria-label="开镜"><i data-icon="scope"></i></button>
+        </div>
+        <div class="bottom">
+          <div id="vitals">
+            <div>
+              <i data-icon="shield"></i><strong id="shield"></strong>
+              <div><b></b></div>
+            </div>
+            <div>
+              <i data-icon="plus"></i><strong id="hp"></strong>
+              <div><b></b></div>
+            </div>
+          </div>
+          <div class="space"></div>
+          <button id="magnet" aria-label="磁力手套"><i data-icon="pulse"></i><b></b></button>
+          <button id="weapon" aria-label="切换武器"><small></small><strong></strong></button>
+          <button id="reload" aria-label="换弹"><i data-icon="reload"></i></button>
+        </div>
+      </div>
+      <section id="modal" hidden><article role="dialog" aria-modal="true" aria-labelledby="heading"></article></section>
+      <div id="load">正在启动工厂…</div>
+    </main>
+    <script src="../../assets/js/game-ux.js"></script>
+    <script src="../../assets/js/trail.js"></script>
+    <script src="../../assets/js/audio.js"></script>
+    <script src="../../assets/js/offline.js"></script>
+    <script src="./core.js"></script>
+    <script type="module" src="./play.js"></script>
+  </body>
+</html>

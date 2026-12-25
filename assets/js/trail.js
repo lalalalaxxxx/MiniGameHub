@@ -34,6 +34,7 @@
   group('minnows', 0, '完成不同关卡', [1, 3, 6], 'levels');
   group('mooninn', 3, '完成不同关卡', [1, 3, 6], 'levels');
   // End fair
+  group('storm', 1, '完成不同工厂任务', [1, 3, 5], 'levels');
   const themes = [
     ['月光兔', '#a79bec', '#fff3fc', '#ffb6c9', 'bunny'],
     ['探险熊', '#6bc5b1', '#e79756', '#ffca8c', 'bear'],

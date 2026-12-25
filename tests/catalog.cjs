@@ -10,7 +10,7 @@ const active = new Map(games.map(g => [g.id, g]));
 const root = path.resolve(__dirname, '..');
 
 test('the release contains only selected games and small bookmark notices', () => {
-  assert.equal(active.size, 60);
+  assert.equal(active.size, 61);
   assert.equal(new Set(games.map(g => g.category)).size, 19);
   assert.equal(active.size, games.length);
   assert.equal(Object.keys(retired).length, 55);
@@ -62,7 +62,7 @@ test('retired entries disappear from discovery, recents and stickers without cle
     assert.deepEqual(await ids('.recent-game'), ['sudoku','pawarcher']);
     assert.deepEqual(await ids('#grid .card'), [...active.keys()]);
     assert.deepEqual(new Set(await ids('#album-grid a')), new Set(active.keys()));
-    assert.match(await p.locator('#album-open').innerText(), /1 \/ 180/);
+    assert.match(await p.locator('#album-open').innerText(), /1 \/ 183/);
     assert(await p.evaluate(list => list.every(id => Stamps.info(id) === null), Object.keys(retired)));
     for (const { title } of Object.values(retired)) {
       await p.locator('#search').fill(title);

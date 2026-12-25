@@ -140,7 +140,7 @@ test('complete offline install, all games/audio, atomic updates, failed update, 
         await page.close();
         continue;
       }
-      const expectedAudio = game === 'birdblast' ? 16 : ['snake','2048','tetris','whack','shooter','racing','watermelon'].includes(game) ? 13 : 12;
+      const expectedAudio = ['birdblast','storm'].includes(game) ? 16 : ['snake','2048','tetris','whack','shooter','racing','watermelon'].includes(game) ? 13 : 12;
       if (supportsAudio) await page.waitForFunction(count => window.__audioDecoded === count, expectedAudio).catch(async error => {
         console.error(game, await page.evaluate(() => ({ decoded: window.__audioDecoded, errors: window.__audioDecodeErrors,
           audio: performance.getEntriesByType('resource').filter(r => r.name.includes('/audio/')).map(r => r.name) })));
