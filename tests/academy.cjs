@@ -1,3 +1,4 @@
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),os=require('node:os');
@@ -29,7 +30,7 @@ test('Academy touch flows: both ages, mistakes, explanations, saves, rewards, au
     const context=await browser.newContext({viewport:{width:1180,height:820},hasTouch:true,serviceWorkers:'block'}),errors=[];
     await context.addInitScript(()=>{window.__clips=[];window.__plays=[];window.__voice=null;const nativePlay=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.__voice=this;window.__clips.push(this.src);const p=nativePlay.call(this);p.then(()=>window.__plays.push(this.src),()=>{});return p;};});
     for(const [id,config] of Object.entries(data).filter(([,config])=>!config.kind)){
-      const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));const url=`http://127.0.0.1:${server.address().port}/games/${id}/index.html`;
+      const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));const url=`http://127.0.0.1:${server.address().port}/${sourceEntry(id)}`;
       const saved=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),`childgame.academy.${id}.v1`);
       for(const level of [0,1]){
         await page.goto(url);if(level===1){await (await uxControl(page,'[data-level="1"]')).tap();}await page.locator('[data-action="start"], [data-action="again"]').tap();

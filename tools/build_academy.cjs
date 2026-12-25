@@ -1,9 +1,13 @@
 // Generate original pages, covers and the reproducible narration script.
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),data=require('../assets/js/academy-data.js');
+const retired=require('./retired-games.json');
 const speech=[];
 const colors={hanzi:['#f2dfec','#86517b'],mathtrain:['#deedf5','#3d708b'],englishisland:['#e1efd9','#397b75']};
 for(const [id,game] of Object.entries(data)) {
+  // Keep the narration script complete for local tests of archived questions.
+  for(const bank of game.banks)for(const q of bank)for(const type of ['prompt','hint','explain'])speech.push({id:`${q.id}-${type}`,lang:type==='prompt'?q.lang:'zh-CN',text:type==='prompt'?q.speech:type==='explain'&&q.lang==='en-US'?q.explain.split('. ').slice(1).join('. '):q[type]});
+  if(Object.hasOwn(retired,id))continue;
   const dir=path.join(root,'games',id);fs.mkdirSync(dir,{recursive:true});
   fs.writeFileSync(path.join(dir,'index.html'),`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f7f7ee"><meta name="apple-mobile-web-app-capable" content="yes"><title>${game.title} · 软软游戏屋</title><link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../../assets/img/apple-touch-icon.png"><link rel="manifest" href="../../manifest.webmanifest"><link rel="stylesheet" href="../../assets/css/academy.css"><link rel="stylesheet" href="../../assets/css/screen-fit.css"></head>
@@ -29,13 +33,12 @@ for(const [id,game] of Object.entries(data)) {
     art=extra[id];
   }
   fs.writeFileSync(path.join(dir,'cover.svg'),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240"><rect width="480" height="240" fill="${bg}"/><circle cx="45" cy="40" r="80" fill="white" opacity=".3"/><circle cx="451" cy="227" r="80" fill="white" opacity=".35"/>${art}<path d="M397 42l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z" fill="#e4bb64"/></svg>`);
-  for(const bank of game.banks)for(const q of bank)for(const type of ['prompt','hint','explain'])speech.push({id:`${q.id}-${type}`,lang:type==='prompt'?q.lang:'zh-CN',text:type==='prompt'?q.speech:type==='explain'&&q.lang==='en-US'?q.explain.split('. ').slice(1).join('. '):q[type]});
 }
 const manifestPath=path.join(root,'games/manifest.json');
 const old=JSON.parse(fs.readFileSync(manifestPath,'utf8')).filter(game=>!data[game.id]);
 const subjects={hanzi:['识字','汉字','形近字'],mathtrain:['数学','加减','乘法','装货'],englishisland:['英语','English','单词','颜色','数量']};
 Object.assign(subjects,{wordbuilder:['识字','汉字','拼字','偏旁','部首'],sentencepost:['语文','句子','连词成句','排序','标点'],bearclock:['数学','时间','时钟','整点'],fairshare:['数学','除法','平均分','分蛋糕'],englishshop:['英语','English','购物','数量','单词']});
-const entries=Object.entries(data).map(([id,g])=>({id,title:g.title,blurb:g.subtitle+' · 幼儿园 / 二年级',category:'学习',tags:[...subjects[id],'幼儿园','二年级','语音'],cover:`games/${id}/cover.svg`,entry:`games/${id}/index.html`}));
+const entries=Object.entries(data).filter(([id])=>!Object.hasOwn(retired,id)).map(([id,g])=>({id,title:g.title,blurb:g.subtitle+' · 幼儿园 / 二年级',category:'学习',tags:[...subjects[id],'幼儿园','二年级','语音'],cover:`games/${id}/cover.svg`,entry:`games/${id}/index.html`}));
 fs.writeFileSync(manifestPath,JSON.stringify([...entries,...old],null,2)+'\n');
 fs.writeFileSync(path.join(root,'tools/academy-speech.json'),JSON.stringify(speech,null,2)+'\n');
 console.log(`Generated ${entries.length} games and ${speech.length} narration segments.`);

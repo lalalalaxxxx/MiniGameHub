@@ -16,7 +16,7 @@
   }
   const META={
     bubblepop:{title:'萌宠泡泡龙',category:'消除',icon:'bubble',color:'#559b8a',note:'拖动瞄准，松手发射。三个同色泡泡相连就消除，失去顶部支撑的泡泡会一起掉落。'},
-    brickball:{title:'弹球打砖块',category:'反应',icon:'ball',color:'#638abd',note:'向上拖动瞄准，松手发射一串小球。砖块上的数字归零就会碎掉，别让砖块碰到底线。'},
+    brickball:{title:'弹球打砖块',category:'敏捷',icon:'ball',color:'#638abd',note:'向上拖动瞄准，松手发射一串小球。砖块上的数字归零就会碎掉，别让砖块碰到底线。'},
     goldminer:{title:'小小黄金矿工',category:'休闲',icon:'gold',color:'#b98539',note:'看准钩子的摆动方向，点一下放钩。宝石轻、金块值钱，石头很重。达到目标就能过关。'},
     ropefeast:{title:'糖果喂喂怪',category:'益智',icon:'candy',color:'#ac7592',note:'用手指划断绳子，让糖果落进小怪兽嘴里。观察摆动，尝试收集三颗星星。'},
     snailquest:{title:'蜗牛机关冒险',category:'冒险',icon:'snail',color:'#7e9b54',note:'小蜗牛会自己走。点击彩色开关改变桥梁、闸门和升降台，帮助它到达小屋。'}

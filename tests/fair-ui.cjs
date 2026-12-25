@@ -1,4 +1,5 @@
 'use strict';
+const sourceEntry = require('./helpers/source-entry.cjs');
 const test = require('node:test'),
   assert = require('node:assert/strict');
 const { setup } = require('./helpers/extra-browser.cjs');
@@ -11,7 +12,7 @@ test('a drawing stroke undoes together and a win advances only while active', as
   try {
     await p.clock.install({ time: new Date('2030-02-01T00:00:00Z') });
     await p.clock.pauseAt(new Date('2030-02-01T00:00:02Z'));
-    await p.goto(h.base + 'games/inkpond/index.html');
+    await p.goto(h.base + sourceEntry('inkpond'));
     const box = await p.locator('#board').boundingBox();
     const point = ([x, y]) => [box.x + (x * box.width) / 600, box.y + (y * box.height) / 600];
     const points = (await p.evaluate(() => FairGame.snapshot().points)).map(point);
@@ -30,12 +31,13 @@ test('a drawing stroke undoes together and a win advances only while active', as
       assert.equal(await p.evaluate(() => FairGame.snapshot().l), again ? 2 : 1);
       if (!again) await p.locator('#retry').tap({ force: true });
     }
-    assert.equal(await p.evaluate(() => Stamps.info('inkpond').count), 1);
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('childgame.fair.inkpond.v1')).passed), [1]);
+    assert.equal(await p.evaluate(() => Stamps.info('inkpond')), null);
   } finally {
     await h.close();
   }
 });
-test('fair collection filters ten groups without losing the original library', async () => {
+test('fair collection filters six groups without losing the original library', async () => {
   const h = await setup(),
     p = h.page;
   try {
@@ -43,8 +45,8 @@ test('fair collection filters ten groups without losing the original library', a
     await p.locator('#fair').tap();
     await p.locator('.card').first().waitFor();
     assert.equal(await p.locator('.card').count(), games.length);
-    assert.equal(await p.locator('#fair-summary').textContent(), '10 个类别，每款 6 关');
-    assert.equal(await p.locator('#filters .chip').count(), 11);
+    assert.equal(await p.locator('#fair-summary').textContent(), '6 个类别，每款 6 关');
+    assert.equal(await p.locator('#filters .chip').count(), 7);
     for (let category of new Set(games.map((g) => g.category))) {
       await p.locator('[data-category="' + category + '"]').tap();
       assert.deepEqual(
@@ -52,7 +54,7 @@ test('fair collection filters ten groups without losing the original library', a
         games.filter(g => g.category === category).map(g => g.id),
       );
     }
-    await p.locator('#search').fill('烤串');
+    await p.locator('#search').fill('旅店');
     assert.equal(await p.locator('.card').count(), 1);
     await p.locator('#reset').tap();
     assert.equal(await p.locator('.card').count(), require('../games/manifest.json').length);
@@ -128,15 +130,15 @@ test('fair games suspend on menus and blur, undo moves and restore chosen level'
     assert(await p.evaluate(() => FairGame.paused()));
     await p.locator('#resume').tap();
     assert.equal(await p.evaluate(() => FairGame.paused()), false);
-    await p.goto(h.base + 'games/townblocks/index.html');
+    await p.goto(h.base + 'games/fourfall/index.html');
     await p.locator('#game-more').tap();
     await p.locator('#levels').selectOption('6');
     await p.reload();
     assert.equal(await p.evaluate(() => FairGame.snapshot().l), 6);
     await p.locator('#board').tap();
-    assert.equal(await p.evaluate(() => FairGame.snapshot().cols.reduce((a, b) => a + b, 0)), 1);
+    assert.equal(await p.evaluate(() => FairGame.snapshot().board.filter(piece => piece === 1).length), 1);
     await p.locator('#undo').tap();
-    assert.equal(await p.evaluate(() => FairGame.snapshot().cols.reduce((a, b) => a + b, 0)), 0);
+    assert.equal(await p.evaluate(() => FairGame.snapshot().board.filter(piece => piece === 1).length), 0);
     await p.locator('header a').tap();
     await p.waitForFunction(n => document.querySelectorAll('.card').length === n, games.length);
   } finally {

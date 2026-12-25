@@ -1,6 +1,7 @@
-"""Build the static entry pages and covers for the ten learning games."""
+"""Build the static entry pages and covers for active learning games."""
 import json
 from pathlib import Path
+from build_retired import RETIRED
 ROOT = Path(__file__).resolve().parents[1]
 GAMES = [
     ('pipes', '小小水管工', '转动水管，把清水送到小花园', '益智', '#49785d', '#e8f1df', '水'),
@@ -18,6 +19,8 @@ def main():
     manifest_path = ROOT / 'games/manifest.json'
     manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
     for game_id, title, intro, category, accent, pale, symbol in GAMES:
+        if game_id in RETIRED:
+            continue
         folder = ROOT / 'games' / game_id
         folder.mkdir(exist_ok=True)
         html = f'''<!doctype html>

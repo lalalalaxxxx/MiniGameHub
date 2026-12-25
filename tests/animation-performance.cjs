@@ -43,7 +43,7 @@ test('Busy scenes retain actors, avoid repeated fitting and bound decorative wor
     return Math.abs(r.x+r.width/2-x)<2&&Math.abs(r.y+r.height/2-y)<2;
    });
   }),'transform coordinates still match swimming positions after a resize');
-  await page.goto(base+'games/bento/index.html');
+  await page.goto(base+'games/market/index.html');
   const feedback=await page.evaluate(()=>{
    GameFeedback.clear();const root=document.createElement('section');root.innerHTML='<div class="tray">'+Array.from({length:48},(_,i)=>`<button>${i}</button>`).join('')+'</div>';document.body.append(root);
    const original=Element.prototype.getBoundingClientRect,clone=Node.prototype.cloneNode;let reads=0,clones=0;

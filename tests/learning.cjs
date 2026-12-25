@@ -1,3 +1,4 @@
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const C=require('../assets/js/learning-core.js');
@@ -24,7 +25,7 @@ test('all ten learning games complete all three difficulty levels through their 
     await context.addInitScript(()=>{window.__toneStarts=0;const Native=window.AudioContext||window.webkitAudioContext;if(Native)window.AudioContext=class extends Native{createOscillator(){const node=super.createOscillator(),start=node.start.bind(node);node.start=(...args)=>{window.__toneStarts++;return start(...args);};return node;}};});
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
     try{
-      await page.goto(`http://127.0.0.1:${server.address().port}/games/${id}/index.html`);
+      await page.goto(`http://127.0.0.1:${server.address().port}/${sourceEntry(id)}`);
       const model=()=>page.evaluate(()=>JSON.parse(JSON.stringify(LearningApp.model)));
       const act=async(type,value)=>{const locator=await uxControl(page,`[data-action="${type}"]${value===undefined?'':`[data-value="${value}"]`}`);if(await locator.evaluate(e=>e.tagName.toLowerCase()==='g')){await locator.focus();await page.keyboard.press('Enter');}else await locator.tap();};
       const idle=()=>page.waitForFunction(()=>!LearningApp.busy,null,{timeout:15000});

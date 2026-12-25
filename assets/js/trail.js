@@ -13,33 +13,26 @@
   group('candyland petlink', 2, '通过不同关卡', [1, 6, 18], 'levels');
   group('toydefense', 1, '一局守住的波数', [1, 4, 6], 'best');
   group('birdblast', 2, '一次解救小鸟', [3, 6, 10], 'best');
-  group('toyblast', 2, '一次收走玩具', [4, 8, 14], 'best');
   group('icecream', 3, '招待顾客', [1, 6, 18]);
   group('aquarium', 3, '同时养不同种类', [3, 5, 8], 'best');
   group('quietbook', 3, '试穿不同衣饰', [2, 6, 12], 'levels');
   group('colormix', 3, '调出不同颜色', [2, 6, 12], 'levels');
-  group('hanzi mathtrain englishisland wordbuilder sentencepost bearclock fairshare englishshop', 4, '答对题目', [1, 6, 18]);
-  group('pipes tangram market robot bento shadow patterns memory bridge rhythm sudoku', 4, '完成整轮挑战', [1, 3, 6]);
+  group('hanzi mathtrain wordbuilder sentencepost bearclock fairshare englishshop', 4, '答对题目', [1, 6, 18]);
+  group('pipes tangram market robot memory bridge rhythm sudoku', 4, '完成整轮挑战', [1, 3, 6]);
   group('snake', 5, '一局吃到果子', [2, 6, 12], 'best');
   group('2048', 0, '拼出大数字', [32, 128, 512], 'best');
   group('tetris', 0, '一局消除行数', [1, 5, 12], 'best');
-  group('whack', 5, '连续打中地鼠', [3, 7, 12], 'best');
   group('fruitcut', 5, '一划连切水果', [2, 3, 5], 'best');
-  group('racing', 5, '一局行驶米数', [50, 200, 500], 'best');
   group('shooter', 5, '一局获得分数', [50, 200, 500], 'best');
   group('critterdrop', 1, '一局合成小动物', [3, 15, 45], 'best');
 
   // Fair games
-  group('busbay hoop cushion', 0, '完成不同关卡', [1, 3, 6], 'levels');
-  group('outpost woolshot breeze', 1, '完成不同关卡', [1, 3, 6], 'levels');
-  group('beadline raybeans', 2, '完成不同关卡', [1, 3, 6], 'levels');
-  group('twinhike jellycave nightwalk starhop raftwood', 3, '完成不同关卡', [1, 3, 6], 'levels');
-  group('den fourfall petals airpost leapfrog', 4, '完成不同关卡', [1, 3, 6], 'levels');
-  group('flagduel campfire', 5, '完成不同关卡', [1, 3, 6], 'levels');
-  group('minnows pinwheel hillrun', 0, '完成不同关卡', [1, 3, 6], 'levels');
-  group('beeplot gemdrill inkpond seashow', 1, '完成不同关卡', [1, 3, 6], 'levels');
-  group('townblocks toothbrush tidyroom tilepaint', 2, '完成不同关卡', [1, 3, 6], 'levels');
-  group('toastbay ribbon mooninn sproutshop', 3, '完成不同关卡', [1, 3, 6], 'levels');
+  group('cushion', 0, '完成不同关卡', [1, 3, 6], 'levels');
+  group('twinhike', 3, '完成不同关卡', [1, 3, 6], 'levels');
+  group('den fourfall leapfrog', 4, '完成不同关卡', [1, 3, 6], 'levels');
+  group('campfire', 5, '完成不同关卡', [1, 3, 6], 'levels');
+  group('minnows', 0, '完成不同关卡', [1, 3, 6], 'levels');
+  group('mooninn', 3, '完成不同关卡', [1, 3, 6], 'levels');
   // End fair
   const themes = [
     ['月光兔', '#a79bec', '#fff3fc', '#ffb6c9', 'bunny'],

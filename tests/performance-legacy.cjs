@@ -195,7 +195,7 @@ test('legacy performance: cached canvas artwork avoids repeated gradients and gr
 test('legacy performance: whack second timer keeps deadline and pauses without polling', { timeout: 30000 }, async () => {
   const h = await setup();
   try {
-    await h.page.goto(h.base + 'games/whack/index.html');
+    await h.page.goto(h.base + sourceEntry('whack'));
     await h.page.clock.install();
     await h.page.locator('#mainAction').click();
     await h.page.clock.runFor(2200);

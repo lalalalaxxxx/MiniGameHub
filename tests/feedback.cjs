@@ -1,3 +1,4 @@
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium,webkit}=require('playwright');
 test('Game feedback follows actions, respects reduced motion, cleans up and keeps saves independent',{timeout:60000},async()=>{
@@ -6,7 +7,7 @@ test('Game feedback follows actions, respects reduced motion, cleans up and keep
  const browser=await engine.launch(engine===webkit?{headless:true}:{headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
  try{
   const page=await browser.newPage({viewport:{width:1024,height:650},serviceWorkers:'block'}),base=`http://127.0.0.1:${server.address().port}/`,errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(base+'games/toyblast/index.html');const saved=await page.evaluate(()=>CozyGame.snapshot());
+  await page.goto(base+sourceEntry('toyblast'));const saved=await page.evaluate(()=>CozyGame.snapshot());
   const index=await page.evaluate(()=>CozyGame.snapshot().board.findIndex((_,i)=>CozyCore.group(CozyGame.snapshot().board,i).length>1));
   await page.locator(`[data-action=tile][data-value="${index}"]`).click();assert(await page.locator('[data-fx-event=drop]').count()>0);
   assert.equal(await page.locator('canvas[data-fx=blast]').count(),1,'elimination has a shared burst canvas');
@@ -18,7 +19,7 @@ test('Game feedback follows actions, respects reduced motion, cleans up and keep
   await page.emulateMedia({reducedMotion:'reduce'});await page.locator('[data-action=flip][data-value="1"]').click();assert.equal(await page.evaluate(()=>document.getAnimations().length),0);await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(base+'games/pipes/index.html');const pipe=page.locator('[data-action=rotate]:not(:disabled)').first();await pipe.click();assert(await page.locator('[data-fx-event=pipe]').count()>0);for(let i=0;i<4&&!await page.locator('.water-flow').count();i++)await pipe.click();assert(await page.locator('.water-flow').count()>0);
   await page.goto(base+'games/icecream/index.html');await page.locator('[data-action=flavor][data-value="0"]').click();assert.equal(await page.locator('.scoop[data-fx-event=drop]').count(),1);
-  for(const id of ['market','bento']){await page.goto(base+`games/${id}/index.html`);await page.locator('[data-action=add]').first().click();assert.equal(await page.locator('.tray [data-fx-event=drop]').count(),1,'first item must animate in an empty tray');}
+  for(const id of ['market','bento']){await page.goto(base+sourceEntry(id));await page.locator('[data-action=add]').first().click();assert.equal(await page.locator('.tray [data-fx-event=drop]').count(),1,'first item must animate in an empty tray');}
   await page.goto(base+'games/bearclock/index.html');await page.locator('[data-action=start]').click();await page.locator('[data-action=w-time][data-value="60"]').click();assert(await page.locator('[data-fx-event=clock]').count()>0);
   await page.waitForTimeout(400);assert(await page.evaluate(()=>{const clock=document.querySelector('.teaching-clock').getBoundingClientRect();return [...document.querySelectorAll('[data-clock-angle]')].every(el=>{const r=el.getBoundingClientRect();return r.left>=clock.left&&r.right<=clock.right&&r.top>=clock.top&&r.bottom<=clock.bottom;});}),'clock hands stay on the dial after rotating');
   // Decoration must not create unbounded nodes during rapid input.

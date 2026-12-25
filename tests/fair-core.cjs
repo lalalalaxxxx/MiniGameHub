@@ -6,14 +6,14 @@ const A = require('./helpers/fair.cjs'),
   catalog = require('../tools/fair-catalog.json');
 const entries = require('../games/manifest.json').filter((g) => g.collection === 'fair');
 const retired = require('../tools/retired-games.json');
-test('the fair publishes exactly the active games across ten categories', () => {
-  assert.equal(entries.length, 35);
+test('the fair publishes only the eight selected games in six categories', () => {
+  assert.equal(entries.length, 8);
   assert.equal(new Set(entries.map((g) => g.id)).size, entries.length);
-  assert.equal(new Set(entries.map((g) => g.category)).size, 10);
+  assert.equal(new Set(entries.map((g) => g.category)).size, 6);
   assert.equal(Object.keys(A.games).length, 50);
   for (const g of catalog) {
     const ids = entries.filter((e) => e.category === g.category).map((e) => e.id);
-    assert(ids.length > 0 && ids.length <= 5);
+    assert(ids.length <= 5);
     assert.deepEqual(
       ids,
       g.games.map((r) => r[2]).filter(id => !Object.hasOwn(retired, id)),

@@ -1,8 +1,9 @@
 'use strict';
+const sourceEntry = require('./helpers/source-entry.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {setup}=require('./helpers/extra-browser.cjs');
-async function open(h,id){await h.page.goto(h.base+`games/${id}/index.html`);await h.page.waitForSelector('.touch-stick');await h.page.waitForFunction(()=>document.body.classList.contains('touch-ready'));}
+async function open(h,id){await h.page.goto(h.base+sourceEntry(id));await h.page.waitForSelector('.touch-stick');await h.page.waitForFunction(()=>document.body.classList.contains('touch-ready'));}
 async function stick(h,dx,dy){const r=await h.page.locator('[data-touch-stick]').boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;await h.page.mouse.move(x,y);await h.page.mouse.down();await h.page.mouse.move(x+dx*r.width,y+dy*r.height,{steps:3});return{x,y,r};}
 async function pointer(h,selector,type,id){await h.page.locator(selector).evaluate((el,{type,id})=>{const r=el.getBoundingClientRect();el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:false,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));},{type,id});}
 

@@ -3,10 +3,14 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+import re
 from build_retired import RETIRED, notices
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTENSIONS = {'.html', '.js', '.css', '.json', '.svg', '.png', '.jpg', '.webp', '.mp3', '.wav'}
+FAIR = json.loads((ROOT / 'tools/fair-catalog.json').read_text(encoding='utf-8'))
+UNUSED_FAIR_SCRIPTS = {group['key'] + '.js' for group in FAIR
+                       if all(row[2] in RETIRED for row in group['games'])}
 
 
 def publishable(path):
@@ -14,6 +18,12 @@ def publishable(path):
         return False
     # Local engine regression fixtures still use these game-specific sounds.
     relative = path.relative_to(ROOT).parts
+    if relative[:3] == ('assets', 'js', 'fair'):
+        return path.name not in UNUSED_FAIR_SCRIPTS
+    # Academy narration shares a directory. Only the ek/eg question banks
+    # belong to English Island. English Shop uses separate es question IDs.
+    if relative[:3] == ('assets', 'audio', 'academy') and 'englishisland' in RETIRED:
+        return not re.fullmatch(r'e[kg]\d+-(prompt|hint|explain)\.mp3', path.name)
     if relative[:2] == ('assets', 'audio'):
         game = path.stem if len(relative) == 3 else relative[2]
         return game not in RETIRED

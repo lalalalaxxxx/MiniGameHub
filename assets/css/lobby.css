@@ -278,9 +278,15 @@ a { color: inherit; text-decoration: none; }
 #fair[aria-pressed=true]{background:#416e75}
 @media(max-width:440px){.collection{font-size:12px;gap:8px}#fair{font-size:14px;padding:5px 10px}}
 .filters .chip[data-category="模拟经营"]{font-size:13px}
-@media(min-width:1001px){.filters.fair-filters{grid-template-columns:repeat(11,minmax(0,1fr))}}
-@media(max-width:1000px){.filters.fair-filters .chip:first-child{grid-row:span 2;align-content:center}.filters.fair-filters{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media(max-width:600px){.filters.fair-filters .chip small{display:none}.filters.fair-filters .chip[data-category="模拟经营"]{font-size:11px}}
+.filters.fair-filters { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .filters.fair-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .filters.fair-filters .chip:first-child { grid-row: span 2; align-content: center; }
+  .filters .chip[data-category="模拟经营"] { font-size: 11px; gap: 3px; }
+}
+@media (max-width: 374px) {
+  .filters .chip small { display: none; }
+}
 .search { display: flex; align-items: center; gap: 10px; padding: 0 18px; background: white; border: 1px solid #e7d9ef; border-radius: 18px; }
 .search > span:first-child { font-size: 32px; }
 .search input { min-width: 0; width: 100%; min-height: 54px; padding: 0; box-shadow: none; border-radius: 8px; font-size: 17px; background: transparent; }
