@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const ID='fireice',W=720,H=800,FLOOR=670,JUMP_GRACE=.12,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const meta={title:'森林冰火伙伴',category:'冒险闯关',blurb:'切换冰火伙伴，跳过元素池，合作踩机关，一起走出森林神殿。',tags:['双角色','机关','闯关'],color:'#48c7d3',instructions:['左手拖摇杆移动，右手点跳跃；可以同时操作。点「换伙伴」切换角色，摇杆方向会继续保持。','火伙伴可以走过红色火池，冰伙伴可以走过蓝色水池；绿色池对两人都有危险。','每点一次跳跃只跳一下。快落地时可以提前再点；刚离开平台也能补跳。','一人站在金色压力板上，另一人穿过闸门，触碰远端开关就能锁定开启。','分别进入对应颜色的出口过关；收集钻石可以得到更多星星。']};
-const layouts=[
+const layouts = root.Voyage?.courses?.[ID] || [
  {pools:[[245,72,'fire'],[390,72,'ice']],shelves:[],gate:false},
  {pools:[[220,78,'ice'],[380,78,'fire']],shelves:[[315,552,88]],gate:false},
  {pools:[[225,72,'fire'],[355,66,'green']],shelves:[[425,552,95]],gate:true},

@@ -18,18 +18,27 @@ const recentKey = "childgame.lobby.recent.v1";
 const icons = { 合成: "🍉", 解谜: "💡", 策略: "♟", 射击: "🎯", 冒险: "🧭", 消除: "🍬", 全部: "✦", 学习: "📚", 益智: "🧩", 休闲: "🌈", 经典: "🎮", 反应: "⚡", 动作: "🚀", 生活: "🛒", 观察: "🔎", 音乐: "♫" };
 const aliases = { shooter: "飞机 打飞机 射击", quietbook: "换装 公主 娃娃", tangram: "七巧板 拼图", market: "购物 买东西 算钱 数学", robot: "编程 路线", memory: "翻牌 配对", rhythm: "乐器 音乐", sudoku: "数字 数学", pipes: "水管 接水", bridge: "搭桥 建造" };
 Object.assign(icons, {体育:"🎱", 棋牌:"♟", 敏捷:"⚡", 模拟经营:"🏡", 塔防:"🏰"});
-let recents = [];
+let recents = [], recentChapters = [];
+const chapterRecentKey = "childgame.lobby.chapters.v1";
 function readRecents() {
   try {
     const value = JSON.parse(localStorage.getItem(recentKey));
     const active = new Set(state.games.map(game => game.id));
     recents = Array.isArray(value) ? [...new Set(value.filter(id => active.has(id)))].slice(0, 6) : [];
   } catch { recents = []; }
+  try {
+    const modes = JSON.parse(localStorage.getItem(chapterRecentKey));
+    recentChapters = Array.isArray(modes) ? modes.filter(id => recents.includes(id) && ChapterCatalog.chapters[id]) : [];
+  } catch { recentChapters = []; }
 }
 function renderRecent() {
   const games = recents.map(id => state.games.find(game => game.id === id)).filter(Boolean);
   recentEl.hidden = state.fair || !games.length || !!state.query || state.category !== "全部";
-  recentList.innerHTML = games.map(game => `<a class="recent-game" data-game="${escapeHtml(game.id)}" href="${escapeHtml(game.entry)}"><img src="${escapeHtml(game.cover)}" alt=""><span>${escapeHtml(game.title)}</span><span aria-hidden="true">↗</span></a>`).join("");
+  recentList.innerHTML = games.map(game => {
+    const chapter = recentChapters.includes(game.id) && ChapterCatalog.chapters[game.id];
+    const href = chapter ? "assets/chapters/play.html?id=" + encodeURIComponent(game.id) : game.entry;
+    return `<a class="recent-game" data-game="${escapeHtml(game.id)}" href="${escapeHtml(href)}"><img src="${escapeHtml(game.cover)}" alt=""><span>${escapeHtml(chapter ? chapter.title : game.title)}</span><span aria-hidden="true">${chapter ? "★" : "↗"}</span></a>`;
+  }).join("");
 }
 
 function escapeHtml(value) {
@@ -80,8 +89,28 @@ function renderAlbum() {
       ${Stamps.stamp(p.theme,p.tier,game.id)}<b>${escapeHtml(game.title)}</b>
       <span>${p.label}</span><strong>${p.tier===3?'三星达成':p.count+' / '+p.goal}</strong></a>`).join('');
 }
+function progress(id) {
+  const n = ChapterCatalog.read(id).length;
+  return n ? '★ ' + n + ' / ' + ChapterCatalog.count : '新篇章';
+}
+function refreshChapters() {
+  const ids = Object.keys(ChapterCatalog.chapters);
+  const total = ids.length * ChapterCatalog.count;
+  const stars = ids.reduce((sum, id) => sum + ChapterCatalog.read(id).length, 0);
+  document.querySelector('.hero .lead').textContent = stars
+    ? '新篇章　★ ' + stars + ' / ' + total + ' 关'
+    : ids.length + ' 款游戏新增篇章，共 ' + total + ' 关';
+  for (const el of gridEl.querySelectorAll('[data-stars]')) el.textContent = progress(el.dataset.stars);
+}
 function cardHtml(game) {
-  return `
+  const chapter = ChapterCatalog.chapters[game.id];
+  const id = escapeHtml(game.id);
+  const launch = chapter ? `
+    <a class="chapter-link" href="assets/chapters/play.html?id=${id}" data-game="${id}">
+      <span class="chapter-badge" data-stars="${id}">${progress(game.id)}</span>
+      <strong>${escapeHtml(chapter.title)}</strong><span>8 关 ›</span>
+    </a>` : "";
+  return `<article class="game-tile">
     <a class="card" data-game="${escapeHtml(game.id)}" href="${escapeHtml(game.entry)}">
       <span class="cover">
         <img src="${escapeHtml(game.cover || "")}" alt="">
@@ -92,16 +121,17 @@ function cardHtml(game) {
           <span class="pill">${escapeHtml(game.category || "游戏")}</span>
         </span>
         <p>${escapeHtml(game.blurb || "")}</p>
-        <span class="play">开始玩</span>
+        <span class="play">${chapter ? "经典模式" : "开始玩"}　›</span>
       </span>
-    </a>`;
+    </a>${launch}</article>`;
 }
 
 function visibleGames() {
   const query = state.query.toLowerCase();
   return collection().filter((game) => {
     const categoryOk = state.category === "全部" || game.category === state.category;
-    const haystack = `${game.title} ${game.blurb || ""} ${game.category} ${(game.tags || []).join(" ")} ${aliases[game.id] || ""} ${game.id}`.toLowerCase();
+    const chapter = ChapterCatalog.chapters[game.id];
+    const haystack = `${game.title} ${game.blurb || ""} ${game.category} ${(game.tags || []).join(" ")} ${aliases[game.id] || ""} ${game.id} ${chapter?.title || ""}`.toLowerCase();
     return categoryOk && (!query || query.split(/\s+/).every(word => haystack.includes(word)));
   });
 }
@@ -139,12 +169,15 @@ async function init() {
   readRecents();
   renderGrid();
   renderAlbum();
+  refreshChapters();
   const album = document.querySelector('#album');
   document.querySelector('#album-open').onclick = () => {renderAlbum();album.showModal();};
   document.querySelector('#album-close').onclick = () => album.close();
   window.addEventListener('pageshow', renderAlbum);
+  window.addEventListener('pageshow', refreshChapters);
   window.addEventListener('storage', e => {
     if (!e.key || e.key.startsWith('childgame.stamps.')) renderAlbum();
+    if (!e.key || e.key.startsWith('childgame.chapter.')) refreshChapters();
   });
 
   filtersEl.addEventListener("click", (event) => {
@@ -172,10 +205,15 @@ async function init() {
     const link = event.target.closest("a[data-game]");
     if (!link) return;
     readRecents(); recents = [link.dataset.game, ...recents.filter(id => id !== link.dataset.game)].slice(0, 6);
-    try { localStorage.setItem(recentKey, JSON.stringify(recents)); } catch { /* Private browsing can disable storage. */ }
+    recentChapters = recentChapters.filter(id => id !== link.dataset.game && recents.includes(id));
+    if (link.pathname.endsWith('/chapters/play.html')) recentChapters.push(link.dataset.game);
+    try {
+      localStorage.setItem(chapterRecentKey, JSON.stringify(recentChapters));
+      localStorage.setItem(recentKey, JSON.stringify(recents));
+    } catch { /* Private browsing can disable storage. */ }
   });
   window.addEventListener("pageshow", () => { readRecents(); renderRecent(); });
-  window.addEventListener("storage", event => { if (event.key === recentKey || event.key === null) { readRecents(); renderRecent(); } });
+  window.addEventListener("storage", event => { if ([recentKey, chapterRecentKey, null].includes(event.key)) { readRecents(); renderRecent(); } });
 }
 
 init();

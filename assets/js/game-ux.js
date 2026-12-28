@@ -85,6 +85,14 @@
     menu = document.createElement('dialog'); menu.id = 'game-tools'; menu.className = 'ux-menu'; menu.setAttribute('aria-labelledby', 'game-tools-title');
     menu.innerHTML = '<h2 id="game-tools-title">更多</h2><div class="ux-tool-list"></div><div class="ux-menu-footer"><button type="button" id="game-tools-close">返回游戏</button></div>';
     const list = menu.querySelector('.ux-tool-list'), sound = document.getElementById('sound');
+    const game = location.pathname.match(/\/games\/([a-z0-9]+)\/(?:index\.html)?$/)?.[1];
+    if (game && !['storm', 'pawarcher'].includes(game)) {
+      const link = document.createElement('a');
+      link.className = 'ux-chapter';
+      link.href = '../../assets/chapters/play.html?id=' + game;
+      link.textContent = '✦　挑战新篇章　·　8 关　›';
+      list.before(link);
+    }
     if (sound) sound.before(more); else (document.querySelector('header') || document.body).append(more);
     for (const id of ['sound','hint','help','rules','shuffle','restart','symbols','check','speed','clear']) {
       const el = document.getElementById(id);

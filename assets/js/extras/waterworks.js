@@ -6,7 +6,7 @@
   const at = (x, y) => y * COLS + x;
   const point = (x, y) => ({ x: X + (x + .5) * CELL, y: Y + (y + .5) * CELL });
   function rand(s) { s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0; return s.rng / 4294967296; }
-  const LEVELS = [
+  const LEVELS = root.Voyage?.courses?.[ID] || [
     { source: 9, tank: 32, route: [[9, 5], [17, 18], [26, 31], [32, 42]], rocks: [] },
     { source: 37, tank: 12, route: [[37, 5], [29, 17], [19, 29], [12, 42]], rocks: [[0, 17, 22, 3]] },
     { source: 8, tank: 34, route: [[8, 5], [15, 16], [34, 26], [34, 42]], rocks: [[0, 21, 25, 3]] },

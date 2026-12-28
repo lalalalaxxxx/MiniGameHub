@@ -8,6 +8,16 @@
 - 只发布 `sw.js` 和其中列出的资源。`archive/` 保存旧页面和素材，用于本地回归。共享引擎仍支持这些旧规则。
 - 维护 [下架配置](tools/retired-games.json) 后运行 `python tools/build_retired.py` 生成旧书签页面，再按离线发布流程构建。运行 `node --test tests/catalog.cjs` 可检查在架清单、旧地址、最近玩过及贴纸。
 
+## 经典游戏的新篇章
+
+除《萌宠弓箭大冒险》和《代号：机械风暴》外，59 款在架游戏各增加 8 关，共 472 关。点大厅卡片下方的篇章名，或在经典游戏的「更多」里点「挑战新篇章」。可以按篇章名搜索，最近玩过会保留入口。
+
+新篇章可以自由选关。暂停、提示和切到后台都会停下计时，部分回合制游戏支持撤销。每款游戏保留一局未完成的进度，换关会替换这一局。通关记录与经典版存档、贴纸册分开，按浏览器和设备保存。清除站点数据会同时清掉这些记录。
+
+- [篇章清单](assets/chapters/catalog.js) 登记标题和玩法，入口为 `assets/chapters/play.html?id=游戏ID`。例如 [星云护航](assets/chapters/play.html?id=shooter)、[山地试车场](assets/chapters/play.html?id=buildracer)、[蜂蜜山谷](assets/chapters/play.html?id=boxtrail)。
+- `node --test --test-concurrency=1 tests/chapters-core.cjs tests/chapters-ui.cjs` 检查各关初始化、解法或模拟操作、渲染、触屏及续玩。设置 `TEST_BROWSER=webkit` 可切换浏览器。离线安装和更新验证见 `tests/offline.cjs`。
+- 规则按玩法分布在 `assets/chapters/` 中。部分动作游戏沿用经典版的物理引擎和绘制函数。编辑公开文件后需要重新构建离线资源清单。
+
 ## 代号：机械风暴
 
 [进入游戏](games/storm/index.html)后，选择普通或挑战难度。第一章「废弃工厂」共五关，依次清剿巡逻机、破坏反应堆、保卫中继塔、回收电芯并撤离、挑战三阶段首领「钢铁巨兽」。五种敌机会从地面和空中进攻。每关可从随机出现的三项强化中选一项，共有八种强化，效果持续到本关结束。

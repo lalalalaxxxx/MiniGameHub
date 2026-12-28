@@ -84,6 +84,19 @@ body.game-ux[data-stamp-theme]{
 }
 
 .game-ux header .ux-more{justify-self:end;width:auto}
+.game-ux .ux-menu .ux-chapter{
+  display:flex;align-items:center;justify-content:center;min-height:46px;
+  margin:10px 0 14px;padding:0 8px;border-radius:15px;
+  font:700 16px system-ui,sans-serif;text-decoration:none;
+  color:#fff;background:linear-gradient(110deg,#34589a,#6944ac);box-shadow:0 4px 0 #342b6444;
+  touch-action:manipulation
+}
+.game-ux .ux-menu .ux-chapter:active{translate:0 2px;box-shadow:none}
+.game-ux .ux-menu :is(a,button,select):focus-visible{outline:3px solid #c57800;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  .game-ux .ux-menu :is(button,.ux-chapter),.game-ux .ux-more{transition:translate .1s,filter .15s,box-shadow .1s}
+  .game-ux button:enabled:active{filter:brightness(1.12) saturate(1.18)}
+}
 .game-ux .ux-next span{position:relative}
 @media(prefers-reduced-motion:no-preference){
   .game-ux .ux-next span::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;border-radius:4px;background:currentColor;opacity:.6;transform-origin:left;animation:next-timer var(--ux-wait) linear both}

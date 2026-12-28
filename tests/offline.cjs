@@ -122,6 +122,15 @@ test('complete offline install, all games/audio, atomic updates, failed update, 
     }
     assert.equal(await lobby.evaluate(async url => (await fetch(url,{headers:{Range:'bytes=99999999-'}})).status,base+narration.path),416);
     if (!supportsAudio) console.log('NOTE this WebKit build has no Web Audio API; verified all offline audio bytes instead of decoding');
+    assert.equal(await lobby.locator('.chapter-link').count(), games.length - 2);
+    for (const id of ['sudoku', 'tankguard', 'aquarium', 'shooter', 'mooninn']) {
+      const chapter = await context.newPage();
+      await chapter.goto(base + 'assets/chapters/play.html?id=' + id);
+      await chapter.waitForFunction(() => window.ChapterGame);
+      await chapter.locator('dialog .primary').click();
+      assert.equal(await chapter.evaluate(() => ChapterGame.snapshot().id), id);
+      await chapter.close();
+    }
     for (const game of games) {
       const page = await context.newPage();
       await page.goto(base + `games/${game}/index.html?v=old-bookmark`);
