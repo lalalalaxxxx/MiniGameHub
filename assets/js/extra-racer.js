@@ -10,38 +10,58 @@
   function label(c,text,x,y,size,color='#24425c'){
     c.textAlign='center';c.fillStyle=color;c.font='bold '+size+'px system-ui';c.fillText(text,x,y);
   }
-  function body(m,type,x,y,spin=0,boost=0){
+  function body(m,type,x,y,spin=0,boost=0,load=0,brake=false,lean=0){
     if(type==='wheel'){
-      m.cylinder(x,y,0,4,59,'#546177');
-      m.box(x,y-14,0,9,27,21,'#4d6e8b',3);
-      for(let j=1;j<=3;j++)m.box(x,y-5*j,0,13,2,23,'#c0dde2',1);
+      const wheel=y-load,spring=22-load;
+      m.cylinder(x,wheel,0,4,59,'#546177');
+      m.box(x,wheel-spring/2,0,9,spring+5,21,'#4d6e8b',2);
+      for(let j=1;j<=4;j++)m.box(x,wheel-spring*j/5,0,13,1.9,23,'#c0dde2',0,[0,0,-.1]);
       for(const side of [-1,1]){
-        m.cylinder(x,y,26*side,17,14,'#202c42',null,1,24);
-        m.cylinder(x,y,33*side,11,2,'#70e1e3');
-        for(let i=0;i<3;i++)m.box(x,y,34*side,3,18,2,'#e9f6ef',1,[0,0,spin+i*PI/3]);
-        m.cylinder(x,y,35*side,4,3,'#f6903b');
+        m.tire(x,wheel,26*side,17,15,spin);
+        m.cylinder(x,wheel,33*side,11,2,'#abeee7');
+        m.cylinder(x,wheel,34*side,9.4,2,'#34435a');
+        for(let i=0;i<3;i++)m.box(x,wheel,35*side,3.2,19,1.6,'#e9f6ef',0,[0,0,spin+i*PI/3]);
+        m.cylinder(x,wheel,36*side,4,3,brake?'#ff5442':'#f6a33b');
       }
     }else if(type==='motor'){
       m.box(x,y,0,43,34,42,'#38465e',5);
       for(let i=-1;i<=1;i++)m.box(x,y+i*9,22,35,5,5,'#c5dee8',2);
       m.box(x+7,y-21,0,10,15,15,'#c6e4ee',2);
+      m.cylinder(x+7,y-29,0,8,5,'#4e7290',[PI/2]);
+      for(let j=-1;j<=1;j++)m.box(x-9,y-17,j*10,13,3,4,'#829db8');
       for(let j=-1;j<=1;j++)m.box(x-20,y,j*12,4,22,6,'#6f8c98',2);
     }else if(type==='frame'){
       m.box(x,y,0,45,45,47,'#ff9c35',5);
       m.box(x,y,24,33,31,4,'#de5b22',2);
       m.box(x,y,26,39,7,4,'#ffd563',2,[0,0,-.71]);
       m.box(x-23,y,0,3,30,36,'#ffc549',1);
-      for(const j of [-12,12])m.box(x-25,y+7,j,4,8,11,'#ff513d',2);
+      for(const side of [-1,1]){
+        const z=14*side;
+        m.box(x,y-22.8,z,36,2,5,'#ffd56b');
+        m.box(x-24,y-13,z,4,5,6,'#5c788c');
+        m.box(x-20,y+18,z,9,4,7,'#a74528');
+        m.box(x+14*side,y-12,26,4,4,2,'#ffe38d');
+      }
+      m.box(x-25,y+14,0,5,5,36,'#4a627e',1);
+      for(const j of [-12,12])m.box(x-25,y+7,j,4,8,11,brake?'#fffcc4':'#ff513d',2);
       for(const j of [-15,15])m.ball(x-24,y,j,2,2,2,'#a0693e');
     }else if(type==='cab'){
       m.box(x,y+11,0,46,23,50,'#1a8299',6);
-      m.ball(x,y-7,0,20,21,21,'#8ac847');
+      for(const side of [-1,1])m.box(x+side*18,y+5,0,4,7,51,'#f8d465',1);
+      m.ball(x+14,y-6,15,5,6,6,'#b2da6e');
+      m.ball(x-17,y+2,0,6,8,18,'#e95645');
+      x+=lean*5;y+=load;
+      m.ball(x,y-7,18,19,19,20,'#8ac847');
+      m.ball(x,y-21,18,19,10,18,'#ff7540');
+      m.box(x+5,y-17,19,36,3,39,'#ffb432',1);
+      m.box(x-18,y-16,18,5,6,14,'#fffad2',2);
       for(const side of [-1,1]){
-        m.ball(x+side*11,y-25,1,6,8,6,'#acd869');
-        m.ball(x+side*8,y-10,18,3,4,3,'#273453');
+        m.ball(x+side*11,y-27,18,6,8,6,'#acd869');
+        m.ball(x+side*8,y-10,36,3,4,3,'#273453');
+        m.ball(x+side*8-1,y-11,39,1.1,1.2,.8,'#fffde1');
       }
-      m.ball(x,y,19,10,7,4,'#c4f589');
-      for(const j of [-4,4])m.ball(x+j,y,23,2,2,1,'#3d6b4f');
+      m.ball(x,y,37,10,7,4,'#c4f589');
+      for(const j of [-4,4])m.ball(x+j,y,41,2,2,1,'#3d6b4f');
       m.box(x,y+15,25,28,5,3,'#ffd667',1);
     }else if(type==='rocket'){
       const axis=[0,PI/2];
@@ -49,7 +69,11 @@
       m.cylinder(x+19,y,0,15,14,'#ff5449',axis,.1);
       m.cylinder(x-22,y,0,17,7,'#ff5142',axis);
       m.cylinder(x-26,y,0,12,4,'#512f48',axis);
-      if(boost)m.cylinder(x-27-boost/2,y,0,13,boost,'#ffc52e',[0,-PI/2],.02);
+      if(boost){
+        m.cylinder(x-27-boost/2,y,0,13,boost,'#ff8733',[0,-PI/2],.02);
+        m.cylinder(x-27-boost*.36,y,3,12,boost*.72,'#ffe347',[0,-PI/2],.02);
+        m.cylinder(x-27-boost*.23,y,5,10,boost*.46,'#fff6c2',[0,-PI/2],.02);
+      }
     }
   }
   function landscape(c,level){
@@ -180,14 +204,32 @@
       c.strokeStyle='#d77b25';c.lineWidth=5;c.strokeText('★',0,17);
       c.fillStyle='#ffe443';c.fillText('★',0,17);c.restore();
     });
-    for(const wheel of parts.wheels){
-      const x=car.x+wheel.x*cos(car.angle)-wheel.y*sin(car.angle),g=G.ground(s.level,x);
-      if(g){const p=project(x,g.y);A.shadow(c,p.x,p.y,48*p.k,17*p.k);}
-    }
+    const co=cos(car.angle),si=sin(car.angle);
+    const travel=parts.wheels.map((w,i)=>{
+      const x=car.x+w.x*co-w.y*si,y=car.y+w.x*si+w.y*co,g=G.ground(s.level,x);
+      // Contact length is measured on the suspension axis against the slope normal.
+      const projection=g?co+si*g.slope:0;
+      const load=g&&projection>.4?max(-4,min(9,(y+17*Math.hypot(1,g.slope)-g.y)/projection)):-4;
+      if(g)for(const side of [-1,1]){
+        const p=project(x,g.y,26*side),distance=max(0,g.y-y-17);
+        c.save();c.globalAlpha=max(.08,1-distance/92);
+        A.shadow(c,p.x,p.y,21*p.k,9*p.k);c.restore();
+        if(!v.reduced&&distance<2&&(s.keys.brake||car.boosting)&&abs(car.vx)>50){
+          for(let j=0;j<3;j++){
+            const t=(s.t*4+i*.7+j/3)%1;
+            const a=project(x-13-car.vx*.22*t,g.y-4-12*t,26*side+side*8*t);
+            c.fillStyle='#fbe1b887';c.beginPath();c.arc(a.x,a.y,(1-t)*5*a.k,0,7);c.fill();
+          }
+        }
+      }
+      return A.follow(car,'axle'+i,load,s.t,38,v.reduced);
+    });
     if(!studio)studio=new A.Studio(384,364,1.4);
     studio.clear(pitch,yaw,car.angle,D*zoom/center.k);
-    for(const part of parts.body)body(studio,part.type,part.x,part.y,0,car.boosting?38+(v.reduced?0:sin(s.t*40)*9):0);
-    for(const wheel of parts.wheels)body(studio,'wheel',wheel.x,wheel.y,car.spin);
+    const lean=v.reduced?0:A.follow(car,'head',min(1,max(-1,car.omega*.35+(s.keys.brake?.75:car.boosting?-.45:0))),s.t,13);
+    const dip=v.reduced?0:A.follow(car,'seat',min(4,max(-3,-car.vy/95+car.impact*4)),s.t,19);
+    for(const part of parts.body)body(studio,part.type,part.x,part.y,0,car.boosting?38+(v.reduced?0:sin(s.t*40)*9):0,dip,s.keys.brake,lean);
+    parts.wheels.forEach((wheel,i)=>body(studio,'wheel',wheel.x,wheel.y,car.spin,0,travel[i],s.keys.brake));
     const k=center.k;
     c.drawImage(studio.finish(),center.x-192*k,center.y-182*k,384*k,364*k);
     A.paint(c,30,28,660,101,26,'#173553dd');

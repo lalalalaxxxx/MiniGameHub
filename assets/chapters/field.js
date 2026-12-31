@@ -639,7 +639,29 @@
         const k = s.board[i];
         if (k >= 0) marble(x, y, 28, k, s.friends.includes(i));
       });
+      const art = globalThis.Extra3D;
       B(287, 633, 146, 50, 24, '#13244388', '#9fcffea0');
+      if (art) {
+        const recoil = s.shot && !reduced?.matches ? Math.max(0, 1 - dist(360, 640, s.shot.x, s.shot.y) / 116) : 0;
+        art.model(ctx(), 'launcher', 360, 665, 160, 82, [-.37], m => {
+          m.box(0, 4, 0, 133, 37, 49, '#19477b', 14);
+          for (const d of [-1, 1]) {
+            m.cylinder(d * 52, 2, 15, 17, 14, '#78c8ca');
+            m.cylinder(d * 52, 2, 23, 12, 6, '#205288');
+            m.cylinder(d * 52, 2, 29, 7, 6, gold);
+          }
+        });
+        art.pivot(ctx(), 360, 651, s.angle, () => {
+          art.model(ctx(), 'fork', 0, -14 + recoil * 16, 127, 118, [-.17], m => {
+            m.ball(0, 11, -6, 48, 40, 35, '#3a84bb');
+            m.ball(0, 10, 18, 36, 33, 17, '#0a3056');
+            for (const d of [-1, 1]) {
+              m.box(d * 37, -10, 16, 15, 54, 23, gold, 6);
+              m.box(d * 37, -34, 16, 19, 11, 27, '#f58050', 3);
+            }
+          });
+        });
+      }
       if (!s.shot) {
         // Reuse the real wall/collision rules and mark the actual landing cell.
         const b = shot(s);
@@ -657,12 +679,23 @@
           if (linked.length >= 3) for (let j of linked) O(...roof.at(j), 29, null, gold, 4);
         }
         marble(360, 648, 34, s.ball);
-      } else marble(s.shot.x, s.shot.y, 28, s.shot.k);
+      } else {
+        const b = s.shot;
+        const squeeze = reduced?.matches ? 0 : Math.max(0, 1 - Math.min(b.x - 120, 600 - b.x) / 22);
+        const turn = reduced?.matches ? 0 : (b.x - 360) / 28;
+        ctx().save();
+        ctx().translate(b.x, b.y);
+        ctx().scale(1 - squeeze * .15, 1 + squeeze * .12);
+        ctx().rotate(turn);
+        marble(0, 0, 28, b.k);
+        ctx().restore();
+      }
       B(500, 627, 180, 65, 31, '#11315fdd', '#8baaea', 2);
       marble(539, 659, 25, s.next);
       T('换球', 615, 660, 27);
     },
   });
+  const ballMotion = new WeakMap();
   function paddle(s, x) {
     s.x = clamp(x, 104, 616);
   }
@@ -707,6 +740,16 @@
       if (!a) return;
       let px = a.x,
         py = a.y;
+      let motion = ballMotion.get(a);
+      if (!motion) {
+        motion = { trail: [], hit: -1, offset: 0, roll: 0 };
+        ballMotion.set(a, motion);
+      }
+      if (!reduced?.matches) {
+        motion.roll += a.vx * d / 12;
+        motion.trail.push([px, py]);
+        if (motion.trail.length > 7) motion.trail.shift();
+      }
       a.x += a.vx * d;
       a.y += a.vy * d;
       if (a.x < 54 || a.x > 666) {
@@ -718,7 +761,9 @@
         a.vy = Math.abs(a.vy);
       }
       if (a.vy > 0 && py < 600 && a.y >= 600 && Math.abs(s.x - a.x) < 84) {
-        let angle = ((a.x - s.x) / 84) * 1.13;
+        motion.hit = s.t;
+        motion.offset = (a.x - s.x) / 84;
+        let angle = motion.offset * 1.13;
         a.vx = Math.sin(angle) * s.v;
         a.vy = -Math.cos(angle) * s.v;
       }
@@ -759,14 +804,18 @@
           art.model(ctx(), 'brick-' + color, b.x, b.y, 77, 41, [-.27], m => {
             m.box(0, 0, 0, 72, 29, 24, color, 6);
             m.box(0, -8, 12, 54, 3, 1, '#f3ffff', 1);
+            for (const d of [-1, 1]) {
+              m.box(27 * d, 2, 12, 7, 12, 3, '#ffffff', 2, [0, 0, d * .5]);
+              m.box(20 * d, 2, 12, 3, 10, 3, '#b0e9ed', 1, [0, 0, d * .5]);
+            }
           });
           if (label) T(label, b.x, b.y + 3, 21, ink);
         } else tile(b.x, b.y, 72, 31, color, label, 21);
       }
       const b = s.ball || { x: s.x, y: 592 };
+      const motion = !reduced?.matches && ballMotion.get(b);
       if (s.ball) {
-        for (let i = 1; i <= 6; i++)
-          O(b.x - b.vx * i * .014, b.y - b.vy * i * .014, 10 - i, '#aee6ff62');
+        if (motion) motion.trail.forEach(([u, v], i) => O(u, v, i + 3, '#aee6ff62'));
       } else {
         for (let i = 1; i < 8; i++) {
           const x = b.x + i * .39 * 27;
@@ -774,15 +823,31 @@
         }
       }
       if (art) {
-        art.model(ctx(), 'paddle', s.x, 623, 166, 48, [-.4], m => {
-          m.box(0, 0, 0, 150, 23, 34, '#eff6fb', 8);
-          for (let i of [-1, 1]) m.box(i * 60, 0, 0, 31, 26, 36, coral, 8);
-          m.box(0, 0, 16, 83, 12, 6, '#3874af', 3);
-          for (let i of [-1, 0, 1]) m.box(i * 12, 0, 20, 6, 8, 2, gold, 1);
+        const age = motion ? clamp((s.t - motion.hit) / .19, 0, 1) : 1;
+        const kick = Math.sin(age * Math.PI * 2) * (1 - age);
+        const offset = motion ? motion.offset : 0;
+        const track = art.follow(s, 'carriage', s.x, s.t, 22, reduced?.matches);
+        const travel = clamp(track - s.x, -23, 23);
+        art.pivot(ctx(), s.x, 623 + kick * 7, kick * offset * .16, () => {
+          art.model(ctx(), 'paddle', 0, 0, 166, 48, [-.4], m => {
+            m.box(0, 0, 0, 150, 23, 34, '#eff6fb', 8);
+            for (let i of [-1, 1]) m.box(i * 60, 0, 0, 31, 26, 36, coral, 8);
+            m.box(0, 0, 16, 83, 12, 6, '#3874af', 3);
+          });
+          for (const i of [-1, 0, 1]) B(i * 11 - 3 + travel, 3, 6, 8, 2, gold);
+          for (const d of [-1, 1]) {
+            const depth = kick * (1 + offset * d) * 4;
+            B(59 * d - 9, -6 - depth, 18, 5, 2, '#ffe4bb');
+            B(59 * d - 9, 3 - depth, 18, 4, 2, '#c9364f');
+          }
         });
       } else tile(s.x, 623, 149, 22, gold);
       glow(b.x, b.y, 31, '#ffedb68a');
       orb(b.x, b.y, 12, white);
+      if (motion) {
+        const a = motion.roll;
+        O(b.x + Math.cos(a) * 6, b.y + Math.sin(a) * 6, 3.7, '#468ad5');
+      }
     },
   });
   function hook(s) {
@@ -819,6 +884,7 @@
     },
     key(s, k) {
       if (k === 'A' && s.mode === 0) {
+        s.swingTime ??= s.t;
         s.mode = 1;
         s.left--;
       } else if (k === 'B' && s.cargo) s.cargo = null;
@@ -826,7 +892,8 @@
     },
     step(s, d) {
       if (!s.mode) {
-        s.angle = 1.17 * Math.sin(s.t * (1.37 + s.l * 0.068));
+        s.swingTime = (s.swingTime ?? s.t - d) + d;
+        s.angle = 1.17 * Math.sin(s.swingTime * (1.37 + s.l * 0.068));
         return;
       }
       s.len += d * (s.mode === 1 ? 482 : s.cargo ? [-182, -243, -341][s.cargo.k] : -521);
@@ -852,16 +919,15 @@
     },
     draw(s) {
       s.goal = '价值 ' + s.score + ' / ' + s.need;
-      base(s, s.goal + '　 ·　 余 ' + s.left + ' 钩');
+      base(s);
+      T(s.goal + '　 ·　 余 ' + s.left + ' 钩', 360, 43, 29, white, 635);
       B(30, 179, 660, 493, 26, grad(179, 493, '#84543f', '#291e3f'));
-      const art = globalThis.Extra3D;
       for (let i = 0; i < 65; i++)
         O(43 + ((i * 199) % 630), 192 + ((i * 111) % 452), 3 + (i % 7), '#fcc6891f');
       for (let i = 0; i < 9; i++) {
         B(33 + i * 73, 175, 70, 22, 6, '#a96844', '#663f40', 3);
         O(49 + i * 73, 186, 4, '#452f46');
       }
-      const [x, y] = hook(s);
       if (!s.mode) {
         const dx = Math.sin(s.angle), dy = Math.cos(s.angle);
         const reach = Math.min(313 / (Math.abs(dx) || 1e-6), 542 / dy);
@@ -878,46 +944,12 @@
           O(mark.x, mark.y, mark.r + 10, color + '41', color, 4);
         }
       }
-      function ore(a, x, y) {
-        const color = ['#adbacf', gold, violet][a.k];
-        if (art) {
-          art.shadow(ctx(), x + 5, y + a.r * .8, a.r * 1.2, a.r * .45);
-          art.model(ctx(), 'ore' + a.k, x, y, 95, 95, [-.19, .09, -.13], m => {
-            if (!a.k) {
-              m.box(0, 1, 0, 62, 61, 54, '#8995aa', 16, [.2, .2, .4]);
-              m.box(-14, 3, 4, 45, 60, 52, color, 16, [.4, -.2, .2]);
-            } else {
-              m.cylinder(0, 0, -7, 26, 20, a.k === 1 ? '#fba629' : '#9951eb', [], 1.3, 7);
-              m.cylinder(0, 0, 9, 34, 13, color, [], .68, 7);
-              m.cylinder(0, 0, 16, 22, 3, a.k === 1 ? '#ffe689' : '#debdff', [], 1, 7);
-            }
-          }, a.r / 35);
-          if (a.k) star(x + 18, y - 22, 8, white);
-        } else bead(x, y, a.r, color);
-        T(a.price, x, y, 22, ink);
+      for (const a of s.ores) {
+        MinerRig.ore(ctx(), ['stone','gold','violet'][a.k], a.x, a.y, a.r, reduced.matches ? 0 : s.t, a.y);
+        B(a.x-24, a.y+a.r-9, 48, 23, 10, '#171f3fe8');
+        T(a.price, a.x, a.y+a.r+2, 19, white);
       }
-      s.ores.forEach((a) => ore(a, a.x, a.y));
-      L(360, 113, x, y, ink, 8);
-      L(360, 113, x, y, gold, 3);
-      if (art) {
-        art.model(ctx(), 'spool', 360, 113, 142, 62, [-.14], m => {
-          m.box(0, 0, 0, 119, 29, 28, '#293a57', 9);
-          for (let i of [-1, 1]) m.cylinder(i * 44, 0, 16, 8, 9, '#74eaff');
-          m.cylinder(0, 0, 0, 26, 34, coral);
-          m.cylinder(0, 0, 20, 18, 9, '#fff0ac');
-          m.cylinder(0, 0, 27, 8, 7, '#9c5136', [], 1, 6);
-        });
-      } else bead(360, 113, 23, coral);
-      transform(x, y, -s.angle, 1, () => {
-        const spread = s.cargo ? 16 : 27;
-        for (const dir of [-1, 1]) {
-          L(0, -8, dir * spread, 8, white, 9);
-          L(dir * spread, 8, dir * (spread - 3), 22, '#7ec2e7', 9);
-          L(dir * (spread - 3), 22, dir * (spread - 13), 25, gold, 7);
-        }
-        orb(0, -8, 11, '#67ddfa');
-      });
-      if (s.cargo) ore(s.cargo, x, y);
+      MinerRig.draw(ctx(), s, true, reduced.matches);
     },
   });
 
@@ -989,7 +1021,7 @@
       let p = swing(s, s.t),
         [x, y] = s.drop ? flight(s, s.drop, s.air) : [p.x, p.y];
       for (let i = 0; i < 24 && s.wind; i++) {
-        let a = (((i * 177 + s.t * s.wind) % 720) + 720) % 720;
+        let a = (((i * 177 + (reduced?.matches ? 0 : s.t) * s.wind) % 720) + 720) % 720;
         L(a, 152 + i * 16, a + Math.sign(s.wind) * 22, 152 + i * 16, '#ffffff54', 3);
       }
       const art = globalThis.Extra3D;
@@ -1006,28 +1038,51 @@
       orb(360, 102, 19, gold);
       B(s.target - 87, 651, 174, 21, 11, '#13345ba3');
       if (linedUp) glow(s.target, 550, 148, '#fff986f4');
+      const appetite = reduced?.matches ? +linedUp : clamp(1 - Math.abs(landing(s, s.drop || p) - s.target) / 100, 0, 1);
+      const opening = appetite * (s.drop ? 1 + clamp((y - 410) / 200, 0, 1) : 1);
       if (art) {
         art.model(ctx(), 'taster' + linedUp + (s.l % 3), s.target, 582, 194, 167, [-.06], m => {
           const body = [mint, blue, violet][s.l % 3];
           m.ball(0, 0, -4, 77, 67, 57, body);
           for (const dir of [-1, 1]) {
-            m.ball(dir * 50, -55, -9, 19, 25, 18, linedUp ? gold : body, [0, 0, dir * .4]);
             m.ball(dir * 29, -27, 42, 24, 25, 23, '#fff9e6');
-            m.ball(dir * 29, -33, 62, 10, 14, 9, ink);
-            m.ball(dir * 29 - 4, -39, 70, 4, 4, 3, white);
             m.ball(dir * 54, 5, 38, 11, 5, 5, '#ff8c99');
             m.ball(dir * 40, 58, 2, 24, 12, 19, body);
           }
         });
+        for (const d of [-1, 1]) {
+          const gx = s.target + d * 29, gy = 558, body = [mint, blue, violet][s.l % 3];
+          const gaze = Math.atan2(y - gy, x - gx);
+          const px = gx + (reduced?.matches ? 0 : Math.cos(gaze) * 10);
+          const py = gy + (reduced?.matches ? -6 : Math.sin(gaze) * 9);
+          E(px, py, 10, 13, ink);
+          O(px - 3, py - 5, 4, white);
+          art.pivot(ctx(), s.target + d * 49, 541, d * (.86 - appetite * .62), () => {
+            art.model(ctx(), 'ear-' + body + linedUp, 0, -12, 47, 62, [-.16], m => {
+              m.ball(0, 0, 0, 17, 24, 14, linedUp ? gold : body);
+              m.ball(0, -3, 10, 9, 14, 5, linedUp ? '#fffba9' : pink);
+            });
+          });
+        }
       } else pet(s.target, 587, 78, mint, s.l % 3);
-      E(s.target, 613, 51, linedUp ? 28 : 21, ink);
-      E(s.target, 621, 26, 10, pink);
+      E(s.target, 613, 47 + appetite * 5, 17 + opening * 10, ink);
+      E(s.target, 620 + opening * 5, 25 + opening * 3, 8 + opening * 2, pink);
+      for (const d of [-1, 1]) E(s.target + d * 24, 602 - opening * 8, 6, 5, white);
       if (art) {
-        transform(x, y, s.drop ? s.air * 5 : -.24 + (x - 360) * .003, 1, () => {
+        const spin = s.drop ? -.24 + (s.drop.x - 360) * .003 + s.air * s.drop.vx / 70 : -.24 + (x - 360) * .003;
+        transform(x, y, reduced?.matches ? 0 : spin, 1, () => {
+          for (const d of [-1, 1]) {
+            const flutter = reduced?.matches ? 0 : Math.sin(s.t * 16 + d) * .14 + (s.drop ? s.drop.vx : p.vx) * .0006;
+            art.pivot(ctx(), 30 * d, 0, flutter, () => {
+              art.model(ctx(), 'wrapper-' + d, 15 * d, 0, 41, 54, [-.17], m => {
+                m.cylinder(0, 0, 0, 6, 26, '#ffd45b', [0, d * Math.PI / 2], 3.1, 8);
+                m.cylinder(10 * d, 0, 0, 17, 4, '#fb9663', [0, d * Math.PI / 2], 1.06, 8);
+              });
+            });
+          }
           art.model(ctx(), 'wrapped', 0, 0, 128, 78, [-.1], m => {
             m.ball(0, 0, 0, 34, 29, 30, coral);
             for (const i of [-1, 1]) {
-              m.cylinder(i * 44, 0, 0, 6, 23, '#ffd45b', [0, i * Math.PI / 2], 3, 7);
               m.ball(i * 32, 0, 0, 7, 12, 11, '#fb7986');
             }
             m.cylinder(0, 0, 28, 14, 8, '#fff0c9');
@@ -1073,7 +1128,9 @@
       s.goal = '架桥 ' + s.score + ' / ' + s.n + '　　♥ ' + s.hp;
       base(s, s.goal, '指针进入绿区时架桥');
       let yes = gateOpen(s, s.score),
-        frac = s.score + (s.walk ? 1 - s.walk / 0.76 : 0);
+        progress = s.walk ? 1 - s.walk / .76 : 0,
+        walking = s.walk && !reduced?.matches,
+        frac = s.score + (walking ? progress * progress * (3 - 2 * progress) : progress);
       const art = globalThis.Extra3D;
       const ready = yes && !s.walk;
       B(119, 101, 482, 38, 18, ink);
@@ -1103,12 +1160,16 @@
             for (let height of [0, 9])
               L(x + 42, y + height, x + 210, y + height - 27, '#513c3f', 7);
             for (let t = 0; t < 8; t++) {
-              const a = x + 57 + 20 * t, b = y - 3 - t * 3.2;
-              const color = crossed ? '#ffcc6b' : mint;
+              const built = walking && i === s.score ? clamp((progress - t * .034) * 10, 0, 1) : 1;
+              const a = x + 57 + 20 * t;
+              const sag = walking && i === s.score ? Math.max(0, 1 - Math.abs(a - 194) / 92) * 4 : 0;
+              const b = y - 3 - t * 3.2 + sag + Math.sin(built * Math.PI) * 9;
+              const color = crossed && built > .5 ? '#ffcc6b' : mint;
               if (art) {
                 art.model(ctx(), 'plank-' + color, a, b, 25, 49, [-.48, 0, -.16], m => {
                   m.box(0, 0, 0, 18, 11, 50, color, 3);
-                  m.box(0, -6, 16, 5, 2, 5, '#885635', 1);
+                  for (const end of [-1, 1]) m.cylinder(0, -6, end * 16, 2.4, 3, '#885635', [Math.PI / 2]);
+                  m.box(-3, -6, 0, 1, 1, 22, '#ba7935');
                 });
               } else tile(a, b, 18, 27, color);
             }
@@ -1137,30 +1198,50 @@
           star(x + 18, y - 94, 10);
         }
       }
-      const y = 525 - Math.sin((s.walk / 0.76) * Math.PI) * 24;
+      const step = walking ? Math.sin(progress * Math.PI) : 0;
+      const phase = progress * Math.PI * 6;
+      const push = step * Math.sin(phase);
+      const y = 528 + step * 3;
       if (art) {
-        art.shadow(ctx(), 197, 561, 57, 15);
-        art.model(ctx(), 'snail', 193, y, 159, 132, [-.16, -.12], m => {
-          m.ball(1, 13, 0, 63, 18, 25, gold);
-          m.ball(42, 1, 0, 22, 28, 20, gold);
-          m.ball(-13, -13, 0, 43, 43, 30, '#ed725f');
-          m.cylinder(-13, -13, 23, 34, 11, '#ffb367', [], .94, 32);
-          for (let i of [-1, 1])
-            m.ball(44 + i * 11, 1, 17, 5, 3, 3, coral);
-        });
-        for (let i = 1; i < 55; i++) {
-          const a = i * .167, r = i * .49;
-          O(176 + r * Math.cos(a), y - 9 + r * Math.sin(a), 3.1, '#c3463d');
+        art.shadow(ctx(), 197, 561, 65, 15);
+        for (let i = 0; i < 10; i++) {
+          const wave = step * Math.sin(phase - i * .95);
+          E(143 + i * 11 + wave * 3, y + 23 - wave * 3, 14, 9, '#e99944');
+          E(143 + i * 11 + wave * 3, y + 19 - wave * 3, 14, 8, gold);
         }
-        E(235, y + 5, 5, 3, '#7c4039');
+        art.model(ctx(), 'snail-foot', 193, y + 12, 154, 55, [-.16, -.12], m => {
+          m.ball(1, 1, 0, 63, 17, 25, gold);
+          for (let j = -2; j <= 2; j++) m.ball(j * 18, 7, 21, 6, 3, 3, '#ffbd50');
+        });
+        art.pivot(ctx(), 179 + push * 3, y - 13 - push * 3, push * .14, () => {
+          art.model(ctx(), 'snail-shell', 0, 0, 112, 112, [-.16, -.12], m => {
+            m.ball(0, 0, 0, 43, 43, 30, '#ed725f');
+            m.cylinder(0, 0, 23, 34, 11, '#ffb367', [], .94, 40);
+            for (let j = 0; j < 18; j++) {
+              const a = j * Math.PI / 9;
+              m.ball(36 * Math.cos(a), 36 * Math.sin(a), 21, 3, 3, 3, '#ffed89');
+            }
+          });
+          for (let i = 1; i < 55; i++) {
+            const a = i * .167, r = i * .49;
+            O(-3 + r * Math.cos(a), 4 + r * Math.sin(a), 3.1, '#c3463d');
+          }
+        });
+        art.model(ctx(), 'snail-head', 235 + push * 5, y - push * 3, 64, 70, [-.16], m => {
+          m.ball(0, 0, 0, 22, 28, 20, gold);
+          for (const i of [-1, 1]) m.ball(i * 12, 0, 17, 5, 3, 3, coral);
+        });
+        E(235 + push * 5, y + 5 - push * 3, 5, 3, '#7c4039');
       } else {
         E(193, y + 13, 58, 18, gold);
         bead(178, y - 12, 39, '#ffa37c', '◎');
       }
       for (let x of [219, 245]) {
-        L(232, y - 8, x, y - 35, gold, 8);
-        orb(x, y - 35, 12, white);
-        eye(x + 3, y - 35, 7);
+        const bend = reduced?.matches ? 0 : Math.sin(s.t * 4 + x) * 2 - push * 5;
+        const height = y - 35 + bend * .55 - (ready && !reduced?.matches ? 4 : 0);
+        L(232 + push * 5, y - 8, x + bend, height, gold, 8);
+        orb(x + bend, height, 12, white);
+        eye(x + bend + (ready ? 4 : 1), height - (s.walk ? 0 : 3), 7);
       }
     },
   });

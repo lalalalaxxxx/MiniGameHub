@@ -62,7 +62,10 @@
   function create(level = 0, seed = 1) { level = Number.isFinite(level) ? Math.max(0, Math.min(MAPS.length-1, Math.floor(level))) : 0; seed >>>= 0; const s = { v: 1, id: ID, level, seed, rng: seed, phase: 'playing', score: 0, stars: 0, moves: 0, t: 0, bits: MAPS[level].start, selected: 0, par: 0, pulse: 0, anims: [] }; s.par = solve(s).length; return s; }
   function center(s, index) { return point(MAPS[s.level].mirrors[index]); }
   const angle = b => b ? Math.PI / 4 : -Math.PI / 4;
-  const ease = t => 1 - Math.pow(1 - Math.min(1, t / .28), 3);
+  const ease = t => {
+    const k=Math.min(1,t/.28)-1;
+    return 1+2.15*k**3+1.15*k**2;
+  };
   function rotate(s, index) {
     if (!Number.isInteger(index) || index < 0 || index >= MAPS[s.level].mirrors.length) return { ok: false, events: [] };
     const old = s.anims.find(a => a.index === index), before = angle((s.bits >> index) & 1), from = old ? old.from + (before - old.from) * ease(old.t) : before, wasLit = light(s).lit;
@@ -108,22 +111,39 @@
     }
     for (const [width, color] of [[24,'#ffdb5c0c'],[12,'#ffdc6626'],[5,'#ffdd71'],[2,'#fff6c6']]) { c.lineWidth = width; c.strokeStyle = color; c.beginPath(); for (const r of ray.segments) { c.moveTo(r.x1, r.y1); c.lineTo(r.x2, r.y2); } c.stroke(); }
     if (pulse > 0) { const progress = (1 - pulse / .65) * 25; for (const r of ray.segments) if (Math.abs(r.depth - progress) < 1.6) { const f = Math.max(0, Math.min(1, progress - r.depth + 1)); star(c, r.x1 + (r.x2 - r.x1) * f, r.y1 + (r.y2 - r.y1) * f, 7, '#fff9d8'); } }
-    for (const [cell, orientation] of m.prisms) { const p = point(cell); c.save(); c.translate(p.x, p.y); c.fillStyle = '#98e7ec'; c.beginPath(); c.moveTo(0,-37); c.lineTo(32,-7); c.lineTo(23,31); c.lineTo(-23,31); c.lineTo(-32,-7); c.closePath(); c.fill(); c.strokeStyle = '#e9ffff'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#49b7cb'; c.beginPath(); c.moveTo(0,-37); c.lineTo(0,31); c.lineTo(23,31); c.lineTo(32,-7); c.closePath(); c.fill(); c.strokeStyle = '#efffff'; c.lineWidth = 5; c.beginPath(); c.moveTo(-17, orientation ? -17 : 17); c.lineTo(17, orientation ? 17 : -17); c.stroke(); c.restore(); }
+    for (const [cell, orientation] of m.prisms) { const p = point(cell); c.save(); c.translate(p.x, p.y); c.fillStyle = '#98e7ec'; c.beginPath(); c.moveTo(0,-37); c.lineTo(32,-7); c.lineTo(23,31); c.lineTo(-23,31); c.lineTo(-32,-7); c.closePath(); c.fill(); c.strokeStyle = '#e9ffff'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#49b7cb'; c.beginPath(); c.moveTo(0,-37); c.lineTo(0,31); c.lineTo(23,31); c.lineTo(32,-7); c.closePath(); c.fill(); const rim=[[0,-37],[32,-7],[23,31],[-23,31],[-32,-7]];
+      for(let j=0;j<5;j++){
+        c.beginPath();c.moveTo(-5,-3);c.lineTo(...rim[j]);c.lineTo(...rim[(j+1)%5]);
+        c.fillStyle=['#ffffff70','#00598766','#04669066','#58a1ff66','#ffffffab'][j];c.fill();
+      }
+      c.strokeStyle = '#efffff'; c.lineWidth = 5; c.beginPath(); c.moveTo(-17, orientation ? -17 : 17); c.lineTo(17, orientation ? 17 : -17); c.stroke(); c.restore(); }
     m.mirrors.forEach((cell, i) => { const p = point(cell), a = s.anims.find(a => a.index === i), target = angle((s.bits >> i) & 1), theta = a && !view.reduced ? a.from + (target - a.from) * ease(a.t + endAge) : target; c.save(); c.translate(p.x, p.y); c.fillStyle = '#132d3e'; c.beginPath(); c.arc(0,7,44,0,7); c.fill(); c.fillStyle = '#547b87'; c.beginPath(); c.arc(0,0,42,0,7); c.fill(); if(root.Extra3D){
       const active=ray.reached.includes(cell);
       root.Extra3D.model(c,'rotor'+active,0,0,108,108,[.15],kit=>{
         kit.cylinder(0,0,-3,48,13,'#11233d',null,1,32);
         kit.cylinder(0,0,1,45,8,active?'#f4a959':'#749abf',null,1,32);
         kit.cylinder(0,0,5,37,5,active?'#734a48':'#233f63',null,1,32);
-        for(const d of [-1,1])kit.ball(d*41,0,6,3,3,3,'#ffeeae');
+        for(let i=0;i<16;i++){
+          const a=i*Math.PI/8;
+          kit.box(Math.cos(a)*41,Math.sin(a)*41,6,i%4?4:7,2.8,3,i%4?'#355274':'#ffefae',1,[0,0,a]);
+        }
+        kit.cylinder(0,0,7,15,4,'#a1bdd0');
       });
     }
     if (s.selected === i) { c.strokeStyle = '#fff3ac'; c.lineWidth = 4; c.beginPath(); c.arc(0,0,48,0,7); c.stroke(); } c.rotate(theta);
     if(root.Extra3D)root.Extra3D.model(c,'mirror',0,0,112,45,[.46],kit=>{
       kit.box(0,0,0,98,16,19,'#86d6ff',6);
       kit.box(0,0,8,83,11,6,'#e7ffff',2);
-      for(const d of [-1,1])kit.box(d*46,0,2,7,22,19,'#f8c370',3);
-    });else {rr(c,-47,-9,94,18,8,'#d8f4f5'); rr(c,-43,-7,86,5,2,'#fff'); rr(c,-43,4,86,4,2,'#7aadc1');} c.restore(); c.fillStyle = '#cde5e3'; c.font = 'bold 17px sans-serif'; c.textAlign = 'center'; c.fillText(i + 1,p.x,p.y + 55); });
+      for(const d of [-1,1]){
+        kit.box(d*46,0,2,7,22,19,'#f8c370',3);
+        kit.cylinder(d*46,0,12,2.5,3,'#8e4c39');
+      }
+    });else {rr(c,-47,-9,94,18,8,'#d8f4f5'); rr(c,-43,-7,86,5,2,'#fff'); rr(c,-43,4,86,4,2,'#7aadc1');}
+      if(a&&!view.reduced){
+        const x=-38+76*Math.min(1,(a.t+endAge)/.28);
+        c.strokeStyle='#fffbd5';c.lineWidth=6;c.beginPath();c.moveTo(x+2,-13);c.lineTo(x-3,2);c.stroke();
+      }
+      c.restore(); c.fillStyle = '#cde5e3'; c.font = 'bold 17px sans-serif'; c.textAlign = 'center'; c.fillText(i + 1,p.x,p.y + 55); });
     for (const cell of m.targets) { const p = point(cell), on = ray.lit.includes(cell), bloom = on ? pulse / .65 : 0; if (on) { c.fillStyle = '#ffdf7920'; c.beginPath(); c.arc(p.x,p.y,48 + bloom * 5,0,7); c.fill(); } rr(c,p.x - 32,p.y - 31,64,70,17,on ? '#fce3a72e' : '#193447'); c.strokeStyle = on ? '#ffe8a4' : '#8eafb8'; c.lineWidth = 3; c.beginPath(); c.roundRect(p.x-32,p.y-31,64,70,17); c.stroke(); rr(c,p.x-25,p.y-39,50,11,4,on ? '#f4d184' : '#70949d'); star(c,p.x,p.y + 1,24 + bloom * 4,on ? '#ffe99c' : '#668b9b'); if (on) { c.fillStyle = '#ae7c3d'; c.beginPath(); c.arc(p.x-6,p.y,2,0,7); c.arc(p.x+6,p.y,2,0,7); c.fill(); } }
     const source = point(m.source[1] * N + m.source[0]); c.save(); c.translate(source.x,source.y); c.rotate(m.source[2]*Math.PI/2); rr(c,-37,-31,65,62,17,'#9c783d'); rr(c,-32,-26,53,50,12,'#f2cc72'); rr(c,-23,-19,34,38,9,'#fff2b0'); c.fillStyle='#ffe69b'; c.beginPath(); c.moveTo(29,-13); c.lineTo(45,0); c.lineTo(29,13); c.fill(); c.restore();
   }

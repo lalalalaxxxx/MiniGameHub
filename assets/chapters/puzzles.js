@@ -390,10 +390,13 @@
     },
   });
 
+  const numberMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const numberFeedback=new WeakMap();
   add('sudoku', {
     guide: '点空格，再点下方数字。同一行、列和粗框内的数字不能重复。金色格是下一处空位。',
     hint(s) {
       let next = Sudoku.next(s.cells, s.n);
+      if(next)numberFeedback.set(s,{...next,kind:'hint',start:s.t});
       return next
         ? name(square(s), next.index) + ' 可以用' + next.kind + '推理填入 ' + next.value + '。'
         : '找一找还差一个数的行。';
@@ -422,42 +425,62 @@
     tap(s, x, y) {
       const g = grid(s.n, s.n, 540 / s.n, 306),
         i = g.hit(x, y);
-      if (i >= 0 && !s.cells[i]) s.selected = i;
+      if (i >= 0 && !s.cells[i]) {
+        numberFeedback.delete(s);
+        s.selected = i;
+      }
       else if (y > 596) {
         const v = grid(s.n, 1, Math.min(90, 640 / s.n), 647).hit(x, y) + 1;
         if (!v) return false;
+        const hint=numberFeedback.get(s);
+        if(hint?.kind==='hint')s.selected=hint.index;
         if (v !== s.solution[s.selected]) {
+          numberFeedback.set(s,{kind:'wrong',index:s.selected,value:v,start:s.t});
           note(s, '再看看这一行和这一列');
           return false;
         }
+        numberFeedback.set(s,{kind:'placed',index:s.selected,value:v,start:s.t});
         s.cells[s.selected] = v;
         fx(s, ...g.at(s.selected));
         s.selected = s.cells.indexOf(0);
         if (s.selected < 0) win(s);
       } else return false;
     },
+    moving:s=>!numberMotion.matches&&s.t-(numberFeedback.get(s)?.start??-1)<.3,
     draw(s) {
       const g = grid(s.n, s.n, 540 / s.n, 306),
         u = g.u;
+      const pose=numberFeedback.get(s),age=s.t-(pose?.start??-1);
+      const hint=pose?.kind==='hint',selected=hint?pose.index:s.selected;
+      const peers=selected<0?[]:Sudoku.peers(selected,s.n);
+      const allowed=selected<0?[]:Sudoku.candidates(s.cells,selected,s.n);
+      const wrong=pose?.kind==='wrong'&&age<.88;
+      const t=numberMotion.matches?1:clamp(age/.238,0,1);
       s.goal = '还差 ' + s.cells.filter((v) => !v).length + ' 个数字';
       B(82, 28, 556, 556, 20, '#101f39');
       g.each((i, x, y) => {
         const dx = (i % s.n) % (s.n / 2),
           dy = Math.floor(i / s.n) % 2;
-        const active = i === s.selected;
+        const active = i === selected,related=peers.includes(i);
+        const conflict=wrong&&(active||related&&pose.value===s.cells[i]);
         B(
           x - u * 0.48 + (dx === 0 ? 3 : 0),
           y - u * 0.48 + (dy ? 0 : 3),
           u * 0.94 - 2,
           u * 0.94 - 2,
           8,
-          active ? gold : s.cells[i] ? '#d8eaf5' : '#385277',
+          conflict?'#ffafa1':active?gold:s.cells[i]?related?'#beebe5':'#d8eaf5':related?'#42699a':'#385277',
         );
-        T(s.cells[i] || (active ? '?' : ''), x, y, Math.min(52, u * 0.58), ink);
+        const bounce=i===pose?.index&&pose.kind==='placed'?Math.sin(t*Math.PI*2)*(1-t):0;
+        const shake=conflict?Math.sin(t*4*Math.PI)*(1-t)*6:0;
+        const label=s.cells[i]||(active?(hint?pose.value:wrong?'!':'?'):'');
+        T(label,x+shake,y-7*bounce,Math.min(52,u*.58)*(1+.19*bounce),active&&hint?'#90520a':ink);
       });
-      grid(s.n, 1, Math.min(90, 640 / s.n), 647).each((i, x, y) =>
-        tile(x, y, Math.min(78, 596 / s.n), 68, mint, i + 1, 35),
-      );
+      grid(s.n, 1, Math.min(90, 640 / s.n), 647).each((i, x, y) => {
+        const match=pose?.value===i+1;
+        const color=match&&hint?gold:match&&wrong?coral:allowed.includes(i+1)?mint:'#a6b9ce';
+        tile(x,y,Math.min(78,596/s.n),68,color,i+1,35);
+      });
     },
   });
   const memoryGrid = (s) => grid(s.w, s.h, Math.min(148, 620 / s.w, 543 / s.h));
@@ -836,7 +859,12 @@
     tap: taps,
     key(s, k) {
       if (dir(k) < 0) return false;
-      [s.p, s.q] = twins(s, s.p, s.q, dir(k));
+      const g = board(s);
+      const [p,q] = twins(s,s.p,s.q,dir(k));
+      if(p!==s.p) Voyage.depart?.(s,'gold',g.at(s.p));
+      if(q!==s.q) Voyage.depart?.(s,'pink',g.at(s.q));
+      s.p=p;
+      s.q=q;
       if (s.p === s.a && s.q === s.b) win(s);
     },
     draw(s) {
@@ -845,8 +873,8 @@
       const g = ground(s);
       O(...g.at(s.a), g.u * 0.37, null, gold, 6);
       O(...g.at(s.b), g.u * 0.37, null, pink, 6);
-      pet(...g.at(s.p), g.u * 0.35, gold, 2);
-      pet(...g.at(s.q), g.u * 0.35, pink, 2);
+      Voyage.place(s,'gold',...g.at(s.p),(x,y)=>pet(x,y,g.u*.35,gold,2));
+      Voyage.place(s,'pink',...g.at(s.q),(x,y)=>pet(x,y,g.u*.35,pink,2));
     },
   });
   const frogGrid = (s) => grid(6, 6, 88);
@@ -899,6 +927,7 @@
       }
       let a = jumps(s).find((a) => a[0] === s.focus && a[2] === i);
       if (!a) return false;
+      Voyage.depart?.(s,i,frogGrid(s).at(a[0]),63,.29);
       s.frogs = s.frogs.filter((n) => n !== a[0] && n !== a[1]).concat(i);
       s.focus = -1;
       fx(s, x, y, mint);
@@ -913,7 +942,7 @@
         const hot = moves.some((a) => a[0] === s.focus && a[2] === i);
         E(x, y + 6, 39, 31, '#133b57');
         E(x, y, 39, 31, hot ? gold : '#237667', s.focus === i ? gold : '#549b83', 3);
-        if (s.frogs.includes(i)) pet(x, y - 4, 30, mint, 4);
+        if (s.frogs.includes(i)) Voyage.place(s,i,x,y,(a,b)=>pet(a,b-4,30,mint,4));
         else if (hot) star(x, y, 14, white);
       });
     },
@@ -1180,7 +1209,10 @@
       if (i < 0 || s.cells[i] === '#' || i % g.w === 0 || i % g.w === g.w - 1) return false;
       s.path = [];
       if (s.fences.includes(i)) s.fences.splice(s.fences.indexOf(i), 1);
-      else if (s.fences.length < s.budget) s.fences.push(i);
+      else if (s.fences.length < s.budget) {
+        s.fences.push(i);
+        Voyage.depart?.(s,i,[g.at(i)[0],g.at(i)[1]-34],-1,.14);
+      }
       else {
         note(s, '点一下旧围栏就能收回');
         return false;
@@ -1205,10 +1237,11 @@
           P([x - u * 0.37, y + u * 0.29, x, y - u * 0.46, x + u * 0.37, y + u * 0.29], '#125751');
           P([x - u * 0.28, y + u * 0.03, x, y - u * 0.44, x + u * 0.28, y + u * 0.03], mint);
         }
-        if (s.fences.includes(i)) {
-          for (let d of [-1, 0, 1]) tile(x + d * u * 0.24, y, u * 0.19, u * 0.69, gold);
-          L(x - u * 0.35, y, x + u * 0.35, y, '#b96543', 7);
-        }
+        if (s.fences.includes(i)) Voyage.place(s,i,x,y,(a,b)=>{
+          for (let d of [-1, 0, 1]) tile(a + d*u*.24, b, u*.19, u*.69, gold);
+          L(a-u*.35,b,a+u*.35,b,'#b96543',7);
+          for(const d of [-1,1]) O(a+d*u*.24,b,2.7,white);
+        });
       });
       (s.path || []).forEach((i, k) => {
         if (k) L(...g.at(s.path[k - 1]), ...g.at(i), coral, 8);

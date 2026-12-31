@@ -19,7 +19,7 @@ import { environment } from './factory.js';
 const C = Storm,
   V = T.Vector3,
   vec = (p) => new V(p.x, p.y, p.z);
-const bones = ['body', 'legR', 'legL', 'armR', 'armL'];
+const bones = ['body', 'legR', 'legL', 'armR', 'armL', 'kneeR', 'kneeL', 'footR', 'footL', 'drumR', 'drumL'];
 function lights(scene) {
   scene.add(new T.HemisphereLight(0xd7f3ff, 0xf6e2dd, 1.63));
   const sun = new T.DirectionalLight(0xfff3d4, 2.32);
@@ -288,17 +288,47 @@ export class View {
       a.shade.position.set(x, 0.024, z);
       o.rotation.y = entity.yaw === undefined ? s.t * 1.12 : Math.PI - entity.yaw;
       if (entity.hp) {
-        const stride = Math.sin(entity.walk * 2.5);
+        // Plant one foot through the support phase. Walk measures distance
+        // travelled, so a slowing unit automatically shortens its steps.
+        const boss = k === 'b', now = s.t;
+        const dt = Math.max(0, Math.min(.1, now - (a.clock ?? now)));
+        const delta = (entity.walk || 0) - (a.walk || 0);
+        if (dt) a.weight = (a.weight || 0) + (Math.min(1, delta / dt) - (a.weight || 0)) * (1-Math.exp(-18*dt));
+        a.clock = now;
+        a.walk = entity.walk || 0;
+        const gait = this.reduced ? 0 : Math.max(0,a.weight || 0);
+        const phase = a.walk * (boss ? 2.1 : 4.25);
+        const stride = Math.sin(phase)*gait;
+        const recoil = this.reduced ? 0 : Math.sin(Math.PI * ((entity.flash || 0)/.13)**2);
         if (o.legR) {
-          const r = stride * (k === 'b' ? 0.19 : 0.58);
-          o.legR.rotation.x = r;
-          o.legL.rotation.x = -r;
+          for (let i=0;i<2;i++) {
+            const side = i ? -1 : 1, leg = i ? o.legL : o.legR;
+            const knee = i ? o.kneeL : o.kneeR, foot = i ? o.footL : o.footR;
+            const lift = Math.max(0,Math.cos(phase)*side)**2*gait;
+            const bend = knee ? lift*.89 : 0;
+            leg.rotation.x = -stride*side*(boss?.23:.46)-bend*.54;
+            leg.position.y = (boss ? 1.81 : .83) + lift*(boss?.21:.062) - stride*stride*(boss?.038:.068);
+            if (knee) knee.rotation.x = bend;
+            foot.rotation.x = -leg.rotation.x-bend+lift*.19;
+          }
         }
         if (o.armR) {
-          o.armR.rotation.x = -(entity.pitch || 0) - entity.flash;
-          o.armL.rotation.x = o.armR.rotation.x;
+          const aim = -(entity.pitch || 0)-recoil*.138;
+          const counter = stride*(boss?.042:.16)*(entity.wind>0?0:1);
+          o.armR.rotation.x = aim + counter;
+          o.armL.rotation.x = aim - counter;
         }
-        if (o.body) o.body.position.y = (k === 'd' ? 0 : k === 'b' ? 3 : 1.05) + 0.041 * Math.abs(stride);
+        if(o.drumR && !this.reduced){
+          const axis = k==='d'?'y':'z';
+          o.drumR.rotation[axis] += dt*(boss ? (entity.wind>0?12:2)+recoil*18 : 32);
+          o.drumL.rotation[axis] = -o.drumR.rotation[axis];
+        }
+        if (o.body) {
+          o.body.position.y = (k==='d'?0:boss?3:1.05) + .061*stride*stride;
+          o.body.rotation.z = stride*(boss?.035:.069);
+          o.body.rotation.y = -.096*stride;
+          o.body.position.z = -recoil*(boss?.092:.045);
+        }
         for (const m of a.materials)
           m.emissive.setHex(
             entity.hit > 0 ? 0xb14217 : entity.slow > 0 ? 0x004f77 : entity.wind > 0 ? 0x451100 : 0,

@@ -25,18 +25,23 @@ function cached(key, fn) {
 function bevel(w, h, d, r) {
   const key = [w, h, d, r].join();
   return cached(key, () => {
-    const g = new T.BoxGeometry(w, h, d, 3, 3, 3),
+    const g = new T.BoxGeometry(w, h, d, 5, 5, 5),
       p = g.attributes.position,
       n = g.attributes.normal;
     const v = new T.Vector3(),
       u = new T.Vector3(),
       half = new T.Vector3(w, h, d).multiplyScalar(0.5);
     r = Math.min(r, half.x * 0.84, half.y * 0.84, half.z * 0.84);
+    const hi = half.clone().addScalar(-r), lo = hi.clone().negate();
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
-      for (const a of ['x', 'y', 'z'])
-        v[a] = Math.sign(v[a]) * (half[a] - (Math.abs(v[a]) < half[a] * 0.7 ? r : 0));
-      u.copy(v).clamp(half.clone().negate().addScalar(r), half.clone().addScalar(-r));
+      // Preserve the planar centre. Additional edge rings sample the
+      // quarter circle between the plane and the diagonal corner.
+      for (const a of ['x', 'y', 'z']) {
+        const ratio = Math.abs(v[a]) / half[a];
+        v[a] = Math.sign(v[a]) * (hi[a] + (ratio > .9 ? r : ratio > .4 ? .4142*r : 0));
+      }
+      u.copy(v).clamp(lo, hi);
       v.sub(u).normalize();
       n.setXYZ(i, v.x, v.y, v.z);
       u.addScaledVector(v, r);
@@ -62,7 +67,7 @@ export function box(o, x, y, z, w, h, d, c, r = 0, lit = false) {
   if (!r) m.scale.set(w, h, d);
   return m;
 }
-export function tube(o, x, y, z, r, h, c, axis = 'y', sides = 12, lit = false) {
+export function tube(o, x, y, z, r, h, c, axis = 'y', sides = 20, lit = false) {
   const m = mesh(
     o,
     cached('c' + sides, () => new T.CylinderGeometry(1, 1, 1, sides)),

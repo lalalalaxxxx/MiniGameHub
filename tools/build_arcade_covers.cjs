@@ -14,7 +14,7 @@ async function run(){
       const original=Arcade3D.image;
       Arcade3D.image=(key,size,...args)=>original(key,key.startsWith("tile:")?size:Math.max(310,size),...args);
     });
-    for(const script of ['casual-sculptures','petlink-art','match-art'])
+    for(const script of ['casual-sculptures','miner-rig','petlink-art','match-art'])
       await page.addScriptTag({path:path.join(root,'assets/js',script+'.js')});
     for(const id of process.argv.length>2?process.argv.slice(2):games){
       if(!games.includes(id))throw new Error('Unknown game '+id);
@@ -122,12 +122,12 @@ function poster(id){
       poly([[x,283],[x+137,283]],'#b9713b',32);
       circle(x+14,282,7,7,'#6a4343');
     }
-    xy(306,137,1.94,-.049,()=>{g.translate(-294,-156);T.miner(g,.49);});
-    poly([[392,202],[575,54],[677,311]],'#293344',17);poly([[392,197],[575,49],[677,306]],'#96b5c6',9);
+    xy(321,142,1.32,0,()=>{g.translate(-250,-151);MinerRig.crew(g,{angle:.49,length:162,t:.62,load:.38,joy:.65});});
+    poly([[466,134],[575,54],[677,311]],'#293344',17);poly([[466,129],[575,49],[677,306]],'#96b5c6',9);
     circle(575,54,33,33,'#31425e');circle(575,54,16,16,'#a1c2c7');
     for(const d of [-1,1])poly([[677,285],[677+d*127,344],[677+d*99,416]],'#cce1dc',18);
-    paint(T.mineral('gold'),675,349,140,-.18);paint(T.mineral('gem'),167,393,74,.07);
-    paint(T.mineral('gold'),373,436,63,.26);paint(T.mineral('gem'),852,151,76,.22);
+    paint(MinerRig.mineral('gold'),675,349,140,-.18);paint(MinerRig.mineral('gem'),167,393,74,.07);
+    paint(MinerRig.mineral('gold'),373,436,63,.26);paint(MinerRig.mineral('gem'),852,151,76,.22);
     gem(610,279,29);gem(869,86,23);
   }else if(id==='ropefeast'){
     woods(true);

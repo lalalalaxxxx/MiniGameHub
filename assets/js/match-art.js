@@ -48,7 +48,7 @@
       ellipse(ctx,50,87,29,5,"#26133744");
       Arcade3D.paint(ctx,ArcadeModels.bonbon(color),50,color===0?48:53,41);
       face(ctx,54,8,true);
-      ellipse(ctx,color===4?46:32,color===4?34:38,4.1,2.3,"#ffffffbf",-.68);
+      for(const side of [-1,1])ellipse(ctx,50+side*14,59,2.65,1.55,"#ff767aaf");
       return;
     }
     const fill=active.colors[color];ellipse(ctx,50,85,28,5,"#26133730");

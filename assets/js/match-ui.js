@@ -117,18 +117,32 @@
     }
     for(let i=0;i<49;i++){
       const t=show.board[i];if(!t)continue;
-      const p=point(i);let x=p.x,y=p.y,scale=1,opacity=1;
+      const p=point(i);let x=p.x,y=p.y,scale=1,opacity=1,squash=0,tilt=0;
       if(moving){
         const before=oldMap.get(t.uid),from=before==null?{x:p.x,y:-70-(i%3)*65}:point(before);
-        // A brief landing squash follows the fall; positions interpolate without DOM layout.
-        const progress=frame.kind==='fall'?1-Math.pow(1-u,2):u;
-        x=from.x+(p.x-from.x)*progress;y=from.y+(p.y-from.y)*progress;
-        if(frame.kind==='fall'&&u>.8)scale=1+Math.sin((u-.8)/.2*Math.PI)*.07;
+        const dx=p.x-from.x,dy=p.y-from.y;
+        if(dx||dy){
+          const falling=frame.kind==='fall',t=Math.min(1,u/.74);
+          const progress=falling?t*t:u*u*(3-2*u);
+          x=from.x+dx*progress;y=from.y+dy*progress;
+          if(falling){
+            // Acceleration until contact, a planted foot during compression.
+            squash=u<.74?-.067*t:.14*Math.sin((u-.74)/.26*Math.PI);
+            y+=squash*37;
+          }else{
+            const arc=Math.sin(Math.PI*progress);
+            if(frame.kind==='swap'){x-=Math.sign(dy)*17*arc;y+=Math.sign(dx)*17*arc;}
+            tilt=(Math.sign(dx)||Math.sign(dy))*.175*arc;
+          }
+        }
       }
-      if(removed?.has(i)){scale=Math.max(.04,1-u*.94);opacity=1-u;}
+      if(removed?.has(i)){
+        scale=Math.max(.04,1+.18*Math.sin(u*Math.PI*1.61)-u*u);
+        opacity=1-u*u;tilt=(i%2?1:-1)*u*.38;
+      }
       if(frame?.kind==='rescue'&&frame.rescued.includes(i)){y+=u*95;scale=1-u*.5;opacity=1-u;}
       if(drag?.source===i&&drag.moved&&!busy)continue;
-      ctx.globalAlpha=opacity;ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.drawImage(sprite(t),-47,-47,94,94);ctx.restore();ctx.globalAlpha=1;
+      ctx.globalAlpha=opacity;ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(scale*(1+squash),scale*(1-squash));ctx.drawImage(sprite(t),-47,-47,94,94);ctx.restore();ctx.globalAlpha=1;
       if(bird&&show.covers?.[i])ctx.drawImage(obstacle('ice',show.covers[i]),x-47,y-47,94,94);
       if(show.locks?.[i])ctx.drawImage(obstacle('lock',1),x-47,y-47,94,94);
     }

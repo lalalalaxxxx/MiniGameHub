@@ -58,20 +58,47 @@ function arena(c,s,chapterLevel){
   });
  }
 }
-function armor(c,s,u){
+function armor(c,s,u,reduced){
  const A=root.Extra3D,body=u.enemy?u.hp>1?'#b460df':'#ff6942':'#1a89d0',hood=u.enemy?'#ffb459':'#5cf5e8';
- const recoil=u.recoil>.05;
+ const aim=u.dir*Math.PI/2,hull=A.follow(u,'turn',aim,s.t,15,reduced,true);
+ const turret=A.follow(u,'aim',aim,s.t,34,reduced||u.recoil>0,true),kick=reduced?0:u.recoil*10;
  A.shadow(c,u.x+2,u.y+10,28,17);
- A.model(c,'tank:'+body+u.dir+recoil,u.x,u.y-2,72,74,[.38,0,u.dir*Math.PI/2],m=>{
+ A.pivot(c,u.x,u.y,hull,()=>{
+  A.model(c,'chassis'+body,0,0,54,58,[.22],m=>{
+   for(const sign of [-1,1]){
+    m.box(sign*15,0,0,11,43,13,'#263247',4);
+    m.ball(sign*9,-15,8,3,3,3,'#fff8aa');
+    m.box(sign*9,16,9,4,4,3,'#ff7161',1);
+   }
+   m.box(0,0,4,25,36,14,body,5);
+   for(let i=0;i<3;i++)m.box(0,11+i*2.6,11,13,1.4,2,'#35405c',.6);
+   m.cylinder(0,0,12,12,6,'#28415c');
+  });
   for(const sign of [-1,1]){
-   m.box(sign*15,0,0,11,43,13,'#263247',4);
-   for(let j=-18;j<=18;j+=6)m.box(sign*15,j,7,10,2.6,2,'#718194',.7);
-   m.ball(sign*9,-15,8,3,3,3,'#fff8aa');
+   const slip=reduced?0:(u.track-sign*hull*15+1200)%6;
+   for(let j=-22;j<14;j+=6){
+    const y=j+slip;
+    A.paint(c,sign*16-4,y,8,3.8,1,'#58647b');
+    A.paint(c,sign*16-3,y,6,1.3,1,'#96a7b1');
+   }
   }
-  m.box(0,0,4,25,36,14,body,5);m.box(0,13,11,16,3,4,'#35405c',1);
-  m.cylinder(0,0,12,12,6,body);m.ball(0,-1,14,10,10,6,hood);
-  m.box(0,-16+(recoil?4:0),15,7,22,7,'#394660',2);
-  m.box(0,-25+(recoil?4:0),15,10,7,10,body,2);m.ball(0,0,19,5,5,2,body);
+ });
+ A.pivot(c,u.x,u.y-3,turret,()=>{
+  const recoil=kick*5.5;
+  A.model(c,'barrel'+body,0,-16+recoil,18,32,[0],m=>{
+    m.box(0,1,0,7,22,7,'#394660',2);
+    m.box(0,-9,0,11,8,9,body,2);m.box(0,-13,0,7,2,5,'#233455',1);
+    m.box(0,-4,0,9,2,8,hood,1);
+  });
+  if(kick>.4){
+   c.fillStyle='#fff0a3';c.beginPath();c.moveTo(-4,-29+recoil);c.lineTo(0,-29-kick*10);c.lineTo(4,-29+recoil);c.fill();
+  }
+  A.model(c,'hatch'+body,0,recoil*.35,32,32,[.11],m=>{
+    m.ball(0,0,0,11,11,6,body);
+    m.cylinder(0,-1,5,7.8,3,hood);
+    m.cylinder(0,-1,7,5.5,2,body);
+    m.box(0,-2,9,6,2,2,'#fff5c1',.8);
+  });
  });
  if(!u.enemy){
   c.strokeStyle=s.invuln>0?'#afffff':'#075b88';c.lineWidth=s.invuln>0?4:2;
@@ -90,7 +117,7 @@ function draw(c,s,v={}){if(!root.ExtraRender?.layer(c,terrainKey(s),g=>paintTerr
  c.fillStyle='#b33539';c.beginPath();c.moveTo(next.x-13,next.y-17);c.lineTo(next.x+13,next.y-17);c.lineTo(next.x,next.y-3);c.fill();
 }
 const base=point(6,12);c.fillStyle=s.flash?'#fff':'#e58115';c.beginPath();c.roundRect(base.x-20,base.y-21,40,42,10);c.fill();c.fillStyle='#fff5b9';c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?8:17;const x=base.x+Math.cos(a)*r,y=base.y+Math.sin(a)*r;i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.fill();if(s.baseShield>0){c.strokeStyle='#7ed6de';c.lineWidth=4;c.beginPath();c.arc(base.x,base.y,29,0,Math.PI*2);c.stroke();}
-function tank(u){if(root.Extra3D)return armor(c,s,u);c.save();c.translate(u.x,u.y);c.rotate(u.dir*Math.PI/2);c.fillStyle='#53665d';c.beginPath();c.roundRect(-20,-21,12,42,5);c.roundRect(8,-21,12,42,5);c.fill();c.strokeStyle='#b6c8b8';c.lineWidth=2;for(let i=-20;i<22;i+=8){const y=i+u.track%8;c.beginPath();c.moveTo(-18,y);c.lineTo(-10,y);c.moveTo(10,y);c.lineTo(18,y);c.stroke();}c.fillStyle=u.enemy?'#db9c7c':'#69ad9d';c.beginPath();c.roundRect(-13,-17,26,35,7);c.fill();c.fillStyle=u.enemy?'#f0c39d':'#97d1b9';c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.fill();c.strokeStyle=u.enemy?'#a36e55':'#467e72';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(0,-4+u.recoil*35);c.lineTo(0,-25+u.recoil*35);c.stroke();if(u.enemy&&u.hp>1){c.fillStyle='#fff';c.fillRect(-4,4,8,3);}c.restore();if(!u.enemy&&s.invuln>0){c.strokeStyle='#98e5df99';c.lineWidth=3;c.beginPath();c.arc(u.x,u.y,28,0,Math.PI*2);c.stroke();}}
+function tank(u){if(root.Extra3D)return armor(c,s,u,v.reduced);c.save();c.translate(u.x,u.y);c.rotate(u.dir*Math.PI/2);c.fillStyle='#53665d';c.beginPath();c.roundRect(-20,-21,12,42,5);c.roundRect(8,-21,12,42,5);c.fill();c.strokeStyle='#b6c8b8';c.lineWidth=2;for(let i=-20;i<22;i+=8){const y=i+u.track%8;c.beginPath();c.moveTo(-18,y);c.lineTo(-10,y);c.moveTo(10,y);c.lineTo(18,y);c.stroke();}c.fillStyle=u.enemy?'#db9c7c':'#69ad9d';c.beginPath();c.roundRect(-13,-17,26,35,7);c.fill();c.fillStyle=u.enemy?'#f0c39d':'#97d1b9';c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.fill();c.strokeStyle=u.enemy?'#a36e55':'#467e72';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(0,-4+u.recoil*35);c.lineTo(0,-25+u.recoil*35);c.stroke();if(u.enemy&&u.hp>1){c.fillStyle='#fff';c.fillRect(-4,4,8,3);}c.restore();if(!u.enemy&&s.invuln>0){c.strokeStyle='#98e5df99';c.lineWidth=3;c.beginPath();c.arc(u.x,u.y,28,0,Math.PI*2);c.stroke();}}
 for(const u of s.enemies)tank(u);tank(s.player);for(const b of s.bullets){const [dx,dy]=DIRS[b.dir];c.strokeStyle=b.enemy?'#edb37e88':'#fff2a9aa';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(b.x-dx*13,b.y-dy*13);c.lineTo(b.x,b.y);c.stroke();c.fillStyle=b.enemy?'#ed986b':'#fff9c3';c.beginPath();c.arc(b.x,b.y,4,0,Math.PI*2);c.fill();}root.Extra3D?.paint(c,122,716,476,56,27,'#173957bb');c.fillStyle=root.Extra3D?'#fffbe6':'#485647';c.font='bold 21px sans-serif';c.fillText('击退 '+s.killed+' / '+s.total+'    基地 '+s.baseHp+(v.chapterLevel?' / 6':' / 5')+'    坦克 '+s.player.hp+(v.chapterLevel?' / 4':' / 3'),360,752);}
 function validate(s){try{if(!s||['seed','rng','score','stars','moves','uid'].some(k=>!Number.isInteger(s[k])||s[k]<0)||s.seed>4294967295||s.rng>4294967295)return false;if(!s||s.id!==id||s.v!==1||!Number.isInteger(s.level)||s.level<0||s.level>=LEVEL_COUNT||!['playing','won','lost'].includes(s.phase))return false;if(['seed','rng','score','stars','moves','t','uid','tapTime','total','spawned','killed','spawn','baseHp','baseShield','invuln','shields','flash'].some(k=>!Number.isFinite(s[k])||Math.abs(s[k])>1e12)||s.stars<0||s.stars>3||s.baseHp>5||s.baseHp<0||s.shields<0||s.shields>2||s.total!==5+s.level*2||s.killed+s.enemies.length!==s.spawned||s.spawned>s.total)return false;if(!Array.isArray(s.grid)||s.grid.length!==169||s.grid.some(v=>![0,2,3,4].includes(v)))return false;const validU=u=>u&&Number.isInteger(u.uid)&&u.uid>0&&u.uid<=s.uid&&['x','y','hp','fire','track','recoil','think'].every(k=>Number.isFinite(u[k])&&Math.abs(u[k])<1e9)&&u.x>=X&&u.x<=X+N*CELL&&u.y>=Y&&u.y<=Y+N*CELL&&Number.isInteger(u.dir)&&u.dir>=0&&u.dir<4&&(!u.target||Number.isFinite(u.target.x)&&Number.isFinite(u.target.y));if(!validU(s.player)||s.player.hp<0||s.player.hp>3||s.player.enemy!==false)return false;if(!Array.isArray(s.enemies)||s.enemies.length>5||s.enemies.some(u=>!validU(u)||!u.enemy||![5,6,7].includes(u.flank)||u.hp<1||u.hp>2))return false;if(!Array.isArray(s.bullets)||s.bullets.length>100||s.bullets.some(b=>!Number.isInteger(b.uid)||b.uid<1||b.uid>s.uid||!Number.isInteger(b.dir)||b.dir<0||b.dir>3||typeof b.enemy!=='boolean'||['x','y','life'].some(k=>!Number.isFinite(b[k])||Math.abs(b[k])>2000)))return false;const ids=[s.player,...s.enemies,...s.bullets].map(u=>u.uid);if(new Set(ids).size!==ids.length)return false;if(!Array.isArray(s.held)||s.held.length>5||s.held.some(k=>![...KEYS,'fire'].includes(k))||new Set(s.held).size!==s.held.length)return false;return Number.isInteger(s.tapDir)&&s.tapDir>=-1&&s.tapDir<4&&JSON.stringify(s).length<60000;}catch{return false;}}
 const G={id,meta:{title:'玩具坦克守基地',category:'射击',blurb:'驾驶玩具坦克，打碎砖墙，挡住子弹保护星星基地！',tags:['坦克','射击','守基地'],color:'#6da895',instructions:'点屏幕朝那个方向开炮。拖摇杆或轻扫移动，按住「发射」连续射击。击退全部敌方玩具坦克并保护底部的星星基地。砖墙可以击碎，钢墙阻挡子弹，水面不能通行。你的子弹可以抵消敌方子弹，护盾会同时保护坦克和基地。'},levels:LEVEL_COUNT,create,act,step,draw,hud,controls,hint,validate,cellPosition:point};if(typeof module!=='undefined'&&module.exports)module.exports=G;else(root.ExtraGames||={})[id]=G;

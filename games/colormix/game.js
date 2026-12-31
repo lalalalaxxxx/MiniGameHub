@@ -72,8 +72,14 @@
     const fixed = C.minimum(state);
     $('recipe').innerHTML = r.drops.map((c, i) => `<span class="swatch ${i < fixed ? 'fixed' : ''}" style="background:${C.colors[c].hex}" aria-label="${C.colors[c].name}${i < fixed ? '，已给出' : ''}">${C.colors[c].mark}</span>`).join('<span>+</span>') + (!r.drops.length ? '<span>把颜色送进小碗里</span>' : '') + (m !== 'lab' && m !== 'shades' && r.drops.length < t.limit ? '<span>+</span><span class="swatch unknown">?</span>' : '');
     const preview = C.mix(r.drops), visible = r.mixed || m === 'shades';
+    $('bowl').classList.remove('applied');
     $('paint').setAttribute('fill', visible && preview ? preview.hex : '#e7e6dc');
-    $('paint-drops').innerHTML = !visible ? r.drops.map((c, i) => `<ellipse cx="${112 + i % 4 * 30}" cy="${49 + Math.floor(i / 4) * 22}" rx="24" ry="12" fill="${C.colors[c].hex}"/>`).join('') : '';
+    $('paint-drops').innerHTML = !visible ? r.drops.map((c,i)=>{
+      const row=Math.floor(i/4),n=Math.min(4,r.drops.length-row*4),x=160+(i%4-(n-1)/2)*37;
+      return `<g transform="translate(${x} ${r.drops.length>4?48+row*22:60})">
+        <g class="ink-bead"><ellipse rx="23" ry="12.5" fill="${C.colors[c].hex}" stroke="#683e412b" stroke-width="1.5"/>
+        <ellipse cx="-8" cy="-5" rx="7.5" ry="2.8" fill="#fff9"/></g></g>`;
+    }).join('') : '';
     $('bowl').classList.toggle('mixed', r.mixed);
     $('bowl-label').textContent = r.mixed ? `调出${preview.name}啦！` : m === 'shades' ? `已经加入 ${preview.white} 滴白色` : r.drops.length ? `${r.drops.length} 滴颜色 · 点小碗搅一搅` : '等你放进第一滴颜色';
     const stirDisabled = done || !r.drops.length || r.mixed || (m !== 'lab' && r.drops.length <= fixed) || (['shop','town','detective'].includes(m) && r.drops.length < t.limit);
@@ -100,11 +106,17 @@
   }
   function changeMode(mode) {
     if (!Object.hasOwn(C.modes, mode)) return;
-    cancelDrag(); GameUX.cancelNext(); stopVoice(); state.mode = mode; C.next(state); message = ''; render(); save(); speak(narration());
+    suspend(); state.mode = mode; C.next(state); message = ''; render(); save(); speak(narration());
   }
   function add(color) {
     if (document.hidden || document.querySelector('dialog[open]')) return;
-    if (C.add(state, color)) { message = ''; renderBench(); if (state.mode === 'shades') renderStory(); save(); audio.effect('drop'); }
+    if (C.add(state, color)) {
+      message='';renderBench();
+      $('paint-drops').lastElementChild?.classList.add('fresh-drop');
+      $('palette').querySelector(`[data-color="${color}"]`)?.classList.add('pour');
+      if(state.mode==='shades')renderStory();
+      save();audio.effect('drop');
+    }
   }
   function stir() {
     if ($('stir').disabled || document.hidden || document.querySelector('dialog[open]')) return;
@@ -113,7 +125,7 @@
     render(); save(); Stamps.earn(result.id);audio.effect('merge'); speak(`color-${result.id}`);
     clearTimeout(stirringTimer); $('bowl').classList.remove('stirring');
     void $('bowl').offsetWidth; $('bowl').classList.add('stirring');
-    stirringTimer = setTimeout(() => $('bowl').classList.remove('stirring'), 700);
+    stirringTimer = setTimeout(() => $('bowl').classList.remove('stirring','applied'), 650);
   }
   function next() {
     GameUX.cancelNext(); stopVoice();
@@ -122,6 +134,8 @@
   }
   function apply() {
     if (!round().mixed || round().won) return;
+    const patch=state.mode==='town'?round().patch:null;
+    const mixed=C.mix(round().drops);
     if (!C.apply(state)) {
       const t = C.task(state);
       message = state.mode === 'shades' ? (C.mix(round().drops).white < t.target.white ? '再加一滴白色，会更接近目标哦。' : '有一点太浅啦，点“少一滴”再试试。') : `这是${C.mix(round().drops).name}，目标是${t.target.name}。洗洗碗，试试另一种搭配吧。`;
@@ -136,7 +150,11 @@
     // Commit the next assignment together with the completed one. Only a
     // finished campaign has a result screen or a congratulatory recording.
     const advanced=C.next(state);
-    render(); save(); audio.effect(advanced?'collect':'finish');
+    render(); save();
+    if(patch!==null&&!advanced)$('scene').querySelector(`[data-patch="${patch}"]`)?.classList.add('fresh-paint');
+    $('bowl').style.setProperty('--mixed-ink',mixed.hex);
+    if(!round().won&&$('bowl').classList.contains('stirring'))$('bowl').classList.add('applied');
+    audio.effect(advanced?'collect':'finish');
     speak(round().won?'success':narration());
   }
   function collection() {
@@ -228,7 +246,7 @@
   };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
   document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', () => { audio.sync(); $('book-button').focus({ preventScroll: true }); }); });
-  function suspend() { GameUX.cancelNext(); cancelDrag(); stopVoice(); clearTimeout(stirringTimer); $('bowl').classList.remove('stirring'); }
+  function suspend() { GameUX.cancelNext(); cancelDrag(); stopVoice(); clearTimeout(stirringTimer); $('bowl').classList.remove('stirring','applied'); }
   GameUX.configure({ suspend, resume: () => audio.sync() });
   document.addEventListener('visibilitychange', () => { document.body.classList.toggle('sleeping', document.hidden); if (document.hidden) suspend(); });
   window.addEventListener('pagehide', suspend); window.addEventListener('blur', suspend); window.addEventListener('resize', cancelDrag);

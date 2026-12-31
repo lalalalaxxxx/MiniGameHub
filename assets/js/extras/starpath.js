@@ -79,7 +79,17 @@
   function step(s,dt){if(s.phase!=='playing'||!Number.isFinite(dt)||dt<=0)return[];dt=Math.min(.1,dt);s.t+=dt;const a=anims.get(s);if(a){a.age+=dt;if(a.age>.48)anims.delete(s);}return[];}
   function needsFrame(s){return anims.has(s);}
   function round(c,x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();}
-  function star(c,x,y,r,color){c.fillStyle=color;c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,d=i%2?r*.45:r;i?c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d):c.moveTo(x+Math.cos(a)*d,y+Math.sin(a)*d);}c.closePath();c.fill();}
+  function star(c,x,y,r,color){
+    const rim=Array.from({length:10},(_,i)=>{
+      const a=i*Math.PI/5-Math.PI/2,d=i%2?r*.5:r;
+      return [x+Math.cos(a)*d,y+Math.sin(a)*d];
+    });
+    c.fillStyle=color;c.beginPath();for(const p of rim)c.lineTo(...p);c.fill();
+    for(let i=0;i<10;i++){
+      c.beginPath();c.moveTo(x-.07*r,y-.16*r);c.lineTo(...rim[i]);c.lineTo(...rim[(i+1)%10]);
+      c.fillStyle=i%2?'#fffcec63':'#6a43664f';c.fill();
+    }
+  }
   function background(c,level){const g=c.createLinearGradient(0,0,720,800);g.addColorStop(0,'#1c294e');g.addColorStop(.6,'#384368');g.addColorStop(1,'#665176');c.fillStyle=g;c.fillRect(0,0,720,800);if(root.Extra3D){
       for(let i=0;i<15;i++){
         const x=(i*131+level*73)%700,y=(i*71+level*121)%800;
@@ -93,7 +103,7 @@
   function draw(c,s,view={}){
     if(!root.ExtraRender?.layer(c,ID+':'+s.level,q=>background(q,s.level)))background(c,s.level);const g=GRAPHS[s.level],gesture=gestures.get(s),path=gesture?.path||s.path,a=anims.get(s);if(a&&s.phase==='won'){a.age=Math.min(.5,a.age+(view.dt||0));if(a.age>=.48||view.reduced)anims.delete(s);}const last=path[path.length-1],lit=new Set(path),shownEdges=used(path);
     c.lineCap='round';c.lineJoin='round';for(const[u,v]of g.edges){if(!shownEdges.has(edgeKey(u,v)))continue;const p=g.nodes[u],q=g.nodes[v];c.strokeStyle='#efd08a20';c.lineWidth=16;c.beginPath();c.moveTo(...p);c.lineTo(...q);c.stroke();c.strokeStyle='#f9d58b';c.lineWidth=5;c.stroke();}
-    if(a&&!view.reduced&&!a.back&&a.from!==a.to){const u=g.nodes[a.from],v=g.nodes[a.to],f=Math.min(1,a.age/.32),x=u[0]+(v[0]-u[0])*f,y=u[1]+(v[1]-u[1])*f;c.fillStyle='#fff6ce';c.beginPath();c.arc(x,y,7,0,TAU);c.fill();for(let i=1;i<=3;i++){const t=Math.max(0,f-i*.07);c.fillStyle='#ffe8aa'+['','aa','66','33'][i];c.beginPath();c.arc(u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,5-i,0,TAU);c.fill();}}
+    if(a&&!view.reduced&&!a.back&&a.from!==a.to){const u=g.nodes[a.from],v=g.nodes[a.to],f=(1-Math.cos(Math.PI*Math.min(1,a.age/.32)))/2,x=u[0]+(v[0]-u[0])*f,y=u[1]+(v[1]-u[1])*f;c.fillStyle='#fff6ce';c.beginPath();c.arc(x,y,7,0,TAU);c.fill();for(let i=1;i<=3;i++){const t=Math.max(0,f-i*.07*Math.sin(f*Math.PI));c.fillStyle='#ffe8aa'+['','aa','66','33'][i];c.beginPath();c.arc(u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,5-i,0,TAU);c.fill();}}
     // Only show legal, unused paths from the current star. Mark the two
     // possible starting points on open Euler trails without solving the route.
     const choices=new Set();
@@ -107,7 +117,15 @@
         c.lineWidth=3;c.setLineDash([6,10]);c.beginPath();c.moveTo(...g.nodes[last]);c.lineTo(x,y);c.stroke();c.setLineDash([]);
       }
     }
-    g.nodes.forEach(([x,y],i)=>{const active=i===last,on=lit.has(i),pulse=!view.reduced&&a?.to===i?Math.sin(Math.min(1,a.age/.35)*Math.PI)*5:0;c.fillStyle=active?'#996339':on?'#614d79':'#20335b';c.beginPath();c.arc(x,y,45+pulse,0,TAU);c.fill();c.strokeStyle=active?'#ffe69b':on?'#d1ba89':'#8193b4';c.lineWidth=active?3:2;c.beginPath();c.arc(x,y,34+pulse,0,TAU);c.stroke();star(c,x,y,active?24:20,on?'#ffe49e':'#b1c0db');c.fillStyle=active?'#ffe9a5':'#c4cee3';c.font='bold 15px sans-serif';c.textAlign='center';c.fillText(active?'当前':String(i+1),x,y+59);});
+    g.nodes.forEach(([x,y],i)=>{const active=i===last,on=lit.has(i),pulse=!view.reduced&&a?.to===i?Math.sin(Math.min(1,a.age/.35)*Math.PI)*5:0;c.fillStyle=active?'#996339':on?'#614d79':'#20335b';c.beginPath();c.arc(x,y,45+pulse,0,TAU);c.fill();c.strokeStyle=active?'#ffe69b':on?'#d1ba89':'#8193b4';c.lineWidth=active?3:2;c.beginPath();c.arc(x,y,34+pulse,0,TAU);c.stroke();if(active){
+        c.save();c.translate(x,y);c.rotate(pulse*.19);
+        for(let d=0;d<4;d++){
+          c.rotate(Math.PI/2);c.fillStyle='#ffedab';c.beginPath();
+          c.moveTo(0,-29-pulse);c.lineTo(4,-38-pulse);c.lineTo(-4,-38-pulse);c.fill();
+        }
+        c.restore();
+      }
+      star(c,x,y,active?24+pulse:20,on?'#ffe49e':'#b1c0db');c.fillStyle=active?'#ffe9a5':'#c4cee3';c.font='bold 15px sans-serif';c.textAlign='center';c.fillText(active?'当前':String(i+1),x,y+59);});
     const done=Math.max(0,path.length-1),total=g.edges.length;round(c,229,697,262,35,16,'#ffffff15');c.font='bold 18px sans-serif';c.fillStyle='#f8e6b1';c.textAlign='center';c.fillText(done+' / '+total+' 条星光路',360,721);
   }
   function visiblePath(s){return(gestures.get(s)?.path||s.path).slice();}

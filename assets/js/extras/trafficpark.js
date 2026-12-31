@@ -31,10 +31,13 @@
   function create(level = 0, seed = 1) { level = clamp(Math.floor(level), 0, MAPS.length - 1); seed >>>= 0; return { v: 1, id: ID, level, seed, rng: seed, phase: 'playing', score: 0, stars: 0, moves: 0, t: 0, cars: MAPS[level].map(([axis,x,y,len],i) => ({ id: i, axis, x, y, len })), selected: 0, par: level + 1, anims: [] }; }
   function occupied(cars, positions) { const cells = Array(36).fill(-1); cars.forEach((c, i) => { const x = positions && c.axis === 'h' ? positions[i] : c.x, y = positions && c.axis === 'v' ? positions[i] : c.y; for (let j = 0; j < c.len; j++) cells[(y + (c.axis === 'v' ? j : 0)) * SIZE + x + (c.axis === 'h' ? j : 0)] = i; }); return cells; }
   function range(cars, id) { const c = cars[id], board = occupied(cars); let min = 0, max = 0; for (const sign of [-1, 1]) for (let d = 1; d < SIZE; d++) { const edge = (sign > 0 ? c.len - 1 : 0) + d * sign, x = c.x + (c.axis === 'h' ? edge : 0), y = c.y + (c.axis === 'v' ? edge : 0); if (x < 0 || x >= SIZE || y < 0 || y >= SIZE || board[y * SIZE + x] !== -1) break; if (sign < 0) min = -d; else max = d; } return { min, max }; }
-  function slide(s, id, delta) {
+  const releases=new WeakMap();
+  function slide(s, id, delta, dragged=false) {
     if (!Number.isInteger(id) || !s.cars[id] || !Number.isFinite(delta)) return { ok: false, events: [] }; s.selected = id;
     const c = s.cars[id], limit = range(s.cars, id), d = clamp(Math.round(delta), limit.min, limit.max); if (!d) return { ok: false, events: [] };
-    s.anims = s.anims.filter(a => a.id !== id); s.anims.push({ id, x: c.x, y: c.y, t: 0 }); if (c.axis === 'h') c.x += d; else c.y += d; s.moves++;
+    s.anims = s.anims.filter(a => a.id !== id); const anim={ id, x: c.x, y: c.y, t: 0 };s.anims.push(anim);
+    if(dragged)releases.set(anim,clamp(delta,limit.min,limit.max));
+    if (c.axis === 'h') c.x += d; else c.y += d; s.moves++;
     const events = [{ type: 'move', x: X + (c.x + (c.axis === 'h' ? c.len / 2 : .5)) * CELL, y: Y + (c.y + (c.axis === 'v' ? c.len / 2 : .5)) * CELL, color: COLORS[id % COLORS.length], count: 4 }];
     if (id === 0 && c.x === 4) { s.phase = 'won'; s.stars = s.moves <= s.par + 2 ? 3 : s.moves <= s.par * 2 + 3 ? 2 : 1; s.score = Math.max(100, 1000 + s.level * 100 - (s.moves - s.par) * 25); events.push({ type: 'burst', x: 660, y: Y + 250, color: '#f9d278', count: 20 }); }
     return { ok: true, events };
@@ -54,7 +57,7 @@
         }
       }
     }
-    if (type === 'pointerup') { const from = p.start || p, id = under(s, from); if (id < 0 || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return { ok: false, events: [] }; s.selected = id; const c = s.cars[id]; return slide(s, id, (c.axis === 'h' ? p.x - from.x : p.y - from.y) / CELL); }
+    if (type === 'pointerup') { const from = p.start || p, id = under(s, from); if (id < 0 || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return { ok: false, events: [] }; s.selected = id; const c = s.cars[id]; return slide(s, id, (c.axis === 'h' ? p.x - from.x : p.y - from.y) / CELL,true); }
     const c = s.cars[s.selected];
     if (!c) return { ok: false, events: [] };
     if (c.axis === 'h' && (type === 'left' || type === 'right')) return slide(s, c.id, type === 'left' ? -1 : 1);
@@ -85,7 +88,7 @@
     round(c, len / 2 - 10, -breadth / 2 + 12, 7, 17, 3, '#fff3b0'); round(c, len / 2 - 10, breadth / 2 - 29, 7, 17, 3, '#fff3b0');
     c.fillStyle = '#fff'; c.font = 'bold 24px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); if (!horizontal) c.rotate(-Math.PI / 2); c.fillText(car.id === 0 ? '★' : String(car.id + 1), 0, 1); c.restore();
   }
-  function motorcar(c,car,x,y,selected,cover){
+  function motorcar(c,car,x,y,selected,cover,braking){
     const A=root.Extra3D,{x:px,y:py}=center({...car,x,y}),h=car.axis==='h',van=car.len===3;
     const length=car.len*CELL-16,color=car.id===0?'#ff4946':COLORS[car.id%COLORS.length];
     const width=h?length:80,height=h?80:length;
@@ -96,11 +99,19 @@
       m.box(0,0,-4,length-6,75,20,'#263a57',9);
       m.box(0,0,5,length,74,28,color,12);
       for(const sign of [-1,1]){
-        for(const wheel of [-1,1])m.cylinder(wheel*(end-32),sign*36,-5,16,10,'#23354d',[Math.PI*.5]);
+        for(const wheel of [-1,1]){
+          m.cylinder(wheel*(end-32),sign*36,-5,16,10,'#23354d',[Math.PI*.5]);
+          m.cylinder(wheel*(end-32),sign*42,-5,10,2,'#9fb8d3',[Math.PI*.5]);
+          m.cylinder(wheel*(end-32),sign*43,-5,5,2,'#3e526a',[Math.PI*.5]);
+        }
+        m.box(13,sign*35,16,9,3,3,'#cedcea',1);
+        m.box(-end+9,sign*21,17,14,10,5,'#ee5261',1);
         m.box(end-6,sign*21,10,12,17,18,'#fff8bf',5);
         m.box(-end+4,sign*23,9,10,17,11,'#bb2e4b',4);
         m.box(end-61,sign*39,17,13,9,8,color,3);
       }
+      m.box(end-4,0,16,6,20,6,'#24344f',2);
+      for(let rib=-1;rib<=1;rib++)m.box(end-4,rib*6,19,6,2,2,'#e3e8ee',.5);
       m.box(-3,0,18,length-66,63,24,glass,11);
       m.box(-6,0,28,length-102,58,14,van?'#fff2d6':color,6);
       if(van)for(let i=-2;i<=2;i++)m.box(i*22-8,0,35,5,46,5,'#ddcda9',2);
@@ -110,13 +121,18 @@
         if(car.id===0)m.box(end-22,a*10,19,30,9,2,'#ffefcd',1);
       }
     });
+    if(braking>0){
+      c.save();c.translate(px-1,py-6);c.rotate(h?0:Math.PI/2);c.globalAlpha=braking;
+      for(const side of [-1,1])A.paint(c,-length/2+5,side*21-4,10,8,3,'#fff6b8');
+      c.restore();
+    }
     if(car.id&&cover)return;
     c.fillStyle='#28425d';c.beginPath();c.arc(px-1,py-13,17,0,7);c.fill();
     c.fillStyle=car.id?'#fff':'#ffdf75';c.font='bold 23px system-ui';c.textAlign='center';
     c.fillText(car.id?String(car.id+1):'★',px-1,py-5);
   }
-  function drawCar(c, car, x, y, selected, time, reduced, cover) {
-    if(root.Extra3D)return motorcar(c,car,x,y,selected,cover);
+  function drawCar(c, car, x, y, selected, time, reduced, cover, braking) {
+    if(root.Extra3D)return motorcar(c,car,x,y,selected,cover,braking);
     const horizontal = car.axis === 'h', len = car.len * CELL - 16, breadth = CELL - 16;
     c.save(); c.translate(X + (x + (horizontal ? car.len / 2 : .5)) * CELL, Y + (y + (horizontal ? .5 : car.len / 2)) * CELL); if (!horizontal) c.rotate(Math.PI / 2);
     const bob = reduced ? 0 : Math.sin(time * 2 + car.id) * .55; c.translate(0, bob);
@@ -157,10 +173,16 @@
     if (view.pointer) { const id = under(s, view.pointer.start); if (id >= 0) { const car = s.cars[id], limit = range(s.cars, id), delta = (car.axis === 'h' ? view.pointer.target.x - view.pointer.start.x : view.pointer.target.y - view.pointer.start.y) / CELL; preview = { id, delta: clamp(delta, limit.min, limit.max) }; } }
     for (const car of s.cars) {
       let x = car.x, y = car.y; const a = s.anims.find(a => a.id === car.id);
-      if (a && !view.reduced) { const f = 1 - Math.pow(1 - Math.min(1, (a.t + endAge) / .2), 3); x = a.x + (x - a.x) * f; y = a.y + (y - a.y) * f; }
+      let braking=0;
+      if (a && !view.reduced) {
+        const t=Math.min(1,(a.t+endAge)/.2),f=t*t*(3-2*t);
+        const release=releases.get(a)||0,ox=a.x+(car.axis==='h'?release:0),oy=a.y+(car.axis==='v'?release:0);
+        x=ox+(x-ox)*f;y=oy+(y-oy)*f;
+        braking=Math.sin(Math.PI*clamp((t-.35)/.65,0,1));
+      }
       if (preview && preview.id === car.id) { x = car.x + (car.axis === 'h' ? preview.delta : 0); y = car.y + (car.axis === 'v' ? preview.delta : 0); }
       if (s.phase === 'won' && car.id === 0 && !view.reduced) x += Math.max(0, endAge - .2) * 4;
-      drawCar(c, car, x, y, car.id === s.selected, time, view.reduced,view.cover);
+      drawCar(c, car, x, y, car.id === s.selected, time, view.reduced,view.cover,braking);
     }
   }
   function hud(s) { return { scoreLabel: '已用步数', score: s.moves, statLabel: '三星参考', stat: `${s.par + 2} 步`, goal: '把带星星的红车送到右侧出口', progress: Math.min(1, s.cars[0].x / 4), message: '沿车身拖动，或选车后点亮格挪车。' }; }

@@ -17,6 +17,23 @@
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('saved').textContent='进度已保存，可以随时休息。';}catch(_){$('saved').textContent='暂时无法保存，关闭页面可能丢失进度。';}}
   function say(text){$('message').textContent=text;}
   function conflicts(){const n=size(),result=new Set();state.values.forEach((v,i)=>{if(v&&E.peers(i,n).some(j=>state.values[j]===v))result.add(i);if(checked&&v&&v!==state.solution[i])result.add(i);});return result;}
+  const calm=matchMedia('(prefers-reduced-motion: reduce)');
+  function feedback(i,mark){
+    if(calm.matches||document.hidden)return;
+    const b=$('board').children[i];
+    if(!b)return;
+    const notes=b.querySelector('.pencil');
+    const digit=mark&&notes?notes.children[mark-1]:b.firstElementChild;
+    if(digit&&!b.classList.contains('conflict')&&digit.textContent){
+      digit.animate?.([
+        {opacity:.35,transform:'translateY(-18%) scale(.64)'},
+        {opacity:1,transform:'translateY(3%) scale(1.1)',offset:.66},
+        {opacity:1,transform:'translateY(0) scale(1)'}
+      ],{duration:mark?145:190,easing:'ease-out'});
+    }else if(notes){
+      b.animate?.([{backgroundColor:'#c9f6e6'},{}],{duration:156});
+    }
+  }
   function render(){
     const n=size(),bad=conflicts(),related=selected<0?[]:E.peers(selected,n),focusBoard=document.activeElement?.classList.contains('cell');
     $('board').style.setProperty('--n',n);
@@ -26,13 +43,17 @@
     const correct=state.values.filter((v,i)=>!state.givens[i]&&v===state.solution[i]).length;
     document.querySelector('.garden-meter i').style.width=100*correct/total+'%';
     const board=$('board');if(board.children.length!==n*n)board.replaceChildren(...state.values.map((_,i)=>{const b=document.createElement('button');b.type='button';b.dataset.cell=i;return b;}));
-    state.values.forEach((v,i)=>{const b=board.children[i],r=Math.floor(i/n),c=i%n,classes=['cell',state.givens[i]?'given':'',related.includes(i)?'related':'',selected===i?'selected':'',v&&selected>=0&&v===state.values[selected]?'same':'',bad.has(i)?'conflict':'',c%(n/2)===n/2-1&&c!==n-1?'box-right':'',r%2===1&&r!==n-1?'box-bottom':''].filter(Boolean).join(' ');const content=v?`<span>${v}</span>${state.symbols?`<span class="mark" style="--mark:${colors[v-1]}" aria-hidden="true">${marks[v-1]}</span>`:''}`:`<span class="pencil" aria-hidden="true">${Array.from({length:n},(_,j)=>`<span>${state.notes[i].includes(j+1)?j+1:''}</span>`).join('')}</span>`;if(b.className!==classes)b.className=classes;if(b._content!==content){b.innerHTML=content;b._content=content;}const label=`第${r+1}行，第${c+1}列，${v||'空格'}${state.givens[i]?'，题目数字':''}${bad.has(i)?'，请检查':''}${!v&&state.notes[i].length?'，草稿'+state.notes[i].join('、'):''}`;if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);const pressed=String(i===selected);if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);});
+    state.values.forEach((v,i)=>{const b=board.children[i],r=Math.floor(i/n),c=i%n,classes=['cell',state.givens[i]?'given':'',related.includes(i)?'related':'',selected===i?'selected':'',v&&selected>=0&&v===state.values[selected]?'same':'',bad.has(i)?'conflict':'',c%(n/2)===n/2-1&&c!==n-1?'box-right':'',r%2===1&&r!==n-1?'box-bottom':''].filter(Boolean).join(' ');const content=v?`<span>${v}</span>${state.symbols?`<span class="mark" style="--mark:${colors[v-1]}" aria-hidden="true">${marks[v-1]}</span>`:''}`:`<span class="pencil" aria-hidden="true">${Array.from({length:n},(_,j)=>`<span>${state.notes[i].includes(j+1)?j+1:''}</span>`).join('')}</span>`;if(b.className!==classes)b.className=classes;if(pendingHint?.index===i)b.dataset.hint=pendingHint.value;else if(b.hasAttribute('data-hint'))delete b.dataset.hint;if(b._content!==content){b.innerHTML=content;b._content=content;}const label=`第${r+1}行，第${c+1}列，${v||'空格'}${state.givens[i]?'，题目数字':''}${bad.has(i)?'，请检查':''}${!v&&state.notes[i].length?'，草稿'+state.notes[i].join('、'):''}`;if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);const pressed=String(i===selected);if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);});
     const numberKey=n+':'+state.symbols;if($('numbers').dataset.key!==numberKey){$('numbers').innerHTML=Array.from({length:n},(_,i)=>`<button data-number="${i+1}" aria-label="填写 ${i+1}">${i+1}${state.symbols?`<small style="--mark:${colors[i]}" aria-hidden="true">${marks[i]}</small>`:''}</button>`).join('');$('numbers').dataset.key=numberKey;}
     const possible=selected<0||state.values[selected]?null:E.candidates(state.values,selected,n);
     for(const key of $('numbers').children){
       const value=Number(key.dataset.number);
       key.classList.toggle('ruled-out',!!possible&&!possible.includes(value));
       key.classList.toggle('suggested',value===pendingHint?.value);
+      const noted=selected>=0&&state.notes[selected].includes(value);
+      key.classList.toggle('noted',noted);
+      const label=(pencil?'草稿':'填写')+' '+value+(noted?'，已记录':'')+(value===pendingHint?.value?'，提示数字':'');
+      if(key.getAttribute('aria-label')!==label)key.setAttribute('aria-label',label);
     }
     document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode)));
     $('level').textContent=E.modes[state.mode].label+' · '+('2×'+n/2)+' 小宫';
@@ -46,7 +67,7 @@
     if(focusBoard&&selected>=0)$('board').querySelector(`[data-cell="${selected}"]`).focus({preventScroll:true});
   }
   function select(i){selected=i;pendingHint=null;render();}
-  function change(fn){GameUX.cancelNext();history.push({at:selected,values:state.values.slice(),notes:state.notes.map(a=>a.slice())});if(history.length>100)history.shift();fn();pendingHint=null;checked=false;save();render();if(complete()){Stamps.earn();say('完成啦！你让每个数字都找到了自己的位置。');audio.effect('finish',{volume:.3});advanceCompleted();}else audio.effect('move',{volume:.2});}
+  function change(fn,mark=0){const index=selected;GameUX.cancelNext();history.push({at:selected,values:state.values.slice(),notes:state.notes.map(a=>a.slice())});if(history.length>100)history.shift();fn();pendingHint=null;checked=false;save();render();if(!complete())feedback(index,mark);if(complete()){Stamps.earn();say('完成啦！你让每个数字都找到了自己的位置。');audio.effect('finish',{volume:.3});advanceCompleted();}else audio.effect('move',{volume:.2});}
   function advanceCompleted(){
     if(!complete()||document.hidden||GameUX.isMenuOpen()||$('dialog').open||GameUX.transitioning())return;
     const won=state;
@@ -54,7 +75,7 @@
   }
   function put(value,asHint=false){
     if(selected<0){say('先点棋盘上的一个空格吧。');return;}if(state.givens[selected]){say('深色数字是题目线索，请选择一个空格。');return;}
-    if(pencil&&!asHint){if(state.values[selected]){say('这个格已经有数字，擦除后才能记草稿。');return;}change(()=>{const notes=state.notes[selected];state.notes[selected]=notes.includes(value)?notes.filter(v=>v!==value):[...notes,value].sort();});say('草稿只是记下可能的数字，再点一次可以取消。');return;}
+    if(pencil&&!asHint){if(state.values[selected]){say('这个格已经有数字，擦除后才能记草稿。');return;}change(()=>{const notes=state.notes[selected];state.notes[selected]=notes.includes(value)?notes.filter(v=>v!==value):[...notes,value].sort();},value);say('草稿只是记下可能的数字，再点一次可以取消。');return;}
     if(state.values[selected]===value) return;
     change(()=>{state.values[selected]=value;state.notes[selected]=[];for(const p of E.peers(selected,size()))state.notes[p]=state.notes[p].filter(v=>v!==value);
       if(!asHint&&!conflicts().size&&state.values.includes(0)) {
@@ -62,7 +83,7 @@
         selected=next<0?state.values.indexOf(0):next;
       }
     });
-    if(!complete())say(conflicts().size?'有重复的数字啦。看看标着 ! 的格子，它们不能在同一行、列或小宫重复。':'浅色数字在同行、同列或同一宫出现过。');
+    if(!complete())say(conflicts().size?'标着 ! 的数字重复了，检查这一行、列和小宫。':asHint?'提示已填入。试试下一个空格吧。':'已填入 '+value+'。浅色按键表示这里已经排除的数字。');
   }
   function newPuzzle(mode){GameUX.cancelNext();const showSymbols=state.symbols;state=fresh(mode);state.symbols=showSymbols;state.values=state.givens.slice();state.notes=state.values.map(()=>[]);history=[];selected=state.values.indexOf(0);pencil=false;checked=false;pendingHint=null;save();render();say('新题准备好了，先从空格最少的一行开始吧。');}
   function showDialog(title,text,action){dialogAction=action;$('dialog-title').textContent=title;$('dialog-text').textContent=text;$('cancel').hidden=!action;$('confirm').textContent=action?'换一道题':'我知道啦';$('dialog').showModal();(action?$('cancel'):$('confirm')).focus();}
@@ -72,7 +93,7 @@
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(b.dataset.mode!==state.mode)requestNew(b.dataset.mode);});
   $('notes').onclick=()=>{pencil=!pencil;pendingHint=null;render();say(pencil?'草稿模式：记下可能的数字，它们还不算正式答案。':'回到填写答案模式。');};
   $('erase').onclick=()=>{if(selected>=0&&!state.givens[selected]){change(()=>{state.values[selected]=0;state.notes[selected]=[];});say('擦干净啦，可以重新想一想。');}};
-  $('undo').onclick=()=>{const old=history.pop();if(!old)return;selected=old.at;state.values=old.values;state.notes=old.notes;checked=false;pendingHint=null;save();render();say('回到上一步了。');};
+  $('undo').onclick=()=>{const old=history.pop();if(!old)return;selected=old.at;state.values=old.values;state.notes=old.notes;checked=false;pendingHint=null;save();render();feedback(selected);say('回到上一步了。');};
   $('symbols').onclick=()=>{state.symbols=!state.symbols;save();render();};
   $('check').onclick=()=>{checked=true;render();const bad=conflicts();say(bad.size?'标着 ! 的格子需要再想一想。可以擦掉它，再看看同行、同列和同宫的数字。':complete()?'全部正确，你完成啦！':'目前填的数字都正确，继续慢慢来！');};
   $('hint').onclick=()=>{

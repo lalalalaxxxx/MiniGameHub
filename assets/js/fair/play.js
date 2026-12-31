@@ -176,7 +176,7 @@
     context.restore();
     for (let p of effects) Arcade.star(p.x + p.vx * p.age, p.y - 108 * p.age, 12 * (1 - p.age / 0.45));
     const moving = game.step && s.started && (!game.moving || game.moving(s));
-    if (!raf && !blocked() && s.phase === 'play' && (effects.length || moving))
+    if (!raf && !blocked() && s.phase === 'play' && (effects.length || moving || render3d?.moving))
       raf = requestAnimationFrame(tick);
   }
   function tick(now) {
@@ -209,6 +209,7 @@
     const n = s.n,
       lives = s.lives;
     Arcade.play(s, x, y, drag);
+    if(before && render3d && !reduced.matches && s.phase==='play') render3d.move(s,JSON.parse(before));
     // Selecting a piece is not a move. A single undo restores both sides.
     if (before && before !== JSON.stringify(s) && (!game.targets || s.sel < 0)) {
       history.push(before);

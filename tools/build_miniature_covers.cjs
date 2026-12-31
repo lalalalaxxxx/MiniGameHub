@@ -7,6 +7,9 @@ async function build(){
   try{
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.setViewportSize({width:1000,height:650});
+    // Two samples per CSS pixel keep subpixel details crisp when the school
+    // of fish fills a double-sized poster or the treats are composited.
+    await page.addInitScript(()=>Object.defineProperty(window,'devicePixelRatio',{value:2}));
     await page.goto(base+'index.html');
     await page.evaluate(async base=>{
       window.art=await import(base+'assets/js/miniatures.js');

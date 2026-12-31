@@ -52,7 +52,13 @@
       s.y = s.ty = 300;
       s.goal = 4 + s.l;
       if(s.l>6) s.lives = 4;
-      s.school = range(7, (i) => spawn(s, i % 2 ? 104 : 508));
+      // Keep the seeded fish and speeds. Fan out the initial shoals so
+      // the little green fish are never hidden behind a predator.
+      s.school = range(7, (i) => {
+        const fish=spawn(s,i%2?104:508);
+        fish.y=89+Math.floor(i/2)*133+(i%2)*54+((fish.y%11)-5);
+        return fish;
+      });
       s.note = '拖动金色小鱼';
     },
     tap: swim,

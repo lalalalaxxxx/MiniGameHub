@@ -147,16 +147,18 @@
       placements.forEach(([x,y],i)=>{const kind=i===3||i===6?'stone':i===2||i===7?'gem':i===8?'chest':'gold',large=i===1||i===4;s.items.push({uid:s.nextId++,x:x+rand(s,25)-12,y:y+rand(s,20)-10,kind,r:kind==='gem'?20:large?38:27,value:kind==='stone'?15:kind==='gem'?240:kind==='chest'?100+rand(s,180):large?260:120,weight:kind==='stone'?3.4:kind==='gem'?.65:large?2.1:1.2});});
       const total=s.items.reduce((n,b)=>n+b.value,0);s.target=Math.min(s.target,Math.floor(total*.72));
     },
-    act(s,type,p,e){const h=s.hook;if(type==='fire'&&h.mode==='swing'){h.mode='out';s.moves++;emit(e,'shoot',{x:360,y:145});return true;}
+    act(s,type,p,e){const h=s.hook;if(type==='fire'&&h.mode==='swing'){h.swingTime??=s.t;h.mode='out';s.moves++;emit(e,'shoot',{x:360,y:145});return true;}
       if(type==='power'&&s.boosts&&h.mode==='back'&&!h.fast){s.boosts--;h.fast=true;emit(e,'power');return true;}
-      if(type==='discard'&&s.discards&&h.item){const item=s.items.find(b=>b.uid===h.item);s.items=s.items.filter(b=>b.uid!==h.item);s.discards--;h.item=null;h.fast=true;emit(e,'burst',{items:[item],kind:'stone'});return true;}return false;
+      if(type==='discard'&&s.discards&&h.item){const item=s.items.find(b=>b.uid===h.item);item.x=360+Math.sin(h.angle)*h.length;item.y=145+Math.cos(h.angle)*h.length+item.r;s.items=s.items.filter(b=>b.uid!==h.item);s.discards--;h.item=null;h.fast=true;emit(e,'burst',{items:[item],kind:'stone'});return true;}return false;
     },
-    step(s,dt,e){s.time=Math.max(0,s.time-dt);const h=s.hook;if(h.mode==='swing'){h.angle=Math.sin(s.t*(.9+s.level*.035))*1.02;}
+    step(s,dt,e){s.time=Math.max(0,s.time-dt);const h=s.hook;if(h.mode==='swing'){// Freeze the pendulum phase during flight so returning never snaps across the screen.
+        h.swingTime=(h.swingTime??s.t-dt)+dt;
+        h.angle=Math.sin(h.swingTime*(.9+s.level*.035))*1.02;}
       else if(h.mode==='out'){h.length+=370*dt;const p={x:360+Math.sin(h.angle)*h.length,y:145+Math.cos(h.angle)*h.length};const item=s.items.find(b=>dist(b,p)<b.r+12);if(item){h.item=item.uid;h.mode='back';emit(e,'grab',{x:p.x,y:p.y,kind:item.kind});}else if(p.x<20||p.x>700||p.y>755){h.mode='back';}}
       else {const item=s.items.find(b=>b.uid===h.item);h.length-=dt*(h.fast?650:310)/(item?.weight||.7);if(h.length<=45){h.length=45;h.mode='swing';h.fast=false;if(item){s.earned+=item.value;s.score=s.earned;emit(e,'collect',{x:360,y:180,label:'+'+item.value,kind:item.kind});s.items=s.items.filter(b=>b.uid!==item.uid);}h.item=null;if(s.earned>=s.target){s.stars=s.time>35?3:s.time>15?2:1;finish(s,e,true);}}}
       if(!s.time)finish(s,e,false);
     },
-    valid:s=>Array.isArray(s.items)&&s.items.length<=10&&s.items.every(b=>integer(b.uid,1,10)&&finite(b.x,50,660)&&finite(b.y,300,730)&&['gold','stone','gem','chest'].includes(b.kind)&&finite(b.r,20,38)&&integer(b.value,15,300)&&finite(b.weight,.6,4))&&finite(s.time,0,110)&&integer(s.earned,0,3000)&&integer(s.target,400,2000)&&integer(s.boosts,0,2)&&integer(s.discards,0,2)&&s.hook&&['swing','out','back'].includes(s.hook.mode)&&finite(s.hook.angle,-1.1,1.1)&&finite(s.hook.length,30,900)&&(s.hook.item===null||s.items.some(b=>b.uid===s.hook.item))&&typeof s.hook.fast==='boolean',
+    valid:s=>Array.isArray(s.items)&&s.items.length<=10&&s.items.every(b=>integer(b.uid,1,10)&&finite(b.x,50,660)&&finite(b.y,300,730)&&['gold','stone','gem','chest'].includes(b.kind)&&finite(b.r,20,38)&&integer(b.value,15,300)&&finite(b.weight,.6,4))&&finite(s.time,0,110)&&integer(s.earned,0,3000)&&integer(s.target,400,2000)&&integer(s.boosts,0,2)&&integer(s.discards,0,2)&&s.hook&&['swing','out','back'].includes(s.hook.mode)&&(s.hook.swingTime===undefined||finite(s.hook.swingTime,0,1e6))&&finite(s.hook.angle,-1.1,1.1)&&finite(s.hook.length,30,900)&&(s.hook.item===null||s.items.some(b=>b.uid===s.hook.item))&&typeof s.hook.fast==='boolean',
     hint(s){const h=s.hook,p=s.items.filter(b=>b.kind!=='stone').sort((a,b)=>b.value/b.weight-a.value/a.weight)[0];return p?{...p,angle:Math.atan2(p.x-360,p.y-145),message:h.mode==='swing'?'等钩子指向亮圈，再点屏幕。':'抓到大金块时，可以使用快速收钩。'}:null;}
   };
 

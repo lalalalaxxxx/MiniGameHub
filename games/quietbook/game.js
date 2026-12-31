@@ -38,7 +38,12 @@
   const room=()=>state.rooms[state.scene];
   const hint=text=>{$('hint').textContent=text;};
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('save-status').textContent='搭配已自动保存';}catch(_){$('save-status').textContent='本次可玩，存档空间不足';}}
-  function change(fn,sound='drop'){history.push(JSON.stringify(state));if(history.length>30)history.shift();fn();render();save();audio.effect(sound,{volume:.28});}
+  function finishBite(){
+    if(!chewing)return;
+    clearTimeout(eatTimer);chewing=false;$('actor').classList.remove('eating');
+    drawActor();
+  }
+  function change(fn,sound='drop'){finishBite();history.push(JSON.stringify(state));if(history.length>30)history.shift();fn();render();save();audio.effect(sound,{volume:.28});}
   function equip(id){
     const item=A.catalog[id];picked=null;selected={slot:item.type};
     change(()=>{
@@ -61,7 +66,7 @@
     for(const [uid,entry]of stickerNodes)if(!alive.has(uid)){entry.el.remove();stickerNodes.delete(uid);}
   }
   function drawActor(){
-    attribute($('actor'),'transform',actorTransform());markup('actor',JSON.stringify([state.theme,state.actor,look(),state.pose,state.scene,chewing]),()=>A.character(state.theme,state.actor,look(),state.pose==='sit'&&state.scene==='home'?'sit':'stand',chewing));
+    attribute($('actor'),'transform',actorTransform());markup('actor',JSON.stringify([state.theme,state.actor,look(),state.pose,state.scene,chewing]),()=>A.character(state.theme,state.actor,look(),state.scene==='home'?state.pose:'stand',chewing));
     $('actor').querySelectorAll('.selected-clothing').forEach(el=>el.classList.remove('selected-clothing'));
     if(selected?.slot)$('actor').querySelector(`[data-slot="${selected.slot}"]`)?.classList.add('selected-clothing');
   }
@@ -96,7 +101,13 @@
     }
     if(['food','drink'].includes(item.type)&&Math.hypot(local.x-110,local.y-115)<70){
       picked=null;selected=null;change(()=>{if(uid){const entry=room().find(x=>x.uid===uid);if(--entry.bites<=0)state.rooms[state.scene]=room().filter(x=>x.uid!==uid);}},'collect');
-      chewing=true;drawActor();$('actor').classList.add('eating');clearTimeout(eatTimer);eatTimer=setTimeout(()=>{chewing=false;$('actor').classList.remove('eating');drawActor();},700);hint('啊呜，好好吃！');return;
+      chewing=true;drawActor();
+      $('actor').classList.add('eating');
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        $('actor').insertAdjacentHTML('beforeend',`<g pointer-events="none" transform="translate(110 117)"><g class="paper-bite"><g transform="translate(-32 -32) scale(.64)">${shape(id)}</g></g></g>`);
+      }
+      eatTimer=setTimeout(finishBite,650);
+      hint(item.type==='drink'?'咕嘟，喝一口！':'啊呜，好好吃！');return;
     }
     if(!uid&&room().length>=60){hint('这页已经很热闹啦，先收起一些贴纸吧。');return;}
     let x=clamp(p.x,60,940),y=clamp(p.y,60,590);
@@ -154,14 +165,14 @@
   $('pose').onclick=()=>change(()=>state.pose={stand:'sit',sit:'sleep',sleep:'stand'}[state.pose]);
   $('light').onclick=()=>change(()=>state.light=!state.light,'move');
   $('sound').onclick=()=>{soundOn=audio.toggle();if(soundOn)audio.unlock(true);try{localStorage.setItem('childgame.sound',soundOn?'on':'off');}catch(_){}audio.sync();};
-  $('undo').onclick=()=>{cancel();if(!history.length)return;state=JSON.parse(history.pop());category=categories[state.scene][0];picked=selected=null;render();save();hint('回到上一步啦。');};
+  $('undo').onclick=()=>{cancel();finishBite();if(!history.length)return;state=JSON.parse(history.pop());category=categories[state.scene][0];picked=selected=null;render();save();hint('回到上一步啦。');};
   $('remove').onclick=()=>{if(!selected)return;change(()=>{if(selected.uid)state.rooms[state.scene]=room().filter(x=>x.uid!==selected.uid);else delete look().slots[selected.slot];selected=null;});};
   function closeDialog(){$('confirm').hidden=true;$('game-more').focus();}
   $('clear').onclick=()=>{cancel();$('confirm').hidden=false;$('cancel-clear').focus();};
   $('cancel-clear').onclick=closeDialog;
   $('confirm-clear').onclick=()=>{change(()=>{state.rooms[state.scene]=[];if(state.scene==='wardrobe')look().slots={};selected=picked=null;});closeDialog();};
   document.addEventListener('keydown',e=>{if($('confirm').hidden)return;if(e.key==='Escape')closeDialog();if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('cancel-clear')?$('confirm-clear'):$('cancel-clear')).focus();}});
-  GameUX.configure({suspend:cancel});
+  GameUX.configure({suspend(){cancel();finishBite();}});
   window.addEventListener('resize',()=>{cancel();render();});
   render();
 })();

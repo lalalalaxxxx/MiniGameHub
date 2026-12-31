@@ -32,6 +32,24 @@ window.createAquarium = function ({state, paused, eat}) {
     view.body.style.transform=`translateY(${a.bird?bite*7:0}px) rotate(${a.bird?bite*17:wave*2}deg) scale(${1+bite*.1},${1-bite*.08})`;
     if(view.eating!==(a.bite>0)){view.eating=a.bite>0;a.el.classList.toggle('eating',view.eating);}
   }
+  // Keep new pets out of one another's silhouettes. Runtime spacing uses
+  // pixels so that landscape and tall tanks give equally usable tap targets.
+  function arrive(f,bird){
+    const size=Math.min(91,width*.21,height*.38);
+    let x=f.x,y=bird?16:Math.max(f.y,32),best=-1;
+    for(let i=0;i<24;i++){
+      const cx=i?12+(i*37+f.id*29)%76:x;
+      const cy=bird?16:i?32+(i*17+f.id*11)%46:y;
+      let space=Infinity;
+      for(const a of animals.values()){
+        const dx=(cx-a.x)*width/100,dy=(cy-a.y)*height/70;
+        space=Math.min(space,dx*dx+dy*dy);
+      }
+      if(space>best){x=cx;y=cy;best=space;}
+      if(best>size*size*1.08)break;
+    }
+    return {id:f.id,type:f.type,bird,x,y,vx:0,vy:0,face:1,turn:0,phase:f.id*1.739,bite:0,wander:0};
+  }
   function sync(){
     const next=document.getElementById('tank');if(next!==tank){resize.disconnect();tank=next;if(tank)resize.observe(tank);}if(!tank){suspend();return;}
     width=tank.clientWidth;height=tank.clientHeight;
@@ -40,7 +58,7 @@ window.createAquarium = function ({state, paused, eat}) {
     for(const f of s.fish){
       const bird=f.type===5||f.type===6;
       let a=animals.get(f.id);
-      if(!a){a={id:f.id,type:f.type,bird,x:f.x,y:bird?16:f.y,vx:0,vy:0,face:1,phase:0,bite:0,wander:0};animals.set(f.id,a);}
+      if(!a){a=arrive(f,bird);animals.set(f.id,a);}
       const el=tank.querySelector(`[data-action="fish"][data-value="${f.id}"]`);
       if(a.el!==el){a.el=el;a.el.innerHTML=art(f.type);a.el.classList.toggle('surface-bird',bird);
         a.el.style.left='0';a.el.style.top='0';
@@ -79,9 +97,25 @@ window.createAquarium = function ({state, paused, eat}) {
         const tx=target?target.x-a.face*5:a.tx,ty=target?(a.bird?17:target.y):a.ty;
         const dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);
         const speed=a.bite>0?0:Math.min(target?24:6,d*2.2),blend=1-Math.exp(-dt*(target?3:1.8));
-        a.vx+=((d?dx/d*speed:0)-a.vx)*blend;a.vy+=((d?dy/d*speed:0)-a.vy)*blend;
+        let vx=d?dx/d*speed:0,vy=d?dy/d*speed:0;
+        if(!target&&!a.bite){
+          const range=Math.min(92,width*.21,height*.38);
+          for(const other of animals.values()){
+            if(other===a||a.bird&&!other.bird)continue;
+            const dx=(a.x-other.x)*width/100,dy=(a.y-other.y)*height/70;
+            const gap=Math.sqrt(dx*dx+dy*dy);
+            if(gap>=range)continue;
+            const nudge=15*(1-gap/range)/Math.max(gap,.1);
+            vx+=dx*nudge;
+            if(!a.bird)vy+=dy*nudge;
+          }
+        }
+        a.vx+=(clamp(vx,-24,24)-a.vx)*blend;
+        a.vy+=(clamp(vy,-24,24)-a.vy)*blend;
         a.x=clamp(a.x+a.vx*dt,9,91);a.y=clamp(a.y+a.vy*dt,a.bird?15:20,a.bird?19:82);
         if(Math.abs(a.vx)>1.2)a.face=a.vx>0?1:-1;
+        const heading=a.face===1?0:1;
+        a.turn=reduced.matches?heading:a.turn+clamp(heading-a.turn,-dt/.29,dt/.29);
         a.phase+=dt*(2+Math.hypot(a.vx,a.vy)*.65);
         if(target&&a.bite===0&&Math.hypot(target.x-(a.x+a.face*5),target.y-(a.bird?21:a.y))<4){
           target.el.remove();pellets.splice(pellets.indexOf(target),1);a.bite=.48;eaten++;eat(a.type);

@@ -21,7 +21,7 @@ const red = 0xff3412,
 const strip = (o, x, y, z, w, h, c = red) => box(o, x, y, z, w, h, 0.045, c, 0, true);
 const pair = [-1, 1];
 function eye(o, x, y, z, r) {
-  tube(o, x, y, z, r * 1.28, 0.11, black, 'z', 12);
+  tube(o, x, y, z, r * 1.28, 0.11, black, 'z', 24);
   tube(o, x, y, z + 0.065, r, 0.08, red, 'z', 16, true);
   tube(o, x, y, z + 0.116, r * 0.64, 0.04, 0xffedab, 'z', 12, true);
   glow(o, x, y, z + 0.18, r * 5, 0xff4818);
@@ -76,7 +76,10 @@ function titan(o) {
     tube(arm, side * 0.78, -1.19, 0, 0.4, 0.18, white, 'x');
     box(arm, side * 0.17, -1.2, 0.79, 1.25, 1.26, 1.72, orange, 0.19);
     box(arm, side * 0.17, -1.13, 0.72, 1.3, 0.34, 1.8, white, 0.07);
-    cannon(arm, side * 0.17, -1.23, 1.81, 0.59);
+    const drum = group(arm, side * .17, -1.23, 1.81);
+    drum.name = side > 0 ? 'drumR' : 'drumL';
+    cannon(drum, 0, 0, 0, .59);
+    bake(drum);
     box(arm, side * 0.17, -0.56, 1.02, 0.8, 0.12, 0.9, dark, 0.045);
     for (let j = 0; j < 5; j++) box(arm, side * 0.17, -0.48, 0.7 + j * 0.155, 0.71, 0.055, 0.059, steel);
     bake(arm);
@@ -85,9 +88,12 @@ function titan(o) {
     tube(leg, 0, -0.15, 0, 0.48, 1.37, alloy, 'x');
     box(leg, 0, -0.83, 0, 1.19, 1.69, 1.35, dark, 0.18);
     box(leg, 0, -0.75, 0.51, 1.05, 1.15, 0.8, orange, 0.13);
-    box(leg, 0, -1.48, 0.19, 1.39, 0.65, 1.98, alloy, 0.13);
-    box(leg, 0, -1.45, 0.847, 1.38, 0.37, 0.7, white, 0.11);
-    for (let j = -1; j <= 1; j++) box(leg, j * 0.32, -1.45, 1.18, 0.13, 0.32, 0.08, dark);
+    const boot = group(leg, 0, -1.48, 0);
+    boot.name = side > 0 ? 'footR' : 'footL';
+    box(boot, 0, 0, .19, 1.39, .65, 1.98, alloy, .13);
+    box(boot, 0, .03, .847, 1.38, .37, .7, white, .11);
+    for (let j = -1; j <= 1; j++) box(boot, j*.32, .03, 1.18, .13, .32, .08, dark);
+    bake(boot);
     tube(leg, 0.6 * side, -0.69, 0, 0.49, 0.23, steel, 'x');
     tube(leg, 0.74 * side, -0.69, 0, 0.29, 0.11, black, 'x');
     strip(leg, 0, -0.69, 0.92, 0.54, 0.11, 0xffdb62);
@@ -118,22 +124,38 @@ function soldier(o, k) {
   strip(body, 0, 0.41, 0.396, 0.62, 0.065);
   for (const side of pair) {
     box(body, side * 0.386, 0.45, 0, 0.12, 0.34, 0.34, alloy, 0.04);
-    box(body, side * 0.52, 0, 0, 0.32, 0.63, 0.4, alloy, 0.09);
-    box(body, side * 0.56, 0.14, 0.04, 0.37, 0.33, 0.54, c, 0.06);
-    box(body, side * 0.51, -0.21, 0.33, 0.3, 0.33, 0.71, dark, 0.05);
+    const arm = group(body, 0, 0, 0);
+    arm.name = side > 0 ? 'armR' : 'armL';
+    box(arm, side * 0.52, 0, 0, 0.32, 0.63, 0.4, alloy, 0.09);
+    box(arm, side * 0.56, 0.14, 0.04, 0.37, 0.33, 0.54, c, 0.06);
+    box(arm, side * 0.51, -0.21, 0.33, 0.3, 0.33, 0.71, dark, 0.05);
     if (k === 'c') {
-      box(body, side * 0.53, -0.17, 0.62, 0.39, 0.51, 0.48, c, 0.08);
-      box(body, side * 0.62, -0.04, 0.93, 0.095, 0.24, 0.72, 0xffb329, 0, true);
+      box(arm, side * 0.53, -0.17, 0.62, 0.39, 0.51, 0.48, c, 0.08);
+      box(arm, side * 0.62, -0.04, 0.93, 0.095, 0.24, 0.72, 0xffb329, 0, true);
     } else {
-      tube(body, side * 0.5, -0.14, 0.68, 0.17, 0.52, steel, 'z', 8);
-      tube(body, side * 0.5, -0.14, 0.9, 0.127, k === 's' ? 0.96 : 0.26, dark, 'z');
-      tube(body, side * 0.5, -0.14, k === 's' ? 1.39 : 1.04, 0.068, 0.03, red, 'z', 8, true);
+      tube(arm, side * 0.5, -0.14, 0.68, 0.17, 0.52, steel, 'z', 8);
+      tube(arm, side * 0.5, -0.14, 0.9, 0.127, k === 's' ? 0.96 : 0.26, dark, 'z');
+      tube(arm, side * 0.5, -0.14, k === 's' ? 1.39 : 1.04, 0.068, 0.03, red, 'z', 8, true);
     }
+    tube(arm, side*.714, .14, .04, .111, .042, steel, 'x', 18);
+    tube(arm, side*.74, .14, .04, .061, .033, dark, 'x', 10);
+    bake(arm);
     const leg = group(o, side * 0.254, 0.83, 0);
     leg.name = side > 0 ? 'legR' : 'legL';
-    box(leg, 0, -0.37, 0, 0.32, 0.76, 0.37, dark, 0.065);
-    box(leg, 0, -0.45, 0.05, 0.36, 0.41, 0.43, c, 0.07);
-    box(leg, 0, -0.722, 0.11, 0.41, 0.22, 0.64, alloy, 0.057);
+    box(leg, 0, -.17, 0, .32, .41, .37, dark, .065);
+    const knee = group(leg, 0, -.36, 0);
+    knee.name = side > 0 ? 'kneeR' : 'kneeL';
+    tube(knee, 0, 0, 0, .15, .4, steel, 'x', 16);
+    tube(knee, side*.2, 0, 0, .079, .036, dark, 'x', 12);
+    box(knee, 0, -.12, .05, .36, .41, .43, c, .07);
+    box(knee, 0, -.12, .269, .21, .043, .026, alloy);
+    const boot = group(knee, 0, -.362, 0);
+    boot.name = side > 0 ? 'footR' : 'footL';
+    box(boot, 0, 0, .11, .41, .22, .64, alloy, .057);
+    box(boot, 0, -.076, .11, .41, .068, .62, dark, .018);
+    for (const j of pair) box(boot, .074*j, .018, .426, .037, .093, .032, steel);
+    bake(boot);
+    bake(knee);
     bake(leg);
   }
   if (k === 's') {
@@ -154,6 +176,14 @@ export function robot(k) {
     box(u, 0, -0.15, 0, 1.16, 0.47, 0.75, dark, 0.07);
     eye(u, 0, 0.02, 0.418, 0.204);
     for (const q of pair) {
+      const rotor = group(u, q*.96, .186, 0);
+      rotor.name = q>0 ? 'drumR' : 'drumL';
+      for (let j=0; j<3; j++) {
+        const a = j*Math.PI*2/3;
+        box(rotor, Math.sin(a)*.19, 0, Math.cos(a)*.19, .091, .024, .34, steel).rotation.y = a;
+      }
+      tube(rotor, 0, .006, 0, .095, .052, dark);
+      bake(rotor);
       box(u, q * 0.71, 0.03, 0, 0.68, 0.18, 0.26, alloy);
       tube(u, q * 0.96, 0.05, 0, 0.41, 0.25, dark, 'y');
       tube(u, q * 0.96, 0.07, 0, 0.43, 0.1, orange);

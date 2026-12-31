@@ -7,7 +7,7 @@
   const audio=createGameAudio({game:'colorsort',music:false,isPlaying:()=>true,isEnabled:()=>state.sound,isPaused:()=>!!document.querySelector('dialog[open]')});
   const round=()=>state.rounds[state.mode],level=()=>C.level(state.mode,round().level);
   function save(){try{localStorage.setItem(key,JSON.stringify(state));$('save-status').textContent='进度已保存在这台设备 · 不计时，不扣分';}catch{$('save-status').textContent='可以继续玩；浏览器暂时无法保存进度';}}
-  function cancel(){run++;clearTimeout(timer);timer=0;busy=false;voice.pause();GameUX.cancelNext();}
+  function cancel(){run++;cancelAnimationFrame(timer);timer=0;busy=false;voice.pause();GameUX.cancelNext();}
   function pos(p){const n=level().n;return `left:${(p%n+.5)*100/n}%;top:${(Math.floor(p/n)+.5)*100/n}%`;}
   function draw(){const l=level(),r=round();$('board').style.setProperty('--n',l.n);
     $('board').innerHTML=Array.from({length:l.n*l.n},(_,p)=>`<div class="cell" style="left:${p%l.n*100/l.n}%;top:${Math.floor(p/l.n)*100/l.n}%">${l.rocks.includes(p)?A.rock:p===l.pen?A.pen:`<span class="grass" aria-hidden="true">${p%4===0?'⌁':''}</span>`}</div>`).join('')+
@@ -40,8 +40,24 @@
   }
   function trial(){if(busy)return;cancel();hinted='';result=C.check(level(),round().fences);message='正在检查每条岔路…';busy=true;render();const token=run,l=level(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tracks=result.ok&&state.mode==='escort'?result.routes.map((route,i)=>({id:`sheep-${i}`,route})):result.reason==='wolf'?[{id:`wolf-${l.wolves.indexOf(result.route[0])}`,route:result.route.slice(0,-1)}]:[];
-    if(reduced||!tracks.length){finish();return;}let step=0;
-    function tick(){if(token!==run)return;const moving={};for(const t of tracks){const p=t.route[Math.min(step,t.route.length-1)];moving[t.id]=p;$(t.id).style.cssText=pos(p);}paintPasture?.(l,round(),moving);step++;if(step<=Math.max(...tracks.map(t=>t.route.length)))timer=setTimeout(tick,240);else finish();}tick();
+    if(reduced||!tracks.length){finish();return;}
+    const lastStep=Math.max(...tracks.map(t=>t.route.length))-1, start=performance.now();
+    function tick(now){
+      if(token!==run)return;
+      const moving={}, progress=Math.max(0,(now-start)/208);
+      for(const t of tracks){
+        const d=Math.min(progress,t.route.length-1), step=Math.floor(d), u=d-step;
+        const a=t.route[step],b=t.route[step+1]??a;
+        const dx=b%l.n-a%l.n, dy=Math.floor(b/l.n)-Math.floor(a/l.n);
+        const x=a%l.n+.5+dx*u, y=Math.floor(a/l.n)+.5+dy*u;
+        const hop=Math.sin(u*Math.PI);
+        moving[t.id]={x,y,step:Math.sin(d*Math.PI*2),rise:.32*hop,look:dx*hop,smile:hop};
+        $(t.id).style.cssText=`left:${x*100/l.n}%;top:${(y-.06*hop)*100/l.n}%`;
+      }
+      paintPasture?.(l,round(),moving);
+      if(progress<lastStep)timer=requestAnimationFrame(tick);else finish();
+    }
+    timer=requestAnimationFrame(tick);
   }
   function reset(){cancel();history=[];round().fences=[];round().won=false;message='重新想一想，星星奖励会保留。';hinted='';result=null;save();render();}
   function hint(){cancel();GameUX.closeMenu();const l=level(),r=round(),solution=C.solve(l,r.fences);if(solution){hinted=solution.find(e=>!r.fences.includes(e))||'';message=hinted?'试着在金色标记的位置放一段围栏，再观察剩下的路。':'你的围栏已经摆好了，试试看吧！';}else{const answer=C.solve(l);hinted=r.fences.find(e=>!answer.includes(e))||'';message='试着先收回金色标记的围栏，给更关键的路口留一段。';}render();}

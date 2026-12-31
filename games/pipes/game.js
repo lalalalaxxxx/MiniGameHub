@@ -10,6 +10,9 @@
       <path d="${path}" stroke="${wet?'#42defe':'#f5ca80'}" stroke-width="24"/>
       <path d="${path}" stroke="${wet?'#21acdf':'#dfaa68'}" stroke-width="15" transform="translate(1 2)"/>
       ${wet?`<path d="${path}" class="water-flow" stroke="#d9ffff" stroke-width="5" stroke-dasharray="5 12"/>`:''}
+      ${[1,2,4,8].map((b,k)=>mask&b?`<g transform="rotate(${k*90} 50 50)">
+        <rect x="31" y="3" width="38" height="11" rx="3.5" stroke="${wet?'#126287':'#885830'}" stroke-width="2" fill="${wet?'#62dffc':'#ffdf91'}"/>
+        <path d="M39 6h12" stroke="#fff9" stroke-width="3"/></g>`:'').join('')}
       <circle cx="50" cy="50" r="18" stroke="${wet?'#127cac':'#a37739'}" stroke-width="3" fill="${wet?'#26c2f5':'#efbd73'}"/>
       <path d="M40 47q3-8 11-7" stroke="#fff8" stroke-width="4"/>
     </g>`;
@@ -25,6 +28,18 @@
       }
     },
     won:C.watered,
+    action(app,type,value){
+      const wet=new Set(C.water(app.model));
+      app.dispatch(type,value);
+      const current=C.water(app.model);
+      for(const i of current){
+        if(wet.has(i))continue;
+        const button=document.querySelector(`.pipe-grid button[data-value="${i}"]`);
+        const bloom=button?.querySelector('.bloom');
+        if(bloom)GameFeedback.pulse(bloom);
+        GameFeedback.animate(button?.querySelector('.water-flow'),[{strokeDashoffset:0},{strokeDashoffset:-34}],{duration:565,easing:'linear',decoration:true});
+      }
+    },
     render(m){
       const wet=C.water(m),watered=i=>wet.includes(i)&&(m.cells[i]&2);
       return `<section class="stage">

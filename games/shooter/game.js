@@ -44,6 +44,7 @@ let best = loadNumber(BEST_KEY);
 let lives = 3;
 let gameState = "playing";
 let elapsed = 0;
+let bankAngle=0,lastShot=-10;
 let fireTimer = 0;
 let spawnTimer = 0.65;
 let lastTime = performance.now();
@@ -122,6 +123,7 @@ function resetGame() {
   player.targetX = player.x;
   player.targetY = player.y;
   player.invincible = 0;
+  bankAngle=0;lastShot=-10;
   gameState = "playing";
   lastTime = performance.now();
   pauseBtn.disabled = false;
@@ -175,6 +177,7 @@ function moveTargetFromPointer(event) {
 }
 
 function fireStar() {
+  lastShot=elapsed;
   for(const dx of power ? [-31,31] : [0]) {
     bullets.push({ x: player.x + dx, y: player.y - (dx ? 10 : 48), speed: 680, rotation: 0 });
   }
@@ -259,6 +262,8 @@ function update(dt) {
   }
 
   const follow = 1 - Math.exp(-18 * dt);
+  const targetBank=Math.max(-5,Math.min(5,(player.targetX-player.x)/7));
+  bankAngle+=(targetBank-bankAngle)*(1-Math.exp(-dt*14));
   player.x += (player.targetX - player.x) * follow;
   player.y += (player.targetY - player.y) * follow;
 
@@ -305,6 +310,7 @@ function update(dt) {
       if (dx * dx + dy * dy > radius * radius) continue;
       bullet.dead = true;
       enemy.hp -= 1;
+      enemy.hitAt=elapsed;
       burst(bullet.x, bullet.y, "#ffe472", 5);
       if (enemy.hp <= 0) {
         enemy.dead = true;
@@ -423,9 +429,15 @@ function drawBullet(bullet) {
 
 function drawEnemy(enemy) {
   const rank=enemy.guardian?2:enemy.sturdy?1:0;
-  const lean=calmSky.matches?0:Math.round(Math.sin(elapsed*3+enemy.phase)*3);
+  const turn=enemy.guardian?Math.cos((elapsed-waveStart-15)*1.12):Math.sin(elapsed*enemy.wave+enemy.phase);
+  const angle=calmSky.matches?0:turn*3,lean=Math.round(angle);
   const ship=ArcadeModels.drone(rank,lean);
-  Arcade3D.paint(ctx,ship,enemy.x,enemy.y,enemy.radius*1.18);
+  const u=calmSky.matches?1:Math.min(1,(elapsed-(enemy.hitAt??-10))/.19);
+  const hit=.145*Math.sin(5.5*u)*(1-u);
+  ctx.save();ctx.translate(enemy.x,enemy.y-enemy.radius*hit);
+  ctx.rotate((angle-lean)*.06);ctx.scale(1+hit,1-hit);
+  Arcade3D.paint(ctx,ship,0,0,enemy.radius*1.18);
+  ctx.restore();
   if(enemy.sturdy) {
     ctx.fillStyle="#191a43";drawRoundRect(enemy.x-48,enemy.y-enemy.radius-15,96,10,5);ctx.fill();
     ctx.fillStyle="#ffd959";drawRoundRect(enemy.x-48,enemy.y-enemy.radius-15,96*enemy.hp/(enemy.max||2),10,5);ctx.fill();
@@ -433,7 +445,8 @@ function drawEnemy(enemy) {
 }
 
 function drawPlayer() {
-  const bank=calmSky.matches?0:Math.round(Math.max(-6,Math.min(6,(player.targetX-player.x)/6)));
+  const angle=calmSky.matches?0:bankAngle,bank=Math.round(angle);
+  const recoil=calmSky.matches?0:Math.max(0,1-(elapsed-lastShot)/.13);
   const ship=ArcadeModels.pilot(bank);
   ctx.save();
   ctx.translate(player.x,player.y);
@@ -441,13 +454,23 @@ function drawPlayer() {
     ctx.fillStyle="#95ffef44";ctx.strokeStyle="#baffef";ctx.lineWidth=5;
     ctx.beginPath();ctx.arc(0,0,76,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
-  const flame=calmSky.matches?34:35+Math.cos(elapsed*32)*9;
+  ctx.translate(0,Math.sin(recoil*Math.PI)*3.5);
+  ctx.rotate((angle-bank)*.025);
+  const flame=calmSky.matches?34:35+Math.cos(elapsed*32)*6+Math.abs(angle)*1.7;
   for(const side of [-1,1]) {
-    const x=side*42;
+    const x=side*42*Math.cos(angle*.094);
     ctx.fillStyle="#65d8ff77";ctx.beginPath();ctx.ellipse(x,55,10,flame,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#cbfff6";ctx.beginPath();ctx.ellipse(x,51,5,flame*.61,0,0,Math.PI*2);ctx.fill();
   }
   Arcade3D.paint(ctx,ship,0,0,80);
+  if(recoil){
+    ctx.globalAlpha=recoil;
+    for(const dx of power?[-31,31]:[0]){
+      ctx.fillStyle=power?'#abfff9':'#fff4a4';
+      starPath(dx,dx?-18:-64,7+11*recoil,4,Math.PI/4);
+      ctx.fill();
+    }
+  }
   ctx.restore();
 }
 

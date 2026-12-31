@@ -136,7 +136,7 @@ function archeryRig(root, kind, k) {
 }
 
 export function panda(kind = 0, large = false) {
-  const k = large ? 32 : 12,
+  const k = large ? 40 : 19,
     root = group(),
     body = group(root, 0, 0.97, 0),
     head = group(body, 0, 0.84, 0);
@@ -323,13 +323,19 @@ export function panda(kind = 0, large = false) {
   for (const s of sides) {
     const leg = group(root, s * 0.239, 0.52, 0);
     feet.push(leg);
+    const thigh = new Clay(k);
+    thigh.ball(coffee, 0, -.16, 0, .186, .259, .169);
+    thigh.bake(leg);
+    const ankle = group(leg,0,-.24,0);
+    leg.ankle = ankle;
+    const shoe = group(ankle,0,.24,0);
     const f = new Clay(k);
-    f.ball(coffee, 0, -0.16, 0, 0.186, 0.259, 0.169);
     f.ball(boot, 0, -0.357, 0.063, 0.221, 0.151, 0.259);
     f.ball(0x312237, 0, -0.449, 0.063, 0.213, 0.061, 0.255);
     f.ball(0xa55332, 0, -0.262, 0.007, 0.221, 0.076, 0.214);
     f.ball(gold, 0, -0.275, 0.21, 0.052, 0.047, 0.021);
-    f.bake(leg);
+    for (const d of sides) f.ball(0xffca71,.064*d,-.308,.273,.061,.014,.026,-d*.3);
+    f.bake(shoe);
   }
   let arms, weapon;
   const rig = large ? null : archeryRig(root, kind, k);
@@ -367,11 +373,12 @@ export function panda(kind = 0, large = false) {
   const bands = [coffee, coffee, fur, russet, 0xff872f, russet, 0xff8b32, cream, cream, cream];
   for (let i = 0; i < bands.length; i++) plume.profile(bands[i], rows.slice(i, i + 2));
   plume.bake(tail);
-  function pose(t, stride, shot, home) {
-    const pace = t * 14,
-      sway = sin(t * 2.8),
+  function pose(t, stride, shot, home, pace=t*14) {
+    const sway = sin(t * 2.8),
       step = sin(pace) * stride;
-    body.position.y = 0.97 + 0.026 * sway + 0.089 * Math.abs(step);
+    body.position.y = .97 + .026*sway + .07*step*step;
+    body.position.x = .047*step;
+    body.rotation.z = -.048*step;
     body.rotation.x = 0.15 * stride;
     if (!home) {
       // Lean into the draw while keeping the head clear of the string.
@@ -395,8 +402,13 @@ export function panda(kind = 0, large = false) {
       weapon.rotation.set(-0.074, -0.24, 0.32 + 0.048 * sway + 0.86 * stride - 0.4 * shot);
     }
     feet.forEach((f, i) => {
-      f.rotation.x = step * (i ? 1 : -1) * 0.88;
-      ears[i].rotation.z = 0.079 * sin(t * 3 + i * 0.4) * (i ? 1 : -1);
+      const side = i ? 1 : -1;
+      const lift = stride * Math.max(0, side*Math.cos(pace))**2;
+      f.position.y = .52 + .14*lift - .043*step*step;
+      f.rotation.x = -step*side*.62 - .26*lift;
+      f.ankle.rotation.x = -f.rotation.x + .36*lift;
+      ears[i].rotation.z = side*(.079*sin(t*3+i*.4)+.09*stride*sin(pace-.77));
+      ears[i].rotation.x = -.16*stride - .16*shot;
     });
   }
   return { root, pose, rig };
@@ -441,7 +453,14 @@ export function owl(variant = 0) {
   return {
     root,
     pose: (t) => {
-      wings.forEach((g, i) => (g.rotation.z = (i ? 1 : -1) * sin(t * 13) * 0.82));
+      const beat = t*13;
+      wings.forEach((g,i)=>{
+        const side = i?1:-1;
+        g.rotation.z = side*(sin(beat)*.71 + .108*sin(2*beat));
+        g.rotation.y = side*.34*sin(beat-.98);
+        g.rotation.x = -.22*sin(beat+.78);
+      });
+      root.rotation.x = .1*sin(beat-.43);
       root.rotation.z = 0.085 * sin(t * 4);
     },
   };

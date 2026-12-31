@@ -29,6 +29,11 @@ export function pasture(root,refresh){
         box(x,y+14,14,u*.33,u*.3,17,'#fff1c7');
         box(x,y+17,30,u*.4,u*.26,15,'#ee6155',0,-.6);
         box(x,y+u*.37,12,u*.11,u*.08,13,'#a66945');
+        for(const d of [-1,1]){
+          box(x+d*u*.21,y+u*.31,20,u*.057,u*.053,6,'#56b0ca');
+          box(x+d*u*.21,y+u*.33,20,1,u*.053,6,'#fff6cd');
+        }
+        box(x+u*.2,y+8,44,6,6,11,'#a54e31');
       }else if(i%4===0)flower(x+u*.3,y-u*.29,5,u*.075,'#fff9e6');
       else for(const d of [-1,1])ball(x-.3*u+d*4,y+.23*u,4,3,3,8,'#64b857',-d*.45);
     }
@@ -40,8 +45,9 @@ export function pasture(root,refresh){
     }
     for(const [team,list] of [['wolf',l.wolves],['sheep',l.sheep]])list.forEach((p,i)=>{
       if (team==='sheep'&&r.won&&l.pen!=null)p=l.pen;
-      const [x,y]=at(moving[team+'-'+i]??p);
-      buddy(team,x,y+u*.17,u*.356,2);
+      const pose=moving[team+'-'+i];
+      const [x,y]=pose?[pose.x*u,pose.y*u]:at(p);
+      buddy(team,x,y+u*.17,u*.356,2,null,pose);
     });
     t.end();
   }

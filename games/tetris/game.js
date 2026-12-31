@@ -87,6 +87,7 @@ let active = null;
 let nextType = null;
 let exchanged = false;
 let combo = 0;
+let impact=null;
 const previewLabel=document.getElementById("preview-label");
 const reduceDropMotion=matchMedia("(prefers-reduced-motion: reduce)");
 let score = 0;
@@ -242,6 +243,7 @@ function rotatePiece() {
     const y = active.y + kickY;
     if (!collides(active, nextRotation, x, y)) {
       active.rotation = nextRotation;
+      active.turnedAt=performance.now();
       active.x = x;
       active.y = y;
       gameAudio.effect("rotate");
@@ -262,6 +264,7 @@ function hardDrop() {
   const landingY = ghostY();
   const distance = landingY - active.y;
   active.y = landingY;
+  active.dropDistance=distance;
   score += distance * 2;
   gameAudio.effect("drop");
   lockPiece();
@@ -271,6 +274,7 @@ function clearLines() {
   let cleared = 0;
   for (let row = ROWS - 1; row >= 0; row -= 1) {
     if (!board[row].every(Boolean)) continue;
+    if(impact)impact.rows.push(row-cleared);
     board.splice(row, 1);
     board.unshift(Array(COLS).fill(null));
     cleared += 1;
@@ -299,6 +303,9 @@ function lockPiece() {
   cells.forEach((cell) => {
     board[cell.y][cell.x] = active.type;
   });
+  impact=reduceDropMotion.matches?null:{
+    at:performance.now(),cells,rows:[],travel:Math.min(6,active.dropDistance||0),type:active.type
+  };
   clearLines();
   updateInfo();
   spawnPiece();
@@ -342,6 +349,7 @@ function togglePause() {
 }
 
 function newGame() {
+  impact=null;
   stopHold();
   settledDirty = true;
   board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -371,6 +379,33 @@ function roundedCell(context, x, y, size, color, alpha = 1) {
   context.globalAlpha=1;
 }
 
+function drawLanding(now,width) {
+  if(!impact)return;
+  const u=(now-impact.at)/235;
+  if(u>=1||reduceDropMotion.matches){impact=null;return;}
+  boardCtx.save();
+  for(const row of impact.rows){
+    boardCtx.fillStyle='#fff5b8';
+    boardCtx.globalAlpha=.65*(1-u);
+    boardCtx.fillRect(0,(row+u*.5)*boardCell,width,boardCell*(1-u));
+  }
+  for(const {x,y} of impact.cells){
+    if(impact.rows.includes(y))continue;
+    const end=y+impact.rows.filter(r=>r>y).length;
+    if(impact.travel&&u<.65){
+      boardCtx.fillStyle=COLORS[impact.type];
+      boardCtx.globalAlpha=.25*(1-u/.65);
+      const length=boardCell*impact.travel*(1-u/.65)**2;
+      boardCtx.fillRect((x+.15)*boardCell,end*boardCell-length,boardCell*.7,length);
+    }
+    boardCtx.globalAlpha=.93*(1-u);
+    boardCtx.fillStyle='#fffce6';boardCtx.beginPath();
+    boardCtx.roundRect((x+.048)*boardCell,(end+.78-u*.62)*boardCell,.9*boardCell,.12*boardCell,.04*boardCell);
+    boardCtx.fill();
+  }
+  boardCtx.restore();
+}
+
 function drawBoard() {
   if (!boardCell) return;
   const width = boardCell * COLS;
@@ -391,7 +426,9 @@ function drawBoard() {
   boardCtx.drawImage(settledImage, 0, 0, width, height);
 
   if (!active || state === "over") return;
-  const drawX = visualX();
+  const now=performance.now();
+  drawLanding(now,width);
+  const drawX = visualX(now);
   const drawY = visualY();
   const landingY = ghostY();
   if (landingY !== active.y) {
@@ -406,6 +443,17 @@ function drawBoard() {
       );
     });
   }
+  const turn=reduceDropMotion.matches?1:Math.min(1,(now-(active.turnedAt??-1000))/112);
+  const exchange=reduceDropMotion.matches?1:Math.min(1,(now-(active.exchangedAt??-1000))/165);
+  boardCtx.save();
+  if(turn<1||exchange<1){
+    const pivot=active.type==='I'||active.type==='O'?2:1.5;
+    const px=(drawX+pivot)*boardCell,py=(drawY+pivot)*boardCell;
+    boardCtx.translate(px,py);
+    boardCtx.rotate(-Math.PI*.5*(1-turn)**3);
+    boardCtx.scale(1-.165*Math.sin(Math.PI*exchange),1+.09*Math.sin(Math.PI*exchange));
+    boardCtx.translate(-px,-py);
+  }
   cellsOf(active, active.rotation, drawX, drawY).forEach((cell) => {
     if (cell.y >= 0) roundedCell(
       boardCtx,
@@ -416,6 +464,7 @@ function drawBoard() {
     );
   });
 
+  boardCtx.restore();
   if (state === "paused") {
     boardCtx.fillStyle = "rgba(92,61,110,.2)";
     boardCtx.fillRect(0, 0, width, height);
@@ -428,7 +477,7 @@ function exchange() {
   for(const dx of [0,-1,1,-2,2]) {
     if(collides(incoming,0,active.x+dx,active.y))continue;
     nextType=active.type;
-    active={...incoming,x:active.x+dx};
+    active={...incoming,x:active.x+dx,turnedAt:null,exchangedAt:performance.now()};
     exchanged=true;
     unlockAudio();gameAudio.effect("rotate");
     drawNext();drawBoard();return;

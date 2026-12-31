@@ -106,13 +106,20 @@
         m.box(0,8,0,w,40,42,COLORS[value],3);
         for(const sign of [-1,1]){
           m.box(sign*w*.28,-18,0,w*.79,7,51,color,2,[0,0,sign*.59]);
-          m.box(sign*16,6,22,10,12,3,'#fff4a2',1);
+          m.box(sign*16,6,22,11,13,3,'#73493c',1);
+          m.box(sign*16,6,24,9,11,2,'#fff4a2',1);
+          m.box(sign*16,6,25,1.5,12,1,'#b36743');
+          m.box(sign*16,6,25,10,1.5,1,'#b36743');
+          m.box(sign*16,14,24,13,3,5,'#fff5d9',1);
           if(tower){
             m.cylinder(sign*31,2,3,10,55,'#edd9ff',[Math.PI/2]);
             m.cylinder(sign*31,-33,3,14,22,value===7?'#e96882':color,[Math.PI/2],.02);
           }
         }
         m.box(0,14,21,12,23,4,'#885145',2);
+        m.ball(3,16,24,1.6,1.6,1,'#ffce4b');
+        m.box(0,27,23,20,5,10,'#ffd7a0',1);
+        m.box(-15,-36,-9,13,5,13,'#fff5e2',1);
         m.box(-15,-24,-9,9,23,9,'#9b675d',1);
         if(value===7)m.ball(0,-37,0,8,8,8,'#ffe25c');
       }
@@ -136,7 +143,14 @@
     c.fillStyle = '#3d6044'; c.font = 'bold 20px sans-serif'; c.textAlign = 'left'; c.fillText('现在放置', 43, 49); tile(c, s.current, 99, 92, .7, time);
     c.fillStyle = '#6c836d'; c.font = '17px sans-serif'; c.fillText('接下来', 190, 49); s.queue.forEach((v, i) => tile(c, v, 217 + i * 79, 91, .55, time));
     c.textAlign = 'center'; c.fillText('暂存格', 596, 49); rounded(c, 556, 58, 82, 68, 14, '#e7eddc'); if (s.bank) tile(c, s.bank, 597, 91, .65, time); else { c.fillStyle = '#9eaf95'; c.font = '28px sans-serif'; c.fillText('+', 596, 102); }
-    for (let i = 0; i < 36; i++) { const p = pos(i); if (s.board[i]) tile(c, s.board[i], p.x, p.y + 4, .98, time); }
+    for (let i = 0; i < 36; i++) { const p = pos(i); if (!s.board[i])continue;
+      const merge=!view.reduced&&s.anims.find(a=>a.tx===p.x&&a.ty===p.y);
+      const t=merge?Math.min(1,(merge.t+endAge)/.32):1;
+      const grow=Math.max(0,(t-.33)/.67),bounce=Math.sin(grow*Math.PI);
+      const size=.98*(.3+.7*grow+bounce*.47);
+      c.save();c.translate(p.x,p.y+4+22*(1-size));
+      c.scale(1+.07*bounce,1-.1*bounce);
+      tile(c,s.board[i],0,0,size,time);c.restore(); }
     if(view.pointer&&!s.hammer){
       const j=index(view.pointer.target.x,view.pointer.target.y);
       if(j>=0&&!s.board[j]){
@@ -149,7 +163,7 @@
       }
     }
     if (view.pointer) { const i = index(view.pointer.target.x, view.pointer.target.y); if (i >= 0 && (!s.board[i] || s.hammer)) { const p = pos(i); c.save(); c.globalAlpha = .55; tile(c, s.hammer ? -1 : s.current, p.x, p.y, 1.06, time); c.restore(); c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.strokeRect(p.x - 48, p.y - 48, 96, 96); } }
-    if (!view.reduced) for (const a of s.anims) { const f = Math.min(1, (a.t + endAge) / .32), k = 1 - f; if (!k) continue; c.save(); c.globalAlpha = k; tile(c, a.value, a.x + (a.tx - a.x) * f, a.y + (a.ty - a.y) * f - Math.sin(f * Math.PI) * 28, k, time); c.restore(); }
+    if (!view.reduced) for (const a of s.anims) { const f = Math.min(1, (a.t + endAge) / .24)**1.45, k = 1 - f; if (!k) continue; c.save(); c.globalAlpha = k; tile(c, a.value, a.x + (a.tx - a.x) * f, a.y + (a.ty - a.y) * f - Math.sin(f * Math.PI) * 28, k, time); c.restore(); }
   }
   function hud(s) { return { scoreLabel: '小镇积分', score: s.score, statLabel: '已放置', stat: s.moves, goal: `达到 ${s.goal} 分 · 最高建成${NAMES[s.highest]}`, progress: Math.min(1, s.score / s.goal), message: s.hammer ? '点击要移走的建筑。岩石不能敲掉。' : `现在是${NAMES[s.current]}，三个相邻即可升级。` }; }
   function controls(s) { return [{ id: 'store', label: s.bank ? '交换暂存' : '暂存一个', disabled: s.stored || s.hammer }, { id: 'hammer', label: `小锤子 ${s.hammers}`, disabled: !s.hammers, active: s.hammer }]; }

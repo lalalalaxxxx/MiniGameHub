@@ -90,6 +90,23 @@
       hit: 0,
     });
   }
+  const gardenMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+  const flowerBirths=new WeakMap();
+  function drawFlower(s,t,x,y,c) {
+    const u=gardenMotion.matches?1:clamp((s.t-(flowerBirths.get(t)??-1))/.305,0,1);
+    const age=[.84,1.07,1.39][t.kind]/(1+.19*(t.lv-1))-t.cd;
+    const recoil=gardenMotion.matches?0:Math.sin(clamp(age/.196,0,1)*Math.PI);
+    const sway=gardenMotion.matches?0:.045*Math.sin(s.t*2.76+t.i);
+    const scale=1+.27*Math.sin(u*Math.PI*2)*(1-u)-.075*recoil;
+    E(x,y+16,28,8,'#125a4b4c');
+    transform(x-6*recoil,y-6+2*recoil,sway-.143*recoil,scale,()=>{
+      for(let k=0;k<6;k++) {
+        const a=tau*k/6,d=19+Math.sin(u*Math.PI)*4;
+        O(Math.sin(a)*d,Math.cos(a)*d,14,c,ink,2);
+      }
+      pet(0,0,20,white,3);
+    });
+  }
   const prices = [3, 4, 5];
   for (const garden of [false, true])
     add(garden ? 'pvz' : 'toydefense', {
@@ -153,6 +170,7 @@
         s.money -= cost;
         if (t) t.lv++;
         else s.towers.push({ i, kind: s.pick, lv: 1, cd: 0 });
+        if(garden)flowerBirths.set(t||s.towers.at(-1),s.t);
         fx(s, ...spot(s, i));
       },
       step(s, d) {
@@ -253,9 +271,7 @@
           let [x, y] = spot(s, t.i),
             c = palette[t.kind];
           if (garden) {
-            for (let k = 0; k < 6; k++)
-              O(x + Math.sin((k * tau) / 6) * 19, y - 6 + Math.cos((k * tau) / 6) * 19, 14, c, ink, 2);
-            pet(x, y - 6, 20, white, 3);
+            drawFlower(s,t,x,y,c);
           } else if (!Voyage.toy?.('tower', x, y - 7, 37, c)) {
             tile(x, y, 62, 54, ink);
             O(x, y - 6, 24, c, white, 3);
@@ -266,15 +282,37 @@
         }
         for (let a of s.bugs) {
           let r = a.boss ? 39 : 27;
-          pet(a.x, a.y, r, a.hit > 0 ? white : a.slow > 0 ? blue : a.armor ? violet : coral, 1);
+          if(garden&&!gardenMotion.matches){
+            const step=Math.sin(a.x*.19),hit=Math.sin(clamp(a.hit/.13,0,1)*Math.PI);
+            E(a.x,a.y+r*.85,r*.79,6,'#125a4b51');
+            transform(a.x+6*hit,a.y-3*Math.abs(step),.075*step+.084*hit,1-.094*hit,()=>{
+              pet(0,0,r,a.hit>0?white:a.slow>0?blue:a.armor?violet:coral,1);
+            });
+          }else {
+            const lift=Voyage.still?0:Math.sin((a.x+a.y)*.083)**2*r*.2;
+            pet(a.x,a.y-lift,r,a.hit>0?white:a.slow>0?blue:a.armor?violet:coral,
+              garden?1:a.boss?5:a.armor?1:0);
+          }
           B(a.x - r, a.y - r - 14, 2 * r, 8, 4, ink);
           B(a.x - r, a.y - r - 14, (2 * r * a.hp) / a.life, 8, 4, mint);
         }
         for (let p of s.sparks) {
+          if(garden&&!gardenMotion.matches){
+            const u=clamp(1-p.ttl/.16,0,1),t=1-(1-u)**2;
+            const x=p.x+(p.a-p.x)*t;
+            L(p.x,p.y,x,p.b,palette[p.c],8*(1-u)+1);
+            L(p.x,p.y,x,p.b,white,2);
+            O(x,p.b,8*(1-u)+3,white);
+            continue;
+          }
           L(p.x, p.y, p.a, p.b, palette[p.c], 8);
           L(p.x, p.y, p.a, p.b, white, 3);
         }
-        for (let a of s.dew) bead(a.x, a.y, 26, blue, '+2');
+        for (let a of s.dew) {
+          const breath=gardenMotion.matches?0:Math.sin(s.t*3.2+a.x)*1.5;
+          O(a.x,a.y,29+breath,'#9defff5c');
+          bead(a.x,a.y,26+breath,blue,'+2');
+        }
       },
     });
   const holes = [
@@ -407,7 +445,14 @@
         L(a.x, a.y, a.x - s.dx, a.y - s.dy, gold, 7);
         B(108, 602, 504 * Math.min(1, r / 188), 9, 4, gold);
       }
-      for (let a of s.balls) if (!a.gone) bead(a.x, a.y, 19, a.k ? colors[a.k] : white, a.k || '');
+      for (let a of s.balls) if (!a.gone) {
+        bead(a.x,a.y,19,a.k ? colors[a.k] : white);
+        if(a.k){
+          const u=Voyage.still?0:Math.sin((a.x+.71*a.y)/19);
+          O(a.x+u*6,a.y,10,white);
+          T(a.k,a.x+u*6,a.y,15,ink);
+        }
+      }
     },
   });
 
@@ -494,6 +539,7 @@
       if (c < 0 || i < 0) return false;
       s.board[i] = 1;
       s.last = i;
+      Voyage.depart?.(s,i,[rack.at(i)[0],94],-1,.24);
       fx(s, ...rack.at(i));
       if (line(s.board, i)) return win(s, '四子连线！');
       s.wait = 0.39;
@@ -505,6 +551,7 @@
       if (i < 0) return lose(s, '棋盘满了，平局。');
       s.board[i] = 2;
       s.last = i;
+      Voyage.depart?.(s,i,[rack.at(i)[0],94],-1,.24);
       fx(s, ...rack.at(i), coral, 'hit');
       if (line(s.board, i)) lose(s, '红方先连成四颗。');
       else if (s.board.every(Boolean)) lose(s, '平局，再来一盘。');
@@ -518,8 +565,10 @@
       rack.each((i, x, y) => {
         let k = s.board[i];
         O(x, y, 39, ink);
-        if (k) bead(x, y, 36, k === 1 ? gold : coral, k === 1 ? '★' : '◆');
-        if (s.last === i) O(x, y, 39, null, white, 4);
+        if (k) Voyage.place(s,i,x,y,(a,b)=>{
+          bead(a,b,36,k===1?gold:coral,k===1?'★':'◆');
+          if (s.last===i) O(a,b,39,null,white,4);
+        });
         if (preview === i) O(x, y, 34, '#ffd46577', gold, 4);
         else if (i < preview && i % 7 === column) O(x, y, 5, gold);
       });
@@ -544,6 +593,7 @@
     return a;
   }
   function march(s, i, j) {
+    Voyage.depart?.(s,s.board[i],arena.at(i),14,.195);
     let k = Math.sign(s.board[i]);
     s.board[j] = s.board[i];
     s.board[i] = 0;
@@ -625,7 +675,7 @@
           34,
         );
         let v = s.board[i];
-        if (v) bead(x, y, 31, v > 0 ? mint : coral, ranks[Math.abs(v)]);
+        if (v) Voyage.place(s,v,x,y,(a,b)=>bead(a,b,31,v>0?mint:coral,ranks[Math.abs(v)]));
       });
     },
   });
@@ -668,6 +718,7 @@
         s.camps++;
       }
       fx(s, x, y);
+      Voyage.depart?.(s,i,grid(2,2,214,425).at(i),24,.24);
       if (s.camps >= s.need && s.wood >= s.logs) return win(s, '营地建成，储备也已送达。');
       if (--s.turn === 0) {
         if (--s.food < 0) return lose(s, '食物不足，队员们先回家了。');
@@ -693,7 +744,8 @@
       tile(360, 145, 550, 80, white, '木材 ' + s.wood + '　　　食物 ' + s.food + '　　　营地 ' + s.camps, 29);
       grid(2, 2, 214, 425).each((i, x, y) => {
         tile(x, y, 201, 190, colors[i + 1]);
-        const icon = Voyage.toy?.(['pine', 'berries', 'stew', 'tent'][i], x, y - 48, 34);
+        const icon = !!Voyage.toy;
+        Voyage.place(s,i,x,y,(a,b)=>Voyage.toy?.(['pine','berries','stew','tent'][i],a,b-48,34));
         T(['采木', '采果', '煮饭', '扎营'][i], x, y + (icon ? 18 : -46), 36, ink);
         T(
           ['木材 +' + (s.weather[s.day] ? 2 : 4), '食物 +2', '木 −1　食 +4', '木 −3　食 −1'][i],
@@ -740,6 +792,7 @@
       let r = s.rooms[grid(s.rooms.length, 1, 615 / s.rooms.length, 236).hit(x, 236)],
         a = s.line[s.sel];
       if (!a || !r || r.guest) return false;
+      Voyage.depart?.(s,a,[122+s.sel*159,473],52,.27);
       r.guest = a;
       s.line[s.sel] = null;
       s.sel = s.line.findIndex(Boolean);
@@ -756,7 +809,7 @@
         let r = s.rooms[i];
         tile(x, y, 574 / s.rooms.length, 206, colors[r.k]);
         T('0' + (i + 1), x, 154, 28, ink);
-        if (r.guest) pet(x, y, 39, colors[r.guest.k], r.guest.k);
+        if (r.guest) Voyage.place(s,r.guest,x,y,(a,b)=>pet(a,b,39,colors[r.guest.k],r.guest.k));
         const quote = s.line[s.sel];
         if (!r.guest && quote) {
           const bonus = r.k === quote.k ? 2 : 0;

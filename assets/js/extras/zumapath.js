@@ -44,16 +44,39 @@ function sight(c,s,aim){
  for(let d=60;d<distance;d+=17){c.beginPath();c.arc(350+d*vx,620+d*vy,3,0,7);c.fill();}
  c.strokeStyle=COLORS[s.current];c.lineWidth=4;c.beginPath();c.arc(350+distance*vx,620+distance*vy,16,0,7);c.stroke();
 }
-function draw(c,s,v={}){const t=v.time||s.t;if(!root.ExtraRender?.layer(c,'zumapath',paintBackground))paintBackground(c);c.lineCap='round';c.lineJoin='round';for(let i=s.chain.length-1;i>=0;i--){const b=s.chain[i],p=pos(b.d);if(p.x>=-R)ball(c,p.x,p.y,COLORS[b.color]);}const target=v.pointer?.target;const aim=target?Math.atan2(target.y-620,target.x-350):s.aim;c.save();c.translate(350,620);c.rotate(aim+Math.PI/2);if(root.Extra3D){
+function draw(c,s,v={}){const t=v.time||s.t;if(!root.ExtraRender?.layer(c,'zumapath',paintBackground))paintBackground(c);c.lineCap='round';c.lineJoin='round';for(let i=s.chain.length-1;i>=0;i--){const b=s.chain[i],p=pos(b.d);if(p.x>=-R){
+ ball(c,p.x,p.y,COLORS[b.color]);
+ if(!v.reduced){
+  const a=b.d/R;
+  c.strokeStyle='#fff9c9a6';c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,R*.78,a,a+.9);c.stroke();
+ }
+}}const target=v.pointer?.target;const aim=target?Math.atan2(target.y-620,target.x-350):s.aim;const A=root.Extra3D,kick=!v.reduced&&s.shot?Math.max(0,1-Math.hypot(s.shot.x-350,s.shot.y-620)/148):0;
+ c.save();c.translate(350,620);c.rotate(aim+Math.PI/2);if(A){
+ A.shadow(c,0,11,69,50);
+ for(const d of [-1,1]){
+  A.pivot(c,43*d,13,d*(.3+kick*.6),()=>{
+    A.model(c,'frogLeg',0,7,43,56,[-.2],m=>{
+     m.ball(0,1,0,14,19,13,'#3e9752');
+     for(let i=-1;i<=1;i++)m.ball(i*8,16,5,5,9,5,'#93e850',[0,0,-i*.3]);
+    });
+  });
+ }
+ c.translate(0,kick*6);
+
  root.Extra3D.model(c,'frog',0,0,130,118,[-.25],m=>{
   m.ball(0,2,0,55,43,27,'#64c35c');
-  m.ball(0,25,8,43,19,17,'#daee79');
+  m.ball(0,25,8,43,19,17,'#daee79');m.ball(0,26,23,19,4,3,'#387c64');
   for(const d of [-1,1]){
    m.ball(d*31,-25,0,20,20,15,'#69ce42');m.ball(d*31,-26,12,14,14,9,'#fffbde');m.ball(d*31,-30,19,7,8,4,'#163959');
+   m.ball(d*31-2,-33,23,2.5,2.5,2,'#f2ffff');m.ball(d*38,-8,21,7,4,4,'#ffbd8c');
   }
-  m.box(0,-22,20,41,45,26,'#147b64',10);
+  m.box(0,-19,20,41,41,26,'#147b64',10);
  });
-}else{c.fillStyle='#4caa83';c.beginPath();c.ellipse(0,0,52,43,0,0,Math.PI*2);c.fill();c.fillStyle='#fff';for(const x of[-28,28]){c.beginPath();c.arc(x,-27,15,0,Math.PI*2);c.fill();c.fillStyle='#345e50';c.beginPath();c.arc(x,-31,6,0,Math.PI*2);c.fill();c.fillStyle='#fff';}c.fillStyle='#267c67';c.beginPath();c.roundRect(-23,-44,46,38,10);c.fill();}c.restore();if(target&&!s.shot)sight(c,s,aim);ball(c,350,609,COLORS[s.current],18);ball(c,350,678,COLORS[s.next],13);if(s.shot)ball(c,s.shot.x,s.shot.y,COLORS[s.shot.color],18);if(s.slowTime>0){c.strokeStyle='#6fc8ee99';c.lineWidth=5;c.beginPath();c.arc(350,620,64+(v.reduced?0:Math.sin(t*3)*3),0,Math.PI*2);c.stroke();}c.fillStyle='#ffedb9';c.font='bold 21px sans-serif';c.textAlign='center';c.fillText('点这里换珠',350,728);c.font='18px sans-serif';if(root.Extra3D)root.Extra3D.title(c,'瞄准同色的珠珠',v.chapterLevel?v.chapterLevel-1:s.level,73);else c.fillText('瞄准珠链 · 三颗同色消除',350,95);}
+ A.model(c,'frogJaw',0,-32+kick*10,52,34,[-.18],m=>{
+  m.box(0,0,0,46,20,25,'#22885a',7);
+  m.box(0,-6,0,48,9,29,'#96e450',4);
+ });
+}else{c.fillStyle='#4caa83';c.beginPath();c.ellipse(0,0,52,43,0,0,Math.PI*2);c.fill();c.fillStyle='#fff';for(const x of[-28,28]){c.beginPath();c.arc(x,-27,15,0,Math.PI*2);c.fill();c.fillStyle='#345e50';c.beginPath();c.arc(x,-31,6,0,Math.PI*2);c.fill();c.fillStyle='#fff';}c.fillStyle='#267c67';c.beginPath();c.roundRect(-23,-44,46,38,10);c.fill();}c.restore();if(target&&!s.shot)sight(c,s,aim);ball(c,350+Math.cos(aim)*(11-kick*8),620+Math.sin(aim)*(11-kick*8),COLORS[s.current],18-kick*6);ball(c,350,678,COLORS[s.next],13);if(s.shot)ball(c,s.shot.x,s.shot.y,COLORS[s.shot.color],18);if(s.slowTime>0){c.strokeStyle='#6fc8ee99';c.lineWidth=5;c.beginPath();c.arc(350,620,64+(v.reduced?0:Math.sin(t*3)*3),0,Math.PI*2);c.stroke();}c.fillStyle='#ffedb9';c.font='bold 21px sans-serif';c.textAlign='center';c.fillText('点这里换珠',350,728);c.font='18px sans-serif';if(root.Extra3D)root.Extra3D.title(c,'瞄准同色的珠珠',v.chapterLevel?v.chapterLevel-1:s.level,73);else c.fillText('瞄准珠链 · 三颗同色消除',350,95);}
 function validate(s){try{if(!s||['seed','rng','score','stars','moves','uid'].some(k=>!Number.isInteger(s[k])||s[k]<0)||s.seed>4294967295||s.rng>4294967295)return false;if(!s||s.id!==id||s.v!==1||!Number.isInteger(s.level)||s.level<0||s.level>=LEVEL_COUNT||!['playing','won','lost'].includes(s.phase))return false;const nums=['seed','rng','score','stars','moves','t','uid','current','next','aim','combo','comboTime','slow','slowTime','total','cleared'];if(nums.some(k=>!Number.isFinite(s[k])||Math.abs(s[k])>1e12)||s.stars<0||s.stars>3||s.moves<0||s.t<0||s.slow<0||s.slow>2||s.chain.length>160)return false;if(!Array.isArray(s.chain)||new Set(s.chain.map(b=>b.uid)).size!==s.chain.length)return false;if(s.chain.some((b,i)=>!Number.isInteger(b.uid)||b.uid<1||b.uid>s.uid||!Number.isInteger(b.color)||b.color<0||b.color>4||!Number.isFinite(b.d)||b.d< -10000||b.d>LENGTH+100||i&&b.d>s.chain[i-1].d))return false;if(!Number.isInteger(s.current)||s.current<0||s.current>4||!Number.isInteger(s.next)||s.next<0||s.next>4)return false;if(s.shot&&['x','y','vx','vy','color'].some(k=>!Number.isFinite(s.shot[k])||Math.abs(s.shot[k])>5000))return false;return JSON.stringify(s).length<60000;}catch{return false;}}
 const G={id,meta:{title:'珠珠祖玛',category:'消除',blurb:'沿着花园小径滚动的珠链，瞄准插珠，回缩连击！',tags:['祖玛','瞄准','连击'],color:'#599d78',instructions:'点住画面瞄准，松手射出珠珠。三个以上同色相连就消除；断开的珠链会回缩并触发连击。交换颜色可以换用下一颗，每关还有两次慢速泡泡。清空珠链即可过关，别让它进入洞口。'},levels:LEVEL_COUNT,create,act,step,draw,hud,controls,hint,validate,pathPosition:pos,pathLength:LENGTH};if(typeof module!=='undefined'&&module.exports)module.exports=G;else(root.ExtraGames||={})[id]=G;
 })(typeof window!=='undefined'?window:globalThis);

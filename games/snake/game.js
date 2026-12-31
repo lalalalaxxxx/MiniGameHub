@@ -31,6 +31,8 @@ let dir = { x: 1, y: 0 };
 let queuedDir = null;
 let food = null;
 let coolDown = 0;
+const calmGarden=matchMedia("(prefers-reduced-motion: reduce)");
+let facing=0,travelTime=0,lastBite=-10;
 let shield = false;
 const gardens = [
   { grass:["#ebf5be","#dceba6"], skin:0x3ebe97, tail:0x87d455 },
@@ -118,6 +120,7 @@ function reset() {
   queuedDir = null;
   score = 0;
   coolDown = 0;
+  facing=0;travelTime=0;lastBite=-10;
   shield = false;
   speed = 3.5;
   running = false;
@@ -174,6 +177,9 @@ function update(dt) {
     queuedDir = null;
   }
   const head = snake[0];
+  travelTime+=dt/1000;
+  const delta=Math.atan2(dir.y,dir.x)-facing;
+  facing+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*.027));
   const before = coolDown;
   coolDown = Math.max(0,coolDown-dt);
   if (before && !coolDown) hintEl.textContent = shield ? "护盾亮起 · 可以挡一次撞墙" : "再吃 "+(5-score%5)+" 颗就能拿到金果";
@@ -224,6 +230,7 @@ function update(dt) {
     const tail = snake[snake.length - 1];
     snake.push({ x: tail.x, y: tail.y });
     score += 1;
+    lastBite=travelTime;
     Stamps.earn(score);
     remember();
     if (score % 5 === 0) {
@@ -287,16 +294,31 @@ function draw() {
   for(let i=snake.length-1;i>=0;i--) {
     const part=snake[i],cx=part.x*cell,cy=part.y*cell;
     const color=i===0?theme.skin:coolDown?(i%2?0x80eced:0x4aaaca):i%2?theme.tail:theme.skin;
-    const direction=i===0?Math.atan2(dir.y,dir.x):0;
-    const scale=i===0?.48:i===snake.length-1?.39:.43;
+    const direction=calmGarden.matches?Math.atan2(dir.y,dir.x):facing;
+    const u=(travelTime-lastBite-i*.055)/.265;
+    const swell=calmGarden.matches||u<0||u>1?0:Math.sin(u*Math.PI)*.064;
+    const scale=(i===0?.48:i===snake.length-1?.387:i===snake.length-2?.413:.431)+swell;
     ctx.beginPath();ctx.ellipse(cx,cy+.12*cell,scale*cell*.87,scale*cell*.75,0,0,Math.PI*2);
     ctx.fillStyle="#2d554537";ctx.fill();
     if(i===0&&shield) {
       ctx.beginPath();ctx.arc(cx,cy,.54*cell,0,Math.PI*2);
       ctx.fillStyle="#91eefa70";ctx.strokeStyle="#1798b1";ctx.lineWidth=.04*cell;ctx.fill();ctx.stroke();
     }
-    const body=ArcadeModels.segment(i,color,direction);
-    Arcade3D.paint(ctx,body,cx,cy,scale*cell);
+    const body=ArcadeModels.segment(i,color);
+    if(i){Arcade3D.paint(ctx,body,cx,cy,scale*cell);continue;}
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(direction);
+    if(!calmGarden.matches&&food){
+      const dx=food.x-head.x,dy=food.y-head.y;
+      if(Math.hypot(dx,dy)<2.25&&dx*dir.x+dy*dir.y>0){
+        const reach=(.58+.09*Math.sin(22*travelTime))*cell;
+        ctx.lineCap='round';ctx.lineWidth=.056*cell;ctx.strokeStyle='#ee4f6f';
+        for(const sign of [-1,1]){
+          ctx.beginPath();ctx.moveTo(cell*.36,0);ctx.lineTo(reach-.07*cell,0);
+          ctx.lineTo(reach,sign*.057*cell);ctx.stroke();
+        }
+      }
+    }
+    Arcade3D.paint(ctx,body,0,0,scale*cell);ctx.restore();
   }
 }
 

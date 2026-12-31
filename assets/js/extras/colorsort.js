@@ -149,12 +149,52 @@
     c.fill();c.restore();
   }
   function silhouette(c,h){c.beginPath();c.moveTo(-26,-h);c.lineTo(-26,-h+24);c.quadraticCurveTo(-48,-h+40,-48,-h+57);c.lineTo(-48,-18);c.quadraticCurveTo(-48,-3,-32,-3);c.lineTo(32,-3);c.quadraticCurveTo(48,-3,48,-18);c.lineTo(48,-h+57);c.quadraticCurveTo(48,-h+40,26,-h+24);c.lineTo(26,-h);c.closePath();}
+  // Integrate horizontal strips through the shoulder, neck and body. This
+  // preserves each colour's area while gravity keeps the free surface level.
+  const strips=Array.from({length:53},(_,j)=>{
+    const y=-5-j*4,w=y<-192?25:y<-159?47-22*((-y-159)/33)**1.5:y>-17?47-(17+y)**2/18:47;
+    return {y,w};
+  });
+  function volume(angle,line){
+    const si=Math.abs(Math.sin(angle)),co=Math.cos(angle);
+    let area=0;
+    for(const {y,w} of strips)area+=clamp(w+(y*co-line)/Math.max(.0001,si),0,w*2)*4;
+    return area/(94*39);
+  }
+  function pourAngle(units){
+    let lo=.48,hi=1.83;
+    for(let j=0;j<11;j++){
+      const mid=(lo+hi)/2;
+      if(volume(mid,25*Math.sin(mid)-216*Math.cos(mid))>units)lo=mid;else hi=mid;
+    }
+    return (lo+hi)/2;
+  }
+  function tilted(c,angle,layers,units){
+    c.save();c.rotate(-angle);
+    let bottom=240;
+    for(let i=0;i<units;i++){
+      let lo=-230,hi=bottom;
+      for(let j=0;j<12;j++){
+        const y=(lo+hi)/2;
+        if(volume(angle,y)>Math.min(i+1,units))lo=y;else hi=y;
+      }
+      const line=(lo+hi)/2;
+      c.fillStyle=COLORS[layers[i]];c.fillRect(-240,line,480,bottom-line+1);
+      c.fillStyle='#ffffff85';c.fillRect(-240,line,480,2);
+      bottom=line;
+    }
+    c.restore();
+    const shine=c.createLinearGradient(-47,0,47,0);
+    shine.addColorStop(0,'#34559150');shine.addColorStop(.37,'#ffffff23');shine.addColorStop(1,'#07356240');
+    c.fillStyle=shine;c.fillRect(-48,-216,96,216);
+  }
   function drawBottle(c,s,i,layers,units,x,y,angle=0,selected=false,time=0){
     const h=216,unit=39;
     if(root.Extra3D&&!angle)root.Extra3D.shadow(c,x+4,y-1,64,12);
     c.save();c.translate(x,y);c.rotate(angle);
     silhouette(c,h);c.fillStyle='#ffffffc9';c.fill();c.save();c.clip();
-    for(let j=0;j<layers.length;j++){
+    if(angle)tilted(c,angle,layers,units);
+    else for(let j=0;j<layers.length;j++){
       const fraction=clamp(units-j,0,1);if(!fraction)continue;const top=-10-(j+fraction)*unit,color=layers[j];
       c.fillStyle=COLORS[color];c.fillRect(-47,top,94,fraction*unit+1);
       c.fillStyle='#ffffff50';c.beginPath();c.ellipse(0,top+2,47,5,0,0,Math.PI*2);c.fill();
@@ -165,9 +205,11 @@
       }
       if(fraction>.55){mark(c,color,-11,-10-(j+.5)*unit,6);c.fillStyle=INK[color];c.font='bold 18px sans-serif';c.textAlign='center';c.fillText(String(color+1),12,-5-(j+.5)*unit);}
     }
-    if(units>0){const yy=-10-units*unit;c.strokeStyle='#ffffff9c';c.lineWidth=3;c.beginPath();c.moveTo(-46,yy);c.quadraticCurveTo(0,yy+Math.sin(time*11)*2,46,yy);c.stroke();}
+    if(units>0&&!angle){const yy=-10-units*unit;c.strokeStyle='#ffffff9c';c.lineWidth=3;c.beginPath();c.moveTo(-46,yy);c.quadraticCurveTo(0,yy+Math.sin(time*11)*2,46,yy);c.stroke();}
     c.restore();silhouette(c,h);c.strokeStyle=selected?'#e7ac50':'#9bb9bd';c.lineWidth=selected?4:3;c.stroke();
     c.strokeStyle='#ffffffc9';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(-33,-h+63);c.lineTo(-33,-38);c.stroke();
+    round(c,-38,-10,76,5,2,'#84adc18c');
+    round(c,-25,-h+8,50,3,1,'#88b7cba9');round(c,-25,-h+14,50,2,1,'#88b7cba9');
     round(c,-31,-h-3,62,9,4,'#c2d7d7');round(c,-26,-h-2,52,3,2,'#fff');
     c.restore();
     const g=geometry(s,i);c.fillStyle='#547277';c.textAlign='center';c.font='bold 19px sans-serif';c.fillText(String(i+1),g.x,g.y+26);
@@ -188,9 +230,9 @@
     const a=s.anim,reduced=!!view.reduced,time=reduced?0:s.t;
     let moving=-1,pose=null,flow=0;
     if(a){
-      const from=geometry(s,a.from),to=geometry(s,a.to),u=clamp(a.t/POUR_TIME,0,1),sign=from.x===to.x?(to.x<360?-1:1):Math.sign(to.x-from.x);
-      flow=clamp((u-.22)/.56,0,1);const blend=u<.22?ease(u/.22):u>.78?1-ease((u-.78)/.22):1,angle=sign*1.04*blend;
-      const end={x:to.x-sign*24-Math.sin(sign*1.04)*216,y:to.y-216-72+Math.cos(1.04)*216};
+      const from=geometry(s,a.from),to=geometry(s,a.to),u=clamp(a.t/POUR_TIME,0,1),sign=to.x<274?-1:to.x>446?1:Math.sign(to.x-from.x)||1;
+      flow=clamp((u-.22)/.56,0,1);const blend=u<.22?ease(u/.22):u>.78?1-ease((u-.78)/.22):1,tilt=pourAngle(a.source.length-a.count*flow),angle=sign*tilt*blend;
+      const end={x:to.x-sign*(14+Math.sin(tilt)*216+25*Math.cos(tilt)),y:to.y-216-53+Math.cos(tilt)*216-25*Math.sin(tilt)};
       moving=a.from;pose={x:from.x+(end.x-from.x)*blend,y:from.y+(end.y-from.y)*blend,angle:reduced?0:angle};
       if(reduced)pose={x:from.x,y:from.y,angle:0};
     }else if(view.pointer){
@@ -215,9 +257,9 @@
       const layers=a?a.source:s.bottles[moving],units=a?a.source.length-a.count*flow:layers.length;
       drawBottle(c,s,moving,layers,units,pose.x,pose.y,pose.angle,true,time);
       if(a&&flow>0&&flow<1){
-        const target=geometry(s,a.to),sx=pose.x+Math.sin(pose.angle)*216,sy=pose.y-Math.cos(pose.angle)*216,tx=target.x,ty=target.y-12-(a.target.length+a.count*flow)*39;
-        c.strokeStyle=COLORS[a.color];c.lineWidth=reduced?4:9;c.lineCap='round';c.beginPath();c.moveTo(sx,sy);c.bezierCurveTo(sx,sy-18,tx,sy-12,tx,ty);c.stroke();
-        c.strokeStyle='#ffffff85';c.lineWidth=2;c.beginPath();c.moveTo(sx-2,sy);c.bezierCurveTo(sx-2,sy-18,tx-2,sy-12,tx-2,ty);c.stroke();
+        const target=geometry(s,a.to),lip=Math.sign(pose.angle)*25,sx=pose.x+Math.sin(pose.angle)*216+lip*Math.cos(pose.angle),sy=pose.y-Math.cos(pose.angle)*216+lip*Math.sin(pose.angle),tx=target.x,ty=target.y-12-(a.target.length+a.count*flow)*39;
+        c.strokeStyle=COLORS[a.color];c.lineWidth=reduced?4:9;c.lineCap='round';c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo(tx,sy+6,tx,ty);c.stroke();
+        c.strokeStyle='#ffffff85';c.lineWidth=2;c.beginPath();c.moveTo(sx-2,sy);c.quadraticCurveTo(tx-2,sy+6,tx-2,ty);c.stroke();
         if(!reduced){c.fillStyle=COLORS[a.color];for(let j=0;j<3;j++){const q=(time*3+j/3)%1;c.beginPath();c.arc(tx+Math.sin(j*3+time*8)*8,ty-18-q*16,2.5*(1-q),0,Math.PI*2);c.fill();}}
       }
     }

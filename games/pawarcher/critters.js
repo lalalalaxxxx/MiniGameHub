@@ -10,6 +10,7 @@ function eyes(c, x, y, z, angry = false) {
   for (const s of sides) {
     c.ball(black, s * x, y, z, 0.084, 0.121, 0.061);
     c.ball(cream, s * x - 0.013, y + 0.042, z + 0.051, 0.032);
+    c.ball(0x86def3, s*x+.024, y-.032, z+.055, .015);
     if (angry) c.ball(black, s * x, y + 0.109, z + 0.031, 0.126, 0.036, 0.029, s * 0.38);
   }
 }
@@ -17,7 +18,7 @@ function eyes(c, x, y, z, angry = false) {
 export function critter(type, zone, elite) {
   const root = group(),
     joint = group(root);
-  const c = new Clay(type === 4 ? 18 : 12),
+  const c = new Clay(type === 4 ? 23 : 16),
     wings = [];
   const colors = [
     0xe13247, 0x335cec, 0xc43385, 0xc36a16, 0xf36548, 0xc53a54, 0x02864a, 0xc6298b, 0x583bc7, 0x19778e,
@@ -372,13 +373,21 @@ export function critter(type, zone, elite) {
   joint.scale.setScalar(type === 4 ? 1.292 : elite ? 1.43 : 0.945);
   return {
     root,
-    pose(t, e) {
-      joint.position.y = lift + 0.114 * Math.abs(Math.sin(t * 5.7));
-      joint.rotation.z = 0.081 * Math.sin(t * 5.7);
-      joint.rotation.x = e.wind > 0 ? -0.014 : type === 4 ? -0.483 : -0.32;
-      joint.scale.y =
-        joint.scale.x * (1 + Math.sin(t * 6.41) * 0.043 - e.flash * 1.17 - (e.wind > 0 ? 0.202 : 0));
+    pose(t, e, still=false) {
+      const flight = wings.length>0 && type!==6;
+      const pace = t*(type===4 ? 4.4 : 5.7+type*.29);
+      const step = Math.sin(pace);
+      const wind = Math.min(1,Math.max(0,(.86-e.wind)*5));
+      const brace = e.wind>0 ? wind*wind*(3-2*wind) : 0;
+      const dash = still ? 0 : Math.max(0,Math.min(1,e.dash/.531));
+      const launch = Math.sin(Math.PI*dash);
+      joint.position.y = lift+(flight?.118*step:.139*step*step)*(1-brace)+.122*launch;
+      joint.rotation.z = (.072*step+.025*Math.sin(2*pace))*(1-brace);
+      const rest = type===4?-.483:-.32;
+      joint.rotation.x = rest-(rest+.014)*(brace+dash**6)-.23*launch;
+      joint.scale.y = joint.scale.x*(1+Math.sin(t*6.41)*.035-e.flash*1.07-.18*(brace+dash**6)+.09*launch);
       wings.forEach((g, i) => {
+        if (type !== 6) g.rotation.y = (i?1:-1)*.155*Math.sin(t*(type===4?5:16)-1.1);
         if (type === 6) g.rotation.y = t * 3;
         else
           g.rotation.z =

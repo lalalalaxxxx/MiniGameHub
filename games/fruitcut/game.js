@@ -59,7 +59,16 @@
   function burst(f,to,from){
     const bomb=f.kind==='bomb',color=bomb?'#f5c669':f.kind==='melon'?'#f45d6c':f.kind==='orange'?'#ffc567':f.kind==='kiwi'?'#b9e96b':f.kind==='plum'?'#ce93ff':'#ffa8a1';
     for(let i=0;i<(calm.matches?3:14);i++){const a=Math.random()*Math.PI*2,v=90+Math.random()*230;particles.push({x:f.x,y:f.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,r:3+Math.random()*6,life:.6+Math.random()*.3,color});}
-    if(!bomb){const angle=Math.atan2(to.y-from.y,to.x-from.x);for(const sign of [-1,1])halves.push({...f,x:f.x+Math.cos(angle+Math.PI/2)*sign*8,y:f.y+Math.sin(angle+Math.PI/2)*sign*8,vx:f.vx+Math.cos(angle+Math.PI/2)*sign*100,vy:f.vy*.25-70,angle:angle,spin:sign*1.7,side:sign,life:1.1});}
+    if(!bomb){
+      const angle=Math.atan2(to.y-from.y,to.x-from.x);
+      const nx=-Math.sin(angle),ny=Math.cos(angle);
+      for(const side of [-1,1]){
+        const impulse=side*(calm.matches?42:127);
+        halves.push({...f,x:f.x+nx*side*6,y:f.y+ny*side*6,
+          vx:f.vx+nx*impulse,vy:f.vy*.25-78+ny*impulse,angle,
+          spin:calm.matches?0:side*1.92,side,life:1.1});
+      }
+    }
     labels.push({x:f.x,y:f.y,text:bomb?'−20':f.combo>1?`连切 ${f.combo}！ +15`:'+10',color,life:.8});
     if(bomb){$('toast').textContent='小心炸弹！−20 分';toastTime=1.1;audio.effect('crash',{volume:.24});}
     else{Stamps.earn(f.combo);audio.effect('collect',{rate:.9+Math.min(f.combo,5)*.08,volume:.22});if(f.combo>1){$('toast').textContent=state.fan?'三连切 · 下一轮水果雨！':`一划连切 ${f.combo} 个！`;toastTime=.8;}}
@@ -76,7 +85,12 @@
   new ResizeObserver(resize).observe(canvas);
   function fruit(f,half=false){
     const shape=ArcadeModels.fruit(f,half,calm.matches);
-    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);
+    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(calm.matches&&!half?0:f.angle);
+    if(half&&!calm.matches&&f.life>.93){
+      const size=(f.life-.93)/.17;
+      ctx.strokeStyle='#fff5ca';ctx.lineWidth=4*size;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-f.r*size,0);ctx.lineTo(f.r*size,0);ctx.stroke();
+    }
     Arcade3D.paint(ctx,shape,0,0,f.r/.76);
     ctx.restore();
   }
@@ -104,8 +118,14 @@
     if(state.status==='ready'){fruit({x:100,y:245,r:90,kind:'melon',angle:-.3});fruit({x:804,y:378,r:78,kind:'orange',angle:.2});fruit({x:760,y:125,r:52,kind:'kiwi',angle:-.5});}
     for(const f of halves){ctx.globalAlpha=Math.min(1,f.life*2);fruit(f,true);}ctx.globalAlpha=1;
     for(const f of state.fruits)fruit(f);
-    for(const p of particles){ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}ctx.globalAlpha=1;
-    for(const stroke of pointers.values()){const trail=stroke.trail;if(trail.length<2)continue;ctx.lineCap='round';ctx.lineJoin='round';for(let i=1;i<trail.length;i++){ctx.globalAlpha=trail[i].life/.16;ctx.strokeStyle='#d9ffbd';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);ctx.stroke();ctx.strokeStyle='#fffdf1';ctx.lineWidth=3;ctx.stroke();}}ctx.globalAlpha=1;
+    for(const p of particles){
+      ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.color;
+      const angle=Math.atan2(p.vy,p.vx),r=p.r*Math.min(1,p.life*3);
+      const stretch=calm.matches?1:1+Math.min(.85,Math.hypot(p.vx,p.vy)/490);
+      ctx.beginPath();ctx.ellipse(p.x,p.y,r*stretch,r*.8,angle,0,7);ctx.fill();
+      ctx.fillStyle='#fffbccab';ctx.beginPath();ctx.arc(p.x-r*.23,p.y-r*.24,r*.26,0,7);ctx.fill();
+    }ctx.globalAlpha=1;
+    for(const stroke of pointers.values()){const trail=stroke.trail;if(trail.length<2)continue;ctx.lineCap='round';ctx.lineJoin='round';for(let i=1;i<trail.length;i++){ctx.globalAlpha=trail[i].life/.16;ctx.strokeStyle='#c6fff88c';ctx.lineWidth=2+12*ctx.globalAlpha;ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);ctx.stroke();ctx.strokeStyle='#fffdf1';ctx.lineWidth=1+4*ctx.globalAlpha;ctx.stroke();}}ctx.globalAlpha=1;
     ctx.textAlign='center';ctx.font='bold 25px sans-serif';for(const l of labels){ctx.globalAlpha=Math.min(1,l.life*2);ctx.fillStyle=l.color;ctx.fillText(l.text,l.x,l.y);}ctx.globalAlpha=1;ctx.restore();
   }
   function trimExpired(items){let alive=0;for(const item of items)if(item.life>0)items[alive++]=item;items.length=alive;}
@@ -113,7 +133,7 @@
     frameId=0;const dt=Math.min((now-(last||now))/1000,.05);last=now;
     if(state.status==='playing'){
       E.step(state,dt);
-      for(const f of halves){f.life-=dt;f.vy+=580*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.angle+=f.spin*dt;}trimExpired(halves);
+      for(const f of halves){f.life-=dt;f.vy+=580*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.angle+=f.spin*dt;f.spin*=Math.exp(-.83*dt);}trimExpired(halves);
       for(const p of particles){p.life-=dt;p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}trimExpired(particles);
       for(const l of labels){l.life-=dt;l.y-=dt*45;}trimExpired(labels);
       for(const p of pointers.values()){for(const t of p.trail)t.life-=dt;trimExpired(p.trail);}

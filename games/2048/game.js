@@ -286,6 +286,7 @@ function move(direction) {
   const cells = grid.map(row => row.map(tile => tile?.value || 0));
   const plan = planMove(direction);
   if (!plan.changed) return false;
+  tileLayerEl.dataset.direction=direction;
   snapshots.push({cells,score,celebrated});
   if (snapshots.length > 12) snapshots.shift();
   undoBtn.disabled = true;

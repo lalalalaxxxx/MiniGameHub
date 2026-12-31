@@ -196,6 +196,7 @@
     init(s) {
       s.goal = 5 + s.l;
       s.busy = [0, 0, 0];
+      s.visitors = [null,null,null];
       s.guests = [];
       s.note = '一天一队，尽量留大房间';
       let occupied = [0, 0, 0];
@@ -216,6 +217,7 @@
         return;
       }
       s.note = '安排好第 ' + (s.n+1) + ' 队客人了';
+      s.visitors[i] = s.n;
       s.busy[i] = g.days;
       s.busy = s.busy.map((n) => Math.max(0, n - 1));
       score(s);
@@ -228,14 +230,17 @@
         let x = 164 + i * 272;
         box(x - 125, 30, 250, 197, 30, paper);
         text(i ? '明天' : '今天', x, 68);
-        range(g.size, (j) => pet(x + (j - (g.size - 1) / 2) * 67, 131, 34, j + i));
+        range(g.size, (j) => pet(x + (j - (g.size - 1) / 2) * 67, 131, 34, (s.n+j+i)%3));
         text(g.size + ' 人住 ' + g.days + ' 晚', x, 195, 25);
       });
       bar(
         s.busy.map((n, i) => (x, y) => {
           text(i + 1 + ' 床房', x, y - 93, 28);
           box(x - 61, y - 59, 122, 113, 12, n ? '#f4b27e' : '#96d9de', ink);
-          if (n) pet(x, y, 51, 2);
+          if (n) {
+            const guest = s.visitors[i], size = s.guests[guest].size;
+            range(size,j=>pet(x+(j-(size-1)/2)*37,y,Math.min(41,57/size),(guest+j)%3));
+          }
           else star(x, y, 34);
           text(n ? '还住 ' + n + ' 晚' : '入住', x, y + 99, 27, n ? ink : teal);
         }),

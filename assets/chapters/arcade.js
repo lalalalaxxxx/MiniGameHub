@@ -50,6 +50,10 @@
     import('../js/arcade-3d.js').catch(() => {});
   const models = () => globalThis.ArcadeModels;
   const render = (model, x, y, r) => Arcade3D.paint(ctx(), model, x, y, r);
+  // Transient poses never enter undo snapshots, saves or the random stream.
+  const poses=new WeakMap();
+  const ease=t=>t*t*(3-2*t);
+  const progress=(s,pose)=>!pose||motion.matches?1:clamp((s.t-pose.start)/pose.duration,0,1);
   function cube(x, y, r, color, label = '', size = 22) {
     if (!models()) return tile(x, y, r, r, color, label, size);
     E(x, y + r * .35, r * .45, r * .14, '#0b1c4255');
@@ -73,7 +77,12 @@
         E(x + 19*d, y + 32, 6, flame, '#5abfff9c');
         E(x + 19*d, y + 29, 3, flame*.65, white);
       }
-      render(enemy ? models().drone(r>50 ? 2 : 0,lean) : models().pilot(lean), x, y, r*1.18);
+      const angle=motion.matches?0:(clamp(bank,-4,4)-lean)*(enemy?.06:.025);
+      const kick=motion.matches||col!==white?0:r*.08;
+      transform(x,y-kick,angle,1,()=>{
+        ctx().scale(1+kick/r,1-kick/r);
+        render(enemy ? models().drone(r>50 ? 2 : 0,lean) : models().pilot(lean),0,0,r*1.18);
+      });
       if(col===white) O(x,y,r,'#fff9d07a');
       return;
     }
@@ -257,7 +266,14 @@
           O(b.x, b.y, 4, gold);
         } else L(b.x, b.y, b.x - b.vx * 0.02, b.y + 16, mint, 5);
       if (s.shield > 0) O(s.x, s.y, 46, '#8afaff32', mint, 4);
-      plane(s.x, s.y, 33, blue, false, s.t, (s.tx-s.x)/12);
+      const pose=poses.get(s)||{t:s.t,x:s.x,bank:0};
+      const dt=Math.max(0,s.t-pose.t);
+      if(dt>0){
+        pose.bank+=(clamp((s.x-pose.x)/(dt*164),-4,4)-pose.bank)*(1-Math.exp(-dt*14));
+        pose.x=s.x;pose.t=s.t;
+      }
+      poses.set(s,pose);
+      plane(s.x,s.y,33,blue,false,s.t,pose.bank);
       B(18, 14, 684, 53, 22, '#0b193ded');
       T(
         '护盾 ' +
@@ -337,6 +353,7 @@
         }
         return lose(s, '撞到了障碍，试试提前一格拐弯。');
       }
+      poses.set(s,{start:s.t,duration:Math.min(.114,s.timer*.61),from:s.body.slice(),bite:next===s.apple});
       s.body.unshift(next);
       if (next !== s.apple) s.body.pop();
       else {
@@ -365,14 +382,23 @@
       if(s.score%4===3) O(...garden.at(s.apple),20,'#ffe07f2a',gold,2);
       if(models()) {
         render(models().berry(s.score%4),...garden.at(s.apple),23);
-        for(let i=s.body.length-1;i>=0;i--)
-          render(models().segment(i,i%2?0x48ba92:0x78df76,i?0:s.face*Math.PI/2),...garden.at(s.body[i]),i?21:24);
+        const pose=poses.get(s),u=progress(s,pose),t=ease(u);
+        for(let i=s.body.length-1;i>=0;i--){
+          let [x,y]=garden.at(s.body[i]);
+          if(t<1&&pose.from[i]!=null){
+            const [a,b]=garden.at(pose.from[i]);
+            if(dist(x,y,a,b)<45){x=a+(x-a)*t;y=b+(y-b)*t;}
+          }
+          const swell=!i&&pose?.bite?2*Math.sin(Math.PI*u):0;
+          render(models().segment(i,i%2?0x48ba92:0x78df76,i?0:s.face*Math.PI/2),x,y,i?(i===s.body.length-1?19:21):24+swell);
+          if(!i&&s.guard)O(x,y,25,'#b3f8ff38',mint,3);
+        }
       } else {
         bead(...garden.at(s.apple),17,coral);
         s.body.forEach((v,i)=>{if(i)bead(...garden.at(v),17,mint);});
         pet(...garden.at(s.body[0]),21,gold,1);
       }
-      if(s.guard)O(...garden.at(s.body[0]),25,'#b3f8ff38',mint,3);
+      if(!models()&&s.guard)O(...garden.at(s.body[0]),25,'#b3f8ff38',mint,3);
       T(s.guard?'护盾就绪 · 可以抵挡一次碰撞':s.go?'金果可以获得护盾':'滑动或点目标方向出发',360,683,24);
     },
   });
@@ -391,6 +417,7 @@
     s.y = 0;
     s.kind = s.next;
     delete s.changed;
+    poses.delete(s);
     s.piece = shapes[s.kind];
     s.next = rand(s, 7);
     s.timer = 0.78 - s.l * 0.047;
@@ -446,6 +473,7 @@
           const dx=clamp(s.x,0,9-Math.max(...shape.map(p=>p[0])))-s.x;
           if(s.changed || !fits(s,dx,0,shape))return false;
           [s.kind,s.next]=[s.next,s.kind];
+          poses.set(s,{start:s.t,duration:.137,from:piece(s)});
           s.piece=shape;
           s.x+=dx;
           s.changed=true;
@@ -461,13 +489,19 @@
     key(s, k) {
       if (k === 'L' || k === 'R') {
         let dx = k === 'L' ? -1 : 1;
-        if (fits(s, dx)) s.x += dx;
+        if (fits(s, dx)){
+          const previous=poses.get(s);
+          const from=progress(s,previous)<1?previous.from:piece(s);
+          poses.set(s,{start:s.t,duration:.098,from});
+          s.x+=dx;
+        }
       } else if (k === 'U') {
         let a = s.piece.map(([x, y]) => [-y, x]),
           min = Math.min(...a.map((p) => p[0]));
         a.forEach((p) => (p[0] -= min));
         for (let n of [0, -1, 1, -2, 2, -3])
           if (fits(s, n, 0, a)) {
+            poses.set(s,{start:s.t,duration:.114,from:piece(s)});
             s.piece = a;
             s.x += n;
             break;
@@ -498,7 +532,13 @@
         let [x, y] = pit.at(i);
         B(x - 18, y - 17, 36, 34, 5, '#ffffff28', white, 2);
       }
-      for (let i of piece(s)) cube(...pit.at(i),40,colors[s.kind]);
+      const pose=poses.get(s),u=progress(s,pose),t=1-(1-u)**3;
+      piece(s).forEach((i,j)=>{
+        const [x,y]=pit.at(i);
+        if(t===1)return cube(x,y,40,colors[s.kind]);
+        const [a,b]=pit.at(pose.from[j]);
+        cube(a+(x-a)*t,b+(y-b)*t,40-3*Math.sin(u*Math.PI),colors[s.kind]);
+      });
       B(521,135,166,205,18,'#13234cbb',s.changed?null:'#a8eeff',3);
       T(s.changed?'下一块':'点按换块',604,177,25);
       for (let [x, y] of shapes[s.next]) cube(558+x*31,246+y*31,30,colors[s.next]);
@@ -508,12 +548,21 @@
   });
 
   const forge = grid(4, 4, 143);
-  function slide2048(s, d) {
+  function slide2048(s, d, tracks) {
     const out = s.board.slice();
     for (let j = 0; j < 4; j++) {
       let ids = [],
         ns = [];
       function flush() {
+        if(tracks){
+          const filled=ids.filter(i=>s.board[i]);
+          for(let n=0,dest=0;n<filled.length;n++,dest++){
+            const from=filled[n],to=ids[dest],value=s.board[from];
+            const join=value===s.board[filled[n+1]];
+            tracks.push({from,to,value,join});
+            if(join)tracks.push({from:filled[++n],to,value,join});
+          }
+        }
         for (let i = 0; i < ns.length - 1; i++)
           if (ns[i] === ns[i + 1]) {
             ns[i] *= 2;
@@ -563,26 +612,44 @@
     key(s, k) {
       let d = dir(k);
       if (d < 0) return false;
-      let next = slide2048(s, d);
+      const tracks=[];
+      let next = slide2048(s,d,tracks);
       if (next.join() === s.board.join()) return false;
       next.forEach((v, i) => {
         if (v >= 8 && s.board[i] !== v) fx(s, ...forge.at(i), gold);
       });
+      poses.set(s,{start:s.t,duration:.187,tracks});
       s.board = next;
       if (next.includes(s.need)) return win(s, '熔炉合成了 ' + s.need);
       sprinkle(s);
       if (!--s.left || range(4).every((d) => slide2048(s, d).join() === s.board.join()))
         lose(s, '没有可用的步数了，试着留一条空行。');
     },
+    moving:s=>progress(s,poses.get(s))<1,
     draw(s,drag) {
       s.goal = '合成 ' + s.need + '　 ·　 还剩 ' + s.left + ' 步';
       base(s,s.goal,'灰色格不能移动');
       const preview=drag && dist(drag.x,drag.y,drag.a,drag.b)>15
         ? slide2048(s, dir(swipe(drag.x,drag.y,drag.a,drag.b))) : null;
+      const pose=poses.get(s),u=progress(s,pose),slide=u<.64;
       forge.each((i,x,y)=>{
         const n=s.board[i];
-        if(n)cube(x,y,132,n<0?'#53647e':colors[Math.log2(n)-1],n<0?'×':n,54);
+        if(n<0)cube(x,y,132,'#53647e','×',54);
         else B(x-65,y-63,130,126,16,'#10224488');
+      });
+      if(slide){
+        const t=ease(u/.64);
+        for(const {from,to,value} of pose.tracks){
+          const [a,b]=forge.at(from),[x,y]=forge.at(to);
+          cube(a+(x-a)*t,b+(y-b)*t,132,colors[Math.log2(value)-1],value,54);
+        }
+      }else forge.each((i,x,y)=>{
+        const n=s.board[i];
+        if(n>0){
+          const track=u<1&&pose.tracks.find(p=>p.to===i);
+          const size=u>=1?1:!track?ease((u-.64)/.36):track.join?1+.107*Math.sin((u-.64)/.36*Math.PI):1;
+          if(size>.04)cube(x,y,132*size,colors[Math.log2(n)-1],n,54*size);
+        }
         if(preview && preview[i]>n && preview[i]>0)B(x-66,y-64,132,128,16,'#9affd437',mint,5);
       });
       for(let i=0;i<4;i++){
@@ -674,7 +741,8 @@
         if(models()){
           const kind=bomb?'bomb':fruitKinds[a.k];
           if(bomb) O(x,y,r+5,'#ff432c66',coral,3);
-          render(models().fruit({kind,angle:s.t+a.k,r},false,motion.matches),x,y,r/.76);
+          const spin=motion.matches||bomb?0:Math.sin(s.t*1.3+a.k)*.72;
+          transform(x,y,spin,1,()=>render(models().fruit({kind,angle:s.t+a.k,r},false,motion.matches),0,0,r/.76));
           continue;
         }
         if (bomb) {
@@ -695,7 +763,7 @@
         for(const side of [-1,1]){
           const x=f.x+f.vx*age-side*Math.sin(f.angle)*(15+103*age);
           const y=f.y+age*(490*age-133)+side*Math.cos(f.angle)*(15+103*age);
-          transform(x,y,f.angle+side*age*1.4,1,()=>{
+          transform(x,y,f.angle+side*1.94*(1-Math.exp(-age)),1,()=>{
             ctx().globalAlpha=Math.min(1,(.71-age)*4);
             render(models().fruit({kind:fruitKinds[f.k],side,r:f.r,life:1.1-age},true),0,0,f.r/.76);
           });
@@ -703,7 +771,11 @@
       }
       s.trail.forEach((p, i) => {
         let q = s.trail[i - 1];
-        if (q) L(q.x, q.y, p.x, p.y, white, 2 + (i * 8) / s.trail.length);
+        if(q){
+          const width=2+8*i/s.trail.length;
+          L(q.x,q.y,p.x,p.y,'#8effee72',width*1.78);
+          L(q.x,q.y,p.x,p.y,white,width*.72);
+        }
       });
     },
   });
@@ -722,8 +794,8 @@
     }
     return {first,y,match:first?.k===s.next};
   }
-  function plush(x,y,r,k,turn=0){
-    if(models())render(models().animal(k,turn),x,y,r*1.07);
+  function plush(x,y,r,k,turn=0,happy=false){
+    if(models())render(models().animal(k,turn,0,happy),x,y,r*1.07);
     else pet(x,y,r,colors[k],k);
   }
   function release(s) {
@@ -848,7 +920,12 @@
       }
       for(let a of s.balls){
         const turn=motion.matches?0:Math.round(clamp(a.vx/41,-3,3));
-        plush(a.x,a.y,a.r,a.k,turn);
+        const t=motion.matches?1:Math.min(1,a.age/.32);
+        const stretch=motion.matches?0:clamp(a.vy/8500,-.042,.069);
+        transform(a.x,a.y,.043*turn,1+.139*Math.sin(t*6.28)*(1-t),()=>{
+          ctx().scale(1-stretch,1+stretch);
+          plush(0,0,a.r,a.k,turn,t<.58&&a.vy<0);
+        });
         O(a.x,a.y+.72*a.r,a.r*.235,'#fff4cd');
         T(a.k+1,a.x,a.y+.71*a.r,a.r*.37,ink);
       }
@@ -863,7 +940,9 @@
       const color=parseInt(colors[k].slice(1),16);
       for(let i=-3;i<=3;i++){
         const a=i*.333;
-        ball(Math.sin(a)*.56,.39-Math.cos(a)*.56,0,.29,.65,.31,color,a);
+        ball(Math.sin(a)*.53,.39-Math.cos(a)*.53,0,.26,.693,.35,color,a);
+        ball(Math.sin(a)*.624,.39-Math.cos(a)*.624,.28,.039,.352,.065,0xffe6ba,a);
+        ball(Math.sin(a)*.956,.39-Math.cos(a)*.956,.253,.065,.064,.067,0xffefce);
       }
       ball(0,.19,.18,.58,.47,.26,color);
       ball(0,.71,.03,.29,.146,.19,0xffefba);
@@ -996,7 +1075,10 @@
         if(s.sel===i)O(x,y,g.u*.51,white);
         if(s.sel>=0 && k===s.board[s.sel] && i!==s.sel && link(s,s.sel,i))
           O(x,y,g.u*.47,'#a8fff337',mint,3);
-        shell(x,y,g.u*.49,k);
+        const pair=s.path&&(s.path[0]===i||s.path.at(-1)===i);
+        const u=pair&&!motion.matches?1-s.wait/.23:0;
+        const size=pair?1+.14*Math.sin(u*Math.PI*2)-u*u*.36:s.sel===i?1.075:1;
+        transform(x,y-u*13,Math.sin(u*Math.PI)*.21,size,()=>shell(0,0,g.u*.49,k));
       });
       const hover=drag?g.hit(drag.x,drag.y):-1;
       const preview=s.sel>=0 && hover!==s.sel && s.board[hover]===s.board[s.sel] && link(s,s.sel,hover);
@@ -1114,6 +1196,7 @@
         s.sel = -1;
         s.combo = 0;
         s.left--;
+        poses.set(s,{start:s.t,duration:.103,i,j});
         crush(s, hits);
       },
       move(s, x, y) {
@@ -1192,12 +1275,20 @@
             s.frost[i] ? white : null,
             s.frost[i] * 4,
           );
-          if (s.hits?.includes(i)) {
-            star(x, y, r);
+          const pose=poses.get(s),u=progress(s,pose);
+          if(!blast&&u<1&&(i===pose.i||i===pose.j)){
+            const [a,b]=g.at(i===pose.i?pose.j:pose.i);
+            const t=ease(u),arc=Math.sin(t*Math.PI)*.153;
+            [x,y]=[a+(x-a)*t-(y-b)*arc,b+(y-b)*t+(x-a)*arc];
+          }
+          const hit=s.hits?.includes(i);
+          if(hit&&(motion.matches||s.wait<.072)){
+            star(x,y,r*(motion.matches?1:.56+.44*Math.sin(Math.PI*s.wait/.072)),gold);
             return;
           }
+          if(hit)r*=1+.125*Math.sin((.17-s.wait)*Math.PI/.098);
           if(models()){
-            if(blast)render(models().songbird(k),x,y,r*.91);
+            if(blast)render(models().songbird(k,!motion.matches&&(sel||hit)),x,y,r*.91);
             else {
               render(models().bonbon(k),x,y,r*.86);
               for(const sign of [-1,1])eye(x+sign*r*.17,y,r*.078);

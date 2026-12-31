@@ -116,9 +116,30 @@
     if(hinted&&!busy)routeLine(hinted.path,1,.65,true);
     for(let i=0;i<board.length;i++){
       const tile=board[i];if(!tile)continue;const p=point(i);let x=p.x,y=p.y,zoom=1,opacity=1;
-      if(moving){const old=active.oldMap.get(tile.uid),from=old==null?p:point(old),t=1-Math.pow(1-u,3);x=from.x+(p.x-from.x)*t;y=from.y+(p.y-from.y)*t;zoom=1+Math.sin(u*Math.PI)*.035;}
-      if(frame?.removed?.includes(i)){if(frame.kind==='link')zoom=1+Math.sin(u*Math.PI)*.09;else if(frame.kind==='clear'){zoom=u<.25?1+u*.5:Math.max(.01,1.125*(1-(u-.25)/.75));opacity=1-u;}}
-      ctx.globalAlpha=opacity;ctx.save();ctx.translate(x,y);ctx.scale(zoom,zoom);ctx.drawImage(sprite(tile.pet),-46,-46,92,92);ctx.restore();ctx.globalAlpha=1;
+      let squash=0,tilt=0;
+      const linked=frame?.removed?.includes(i);
+      if(moving){
+        const old=active.oldMap.get(tile.uid);
+        if(old!=null&&old!==i){
+          const from=point(old),t=u*u*(3-2*u),jump=Math.sin(u*Math.PI);
+          x=from.x+(p.x-from.x)*t;y=from.y+(p.y-from.y)*t-10*jump;
+          zoom=1+.052*jump;tilt=Math.sign(p.x-from.x)*.072*jump;
+          if(u>.73)squash=.07*Math.sin((u-.73)/.27*Math.PI);
+        }
+      }
+      if(linked){
+        if(frame.kind==='link')zoom=1+Math.sin(u*Math.PI)*.09;
+        else if(frame.kind==='clear'){
+          const out=Math.max(0,(u-.2)/.8);zoom=Math.max(.01,(1+.13*Math.sin(u*Math.PI*1.5))*(1-out*out));
+          opacity=1-u*u;tilt=Math.sin(u*Math.PI)*.2*(i%2?1:-1);y-=20*u*u;
+        }
+      }
+      const happy=!!window.ArcadeModels&&(linked||i===selected||i===pointer?.index&&pointer.path);
+      ctx.globalAlpha=opacity;ctx.save();ctx.translate(x,y+squash*38);ctx.rotate(tilt);
+      ctx.scale(zoom*(1+squash),zoom*(1-squash));
+      if(happy){ctx.translate(-46,-46);ctx.scale(92/180,92/180);A.portrait(ctx,tile.pet,true);}
+      else ctx.drawImage(sprite(tile.pet),-46,-46,92,92);
+      ctx.restore();ctx.globalAlpha=1;
     }
     if(pointer?.path)routeLine(pointer.path,1,1,true);
     if(frame?.path)routeLine(frame.path,frame.kind==='link'?Math.min(1,u*1.3):1,frame.kind==='clear'?1-u:1);

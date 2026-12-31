@@ -112,13 +112,21 @@
   function action(point){
     if(paused||!ready||state.phase!=='running')return;
     const eventList=[],nearSun=state.suns.find(sun=>Math.hypot((sun.x-point.x),sun.y+.5-point.y)<.5);
-    if(nearSun){C.collect(state,nearSun.id);sfx('collect');updateHUD();draw();return;}
+    if(nearSun){
+      C.collect(state,nearSun.id);
+      renderer.receive([{kind:'collect',x:nearSun.x,row:nearSun.y,value:nearSun.value}]);
+      sfx('collect');updateHUD();draw();return;
+    }
     const i=C.levelInfo(state.level);
+    const mark=kind=>{
+      if(point.row>=0&&point.row<i.rows&&point.col>=0&&point.col<9)
+        eventList.push({kind,row:point.row,col:point.col});
+    };
     if(i.mode==='whack'){const z=state.zombies.find(z=>Math.abs(z.x-point.x)<.65&&Math.abs(z.row+.45-point.y)<.7);if(z)C.whack(state,z.id,eventList);}
     else if(i.mode==='vases'&&!selection){const v=state.vases.find(v=>v.row===point.row&&v.col===point.col);if(v)C.breakVase(state,v.id,eventList);}
-    else if(selection==='shovel'){if(C.shovel(state,point.row,point.col)){sfx('plant');selection=null;}}
+    else if(selection==='shovel'){if(C.shovel(state,point.row,point.col)){mark('shovel');sfx('plant');selection=null;}else mark('invalid');}
     else if(String(selection).startsWith('cannon:')){if(C.cannon(state,Number(selection.split(':')[1]),point.row,point.x,eventList))selection=null;}
-    else if(selection){const ok=i.mode==='bowling'?C.bowl(state,selection,point.row,eventList):C.plantAt(state,selection,point.row,point.col,eventList);if(ok){selection=null;status(instruction());}else status('这里不能种下这株植物，请选择空位或合适的地面。');}
+    else if(selection){const ok=i.mode==='bowling'?C.bowl(state,selection,point.row,eventList):C.plantAt(state,selection,point.row,point.col,eventList);if(ok){selection=null;status(instruction());}else{mark('invalid');status('这里不能种下这株植物，请选择空位或合适的地面。');}}
     else{const cannon=C.at(state,point.row,point.col).find(p=>p.type==='cobcannon'&&p.cd===0);if(cannon){selection='cannon:'+cannon.id;status('点选炮击目标');}}
     process(eventList);updateHUD();draw();save();
   }
@@ -127,6 +135,7 @@
     if(gesture||paused||!ready||state.phase!=='running'||e.target.closest('.panel')||e.target.closest('#shovel'))return;
     const seed=e.target.closest('#cards .seed');if(!seed&&e.target!==$('board'))return;
     if(seed){const type=seed.dataset.plant;if(!canSelect(type)){status('这张卡片还在冷却，或阳光不够。');return;}selection=selection===type?null:type;}
+    if(!seed&&selection)hover=renderer.hit(e.clientX,e.clientY);
     gesture={id:e.pointerId,fromCard:!!seed,x:e.clientX,y:e.clientY,moved:false};stage.setPointerCapture(e.pointerId);e.preventDefault();updateHUD();draw();
   });
   stage.addEventListener('pointermove',e=>{if(!gesture||e.pointerId!==gesture.id)return;gesture.moved=gesture.moved||Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>7;hover=renderer.hit(e.clientX,e.clientY);});

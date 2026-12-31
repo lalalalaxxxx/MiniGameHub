@@ -15,6 +15,10 @@
       document.head.append(el);
     });
 
+  if (id === 'goldminer') {
+    await load('../js/arcade-3d.js');
+    await load('../js/miner-rig.js');
+  }
   if (id === 'sudoku') await load('../../games/sudoku/engine.js');
   await load(chapter.file + '.js');
   if (chapter.file === 'field' && V.rules[id].extra) await load('../js/extras/' + id + '.js');
@@ -31,6 +35,24 @@
     dialog = document.querySelector('dialog');
   const reduced = matchMedia('(prefers-reduced-motion:reduce)'),
     back = document.createElement('canvas');
+  // Track only the artwork that is travelling. The puzzle state, undo
+  // history and save data already describe the new cell.
+  const paths = new Map(), overlay = [];
+  let owner;
+  V.depart = (s, key, from, height=20, duration=.22) => {
+    if (reduced.matches || s !== state) return;
+    if (owner !== s) paths.clear();
+    owner = s;
+    paths.set(key, {from, height, duration, start:s.t});
+  };
+  V.place = (s,key,x,y,paint) => {
+    const move = owner===s && paths.get(key);
+    if (!move) return paint(x,y);
+    const q = Math.min(1,Math.max(0,(s.t-move.start)/move.duration));
+    const u = move.height<0 ? q*q : q*q*(3-2*q);
+    const [a,b] = move.from;
+    overlay.push(()=>paint(a+(x-a)*u,b+(y-b)*u-Math.max(0,move.height)*Math.sin(q*Math.PI)));
+  };
   const prefix = 'childgame.chapter.' + id,
     storage = {
       get(name) {
@@ -337,7 +359,13 @@
     c.setTransform(1.5, 0, 0, 1.5, 0, 0);
     c.drawImage(back, 0, 0);
     c.save();
+    if(owner!==s || reduced.matches || s.phase!=='play') paths.clear();
+    for(const [key,p] of paths) if(s.t-p.start>=p.duration) paths.delete(key);
+    overlay.length=0;
+    V.still = reduced.matches;
+    V.artTime = V.still ? 0 : s.t;
     rules.draw(s, drag);
+    for (const paint of overlay) paint();
     if (drag?.drop && Math.hypot(drag.x - drag.a, drag.y - drag.b) > 30) {
       c.setLineDash([8, 12]);
       V.L(drag.a, drag.b, drag.x, drag.y, '#fffbc1c4', 5);
@@ -447,7 +475,7 @@
       finish();
       return;
     }
-    if (rules.live || effects.length || s.ttl > 0 || rules.moving?.(s) || drag) wake();
+    if (rules.live || effects.length || paths.size || s.ttl > 0 || rules.moving?.(s) || drag) wake();
     else last = 0;
   }
   function act(kind, ...args) {

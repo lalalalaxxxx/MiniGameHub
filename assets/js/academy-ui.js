@@ -31,10 +31,17 @@
         <path d="M9 101Q106 62 158 90Q215 63 311 101Z" fill="#6cbc88"/>
         <g transform="translate(49 22)">
           <circle cx="12" cy="36" r="10" fill="#b97952"/><circle cx="48" cy="36" r="10" fill="#b97952"/>
+          <circle cx="12" cy="36" r="6" fill="#ffc4a2"/><circle cx="48" cy="36" r="6" fill="#ffc4a2"/>
           <ellipse cx="30" cy="53" rx="27" ry="24" fill="#e6a574"/>
-          <circle cx="20" cy="50" r="3.1" fill="#503139"/><circle cx="40" cy="50" r="3.1" fill="#503139"/>
+          <path d="M20 36q10-6 18 0" stroke="#f6c58b" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <ellipse cx="12" cy="56" rx="4" ry="2.8" fill="#fb8674"/><ellipse cx="48" cy="56" rx="4" ry="2.8" fill="#fb8674"/>
+          ${state.solved?
+            '<path d="M16 51q4-6 8 0m12 0q4-6 8 0" stroke="#503139" stroke-width="2.7" fill="none" stroke-linecap="round"/>':
+            '<circle cx="20" cy="50" r="3.1" fill="#503139"/><circle cx="40" cy="50" r="3.1" fill="#503139"/><circle cx="19" cy="49" r="1" fill="#fff"/><circle cx="39" cy="49" r="1" fill="#fff"/>'}
           <ellipse cx="30" cy="59" rx="11" ry="8" fill="#ffecbb"/><ellipse cx="30" cy="56" rx="4.8" ry="3.5" fill="#503139"/>
-          <path d="M0 61L30 68 60 61V79H0Z" fill="var(--accent)"/><path d="M30 68v11" stroke="#fff" stroke-width="2"/>
+          <path d="M30 58v2q-2 4-5 1m5-1q2 4 5 1" fill="none" stroke="#663c32" stroke-width="1.4"/>
+          <path d="M0 61L30 68 60 61V79H0Z" fill="var(--accent)"/><path d="M30 68v11M4 65l21 5m10 0 21-5" stroke="#fff" stroke-width="2"/>
+          <ellipse cx="0" cy="73" rx="5" ry="6" fill="#d78248"/><ellipse cx="60" cy="73" rx="5" ry="6" fill="#d78248"/>
         </g>
         <g fill="#ff808d"><circle cx="241" cy="87" r="4"/><circle cx="278" cy="92" r="3"/></g>
       </svg>
@@ -65,6 +72,21 @@
   }
   function advanceQuestion(){if(!state.solved||state.index>=6)return;const last=list[state.index];stopVoice();state.index++;state.solved=false;state.cargo=0;delete state.work;prepareWork();hint=false;wrong=null;message=!sound?'上一题 · '+last.explain:'';save();render();if(state.index<6){$('listen').focus();say();}else{$('finish-title').focus();audio.effect('finish',{volume:.2});}}
   function save(){try{localStorage.setItem(key,JSON.stringify(state));$('save-status').textContent='进度已保存 · 随时可以休息';}catch{$('save-status').textContent='暂时无法保存，关闭页面会丢失进度';}}
+  function engine(){
+    return `<svg class="locomotive" viewBox="0 0 119 63" aria-hidden="true">
+      <path d="M7 48H111V28H63V9H10Z" fill="#de553e"/>
+      <rect x="27" y="14" width="26" height="17" rx="4" fill="#624d52"/>
+      <path d="M32 18h16v9H32z" fill="#acdeed"/>
+      <path d="M9 9h54M84 11V27" fill="none" stroke="#25667c" stroke-width="8" stroke-linecap="round"/>
+      <path d="M76 9h16" stroke="#eb5542" stroke-width="7" stroke-linecap="round"/>
+      <rect x="55" y="25" width="55" height="18" rx="7" fill="#2588a3"/>
+      <path d="M65 25v18m29-18v18" stroke="#f7d064" stroke-width="4"/>
+      <path d="M5 45h105l5 6H5Z" fill="#923f32"/>
+      <circle cx="107" cy="33" r="5" fill="#fff390"/>
+      ${[24,54,92].map(x=>`<g class="axle"><circle cx="${x}" cy="49" r="12" fill="#394967"/><circle cx="${x}" cy="49" r="8" fill="#ffd285"/><path d="M${x} 42v14m-7-7h14" stroke="#bd602b" stroke-width="3"/></g>`).join('')}
+    </svg>`;
+  }
+  function cargo(n){return n?crates(n):'<span class="cargo-empty">车厢空空的 · 0 箱</span>';}
   function crates(n){return `${Array.from({length:Math.floor(n/10)},()=>'<span class="bundle" aria-label="十箱">10</span>').join('')}${Array.from({length:n%10},()=>'<span class="crate" aria-label="一箱"></span>').join('')}`;}
   function diagram(q) {
     if(q.op==='×')return `<div class="count-row">${Array.from({length:q.a},()=>`<span class="group">${'<i class="dot"></i>'.repeat(q.b)}</span>`).join('')}</div>`;
@@ -88,7 +110,7 @@
     const q=list[state.index];
     let content='';
     if(config.kind)content=activities.render(config.kind,q,state.work,state.level,state.solved,C.shuffle,state.seed+state.index*73);
-    else if(id==='mathtrain')content=`<div class="equation">${q.a} ${q.op} ${q.b} = ${state.solved?q.answer:'?'}</div><div class="train"><div class="train-top"><span aria-hidden="true">🚂</span><strong id="cargo-count" aria-live="polite">已装 ${state.cargo} 箱</strong></div><div class="cargo">${state.cargo?crates(state.cargo):'<span class="cargo-empty">车厢空空的 · 0 箱</span>'}</div></div><label class="wagon-slider" ${state.solved?'hidden':''}><span>0</span><input type="range" min="0" max="${state.level?100:10}" value="${state.cargo}" aria-label="滑动调整车厢箱数"><span>${state.level?100:10}</span></label><div class="load-controls" ${state.solved?'hidden':''}>${[1,-1,...(state.level?[10,-10]:[])].map(n=>`<button data-action="cargo" data-value="${n}" ${state.solved||state.cargo+n<0||state.cargo+n>(state.level?100:10)?'disabled':''}>${n>0?'＋ 加':'− 减'}${Math.abs(n)===10?'一捆（10 箱）':'一箱'}</button>`).join('')}</div><button class="primary check" data-action="check" ${state.solved?'disabled hidden':''}>🚂 发车检查</button>`;
+    else if(id==='mathtrain')content=`<div class="equation">${q.a} ${q.op} ${q.b} = ${state.solved?q.answer:'?'}</div><div class="train"><div class="train-top">${engine()}<strong id="cargo-count" aria-live="polite">已装 ${state.cargo} 箱</strong></div><div class="cargo">${cargo(state.cargo)}</div></div><label class="wagon-slider" ${state.solved?'hidden':''}><span>0</span><input type="range" min="0" max="${state.level?100:10}" value="${state.cargo}" aria-label="滑动调整车厢箱数"><span>${state.level?100:10}</span></label><div class="load-controls" ${state.solved?'hidden':''}>${[1,-1,...(state.level?[10,-10]:[])].map(n=>`<button data-action="cargo" data-value="${n}" ${state.solved||state.cargo+n<0||state.cargo+n>(state.level?100:10)?'disabled':''}>${n>0?'＋ 加':'− 减'}${Math.abs(n)===10?'一捆（10 箱）':'一箱'}</button>`).join('')}</div><button class="primary check" data-action="check" ${state.solved?'disabled hidden':''}>🚂 发车检查</button>`;
     else content=`${id==='hanzi'&&state.level===0?`<div class="picture" aria-hidden="true">${q.picture}</div>`:''}<div class="choices">${C.shuffle(q.options,state.seed+state.index*73).map((o,i)=>{const value=typeof o==='string'?o:o.id;return `<button class="choice ${id==='hanzi'?'hanzi':''} ${state.solved&&value===q.answer?'correct':''} ${wrong===value?'wrong':''}" data-action="choose" data-value="${escape(value)}" ${state.solved?'disabled':''}>${typeof o==='string'?escape(o):optionArt(o)+`<small>${escape(o.label)}</small>`}${state.solved&&value===q.answer?'<small>✓ 找到了</small>':''}</button>`;}).join('')}</div>`;
     $('activity').className=`activity ${id}`;
     $('activity').innerHTML=`<section class="stage"><div class="listen-row"><button id="listen" data-action="listen" ${state.solved?'disabled':''}>🔊 听题目</button><span id="voice-status" role="status">可以反复听</span></div><h2 class="prompt">${escape(q.prompt)}</h2>${(!sound||hint||state.solved)&&id==='englishshop'?`<p class="spoken" lang="en">${escape(q.speech)}</p>`:!sound&&id==='sentencepost'?`<p class="spoken">${escape(q.answer)}</p>`:''}${content}${state.solved?`<div class="answer-note" role="status"><strong>✓ 你做到了！</strong><p>${escape(q.explain)}</p></div>`:''}</section><aside class="guide">${vignette()}<h2>${config.kind?config.emoji+' '+config.title:id==='hanzi'?'🔎 侦探笔记':id==='mathtrain'?'📦 装货小帮手':'🧭 寻宝小指南'}</h2><p>${config.kind==='clock'?'蓝色短针看小时，橙色长针看分钟。点钟面或用按钮拨针。':config.kind?config.guide:id==='hanzi'?'先听读音，再看看字的样子。':id==='mathtrain'?'装好的货物就是你的答案。可以加，也可以减。':state.level?'色卡上的实物颜色和数量，就是你要听清的线索。':'先听单词，再看看它对应哪件宝物。'}</p><button data-action="hint" ${state.solved?'disabled':''}>💡 ${hint?'再听提示':'小提示'}</button>${hint?`<div class="counting"><p>${escape(q.hint)}</p>${id==='mathtrain'?diagram(q):''}</div>`:''}${progress()}</aside>`;
@@ -105,27 +127,69 @@
     stopVoice();pending=()=>reset(level);$('dialog-title').textContent='重新出发吗？';$('dialog-text').textContent='当前这轮任务会重新开始。也可以继续完成它。';$('cancel').hidden=false;$('confirm').textContent='重新开始';$('dialog').showModal();$('cancel').focus();
   }
   let drag=null,suppressClick=0;
-  function cancelDrag(){const current=drag;drag=null;if(!current)return;current.button.classList.remove('dragging');try{current.button.releasePointerCapture(current.id);}catch{}}
+  function clearDrag(current){
+    cancelAnimationFrame(current.frame);
+    current.button.classList.remove('dragging');
+    current.ghost?.remove();
+    current.focus?.classList.remove('card-hover');
+  }
+  function cancelDrag(){
+    const current=drag;drag=null;if(!current)return;
+    clearDrag(current);
+    if(current.button.hasPointerCapture(current.id))current.button.releasePointerCapture(current.id);
+  }
+  function moveCard(){
+    if(!drag)return;
+    drag.frame=0;
+    const under=document.elementFromPoint(drag.tx,drag.ty);
+    const focus=under?.closest(drag.button.dataset.action==='w-add'?'.assembly-target':'.assembly-slot:has(button)');
+    if(drag.focus!==focus){
+      drag.focus?.classList.remove('card-hover');drag.focus=focus;focus?.classList.add('card-hover');
+    }
+    if(!drag.ghost){
+      drag.ghost=document.createElement('span');
+      drag.ghost.className='lifted-card';drag.ghost.setAttribute('aria-hidden','true');
+      drag.ghost.textContent=drag.button.textContent;document.body.append(drag.ghost);
+    }
+    drag.ghost.style.transform=`translate(${drag.tx}px,${drag.ty}px) translate(-50%,-92%) rotate(-4deg)`;
+  }
   function workAction(action,value){
     if(!config.kind||state.solved||state.index===6)return;
     const beforeWork=JSON.stringify(state.work);
     state.work=activities.reduce(config.kind,list[state.index],state.work,action,value);
     message='可以继续调整，完成后点检查。';save();render();if(JSON.stringify(state.work)!==beforeWork)audio.effect(action==='w-time'?'rotate':'drop',{volume:voice.paused?.18:.05});
+    if(action==='w-give'||action==='w-take'||action==='w-round'){
+      const items=$('activity').querySelectorAll('.friend,.stock-picture');
+      items.forEach((item,i)=>{
+        if(action==='w-round'||i===Number(value))GameFeedback.animate(item,
+          [{rotate:'0deg'},{translate:'0 -4px',rotate:'-6deg'},{translate:'0',rotate:'0deg'}],
+          {duration:220,delay:action==='w-round'?i*42:0});
+      });
+    }
+    if(action==='w-dial'||action==='w-time'){
+      const readout=$('activity').querySelector('.clock-readout');
+      GameFeedback.animate(readout,[{color:'#b24717'},{color:getComputedStyle(readout).color}],{duration:350});
+    }
     const target=[...$('activity').querySelectorAll('button[data-action]')].find(el=>el.dataset.action===action&&el.dataset.value===value&&!el.disabled);
     (target||$('activity').querySelector('[data-action="w-add"]:not(:disabled), [data-action="w-check"]:not(:disabled)'))?.focus({preventScroll:true});
   }
   $('activity').addEventListener('pointerdown',event=>{
     const button=event.target.closest('[data-action="w-add"],[data-action="w-remove"]');
     if(!button||button.disabled||drag||!event.isPrimary)return;
+    suppressClick=0;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,value:button.dataset.value,button,moved:false};try{button.setPointerCapture(event.pointerId);}catch{}
   });
   $('activity').addEventListener('pointermove',event=>{
     if(!drag||drag.id!==event.pointerId)return;
-    if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>8){drag.moved=true;drag.button.classList.add('dragging');event.preventDefault();}
+    if(drag.moved||Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>8){
+      drag.moved=true;drag.button.classList.add('dragging');event.preventDefault();
+      drag.tx=event.clientX;drag.ty=event.clientY;
+      if(!drag.frame)drag.frame=requestAnimationFrame(moveCard);
+    }
   });
   $('activity').addEventListener('pointerup',event=>{
     if(!drag||drag.id!==event.pointerId)return;
-    const current=drag;drag=null;current.button.classList.remove('dragging');
+    const current=drag;drag=null;clearDrag(current);
     if(current.moved){
       suppressClick=Date.now()+350;
       const drop=document.elementFromPoint(event.clientX,event.clientY);
@@ -139,7 +203,10 @@
   });
   for(const name of ['pointercancel','lostpointercapture'])$('activity').addEventListener(name,event=>{if(drag&&event.pointerId===drag.id)cancelDrag();});
   $('activity').addEventListener('input',event=>{
-    if(event.target.matches('.wagon-slider input'))$('cargo-count').textContent='已装 '+event.target.value+' 箱';
+    if(event.target.matches('.wagon-slider input')){
+      $('cargo-count').textContent='已装 '+event.target.value+' 箱';
+      $('activity').querySelector('.train .cargo').innerHTML=cargo(event.target.valueAsNumber);
+    }
   });
   $('activity').addEventListener('change',event=>{
     if(event.target.matches('.wagon-slider input')&&!state.solved){
@@ -172,7 +239,12 @@
     if(action==='cargo'){const n=state.cargo+Number(value);if(n<0||n>(state.level?100:10))return;state.cargo=n;audio.effect('drop',{volume:voice.paused?.18:.05});message='货物调整好了，装好后点“发车检查”。';save();render();const target=$('activity').querySelector(`[data-action="cargo"][data-value="${value}"]`);if(!target.disabled)target.focus();return;}
     if(action==='choose'||action==='check'||action==='w-check'){
       stopVoice();const correct=action==='w-check'?activities.won(config.kind,q,state.work):action==='check'?state.cargo===q.answer:value===q.answer;
-      if(correct){mark(q.id);Stamps.earn();state.solved=true;wrong=null;message=q.explain;save();render();GameFeedback.celebrate($('activity').querySelector('.stage'));if(id==='mathtrain')GameFeedback.animate($('activity').querySelector('.train'),[{translate:'0px 0px'},{translate:'30px 0px',opacity:.3},{translate:'0px 0px',opacity:1}],{duration:650});audio.effect('collect',{volume:.07});say('explain');}
+      if(correct){mark(q.id);Stamps.earn();state.solved=true;wrong=null;message=q.explain;save();render();GameFeedback.celebrate($('activity').querySelector('.stage'));if(id==='mathtrain'){
+          const loco=$('activity').querySelector('.locomotive');
+          GameFeedback.animate(loco,[{translate:'0'},{translate:'42px 0',offset:.73},{translate:'40px 0'}],{duration:470,fill:'forwards',easing:'ease-in-out'});
+          for(const wheel of loco.querySelectorAll('.axle'))GameFeedback.animate(wheel,[{rotate:'0deg'},{rotate:'225deg'}],{duration:430,easing:'ease-in-out'});
+        }
+        audio.effect('collect',{volume:.07});say('explain');}
       else{
         state.practice ||= [];
         if(!state.practice.includes(q.id)){state.practice.push(q.id);save();}
@@ -185,6 +257,8 @@
   $('cancel').onclick=()=>{pending=null;$('dialog').close();};$('dialog').addEventListener('cancel',()=>{pending=null;});
   $('confirm').onclick=()=>{const fn=pending;pending=null;$('dialog').close();fn?.();};
   $('sound').onclick=()=>{sound=audio.toggle();stopVoice();if(sound){audio.unlock(true);if(!state.solved)say();}if(state.solved)queueQuestion();try{localStorage.setItem('childgame.sound',sound?'on':'off');}catch{}audio.sync();};
+  window.addEventListener('blur',cancelDrag);
+  window.addEventListener('resize',cancelDrag);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVoice();cancelDrag();}else queueQuestion();});window.addEventListener('pagehide',()=>{stopVoice();cancelDrag();});
   $('dialog').addEventListener('close',queueQuestion);
   window.addEventListener('focus',queueQuestion);

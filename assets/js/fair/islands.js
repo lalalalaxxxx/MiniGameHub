@@ -26,6 +26,19 @@ export function islands(board, ctx, id, refresh) {
   show(true);
   stage.canvas.addEventListener('webglcontextlost', e=>{e.preventDefault();show(false);refresh()});
   stage.canvas.addEventListener('webglcontextrestored', ()=>{show(true);refresh()});
+  // Keep visual moves separate from the rule state. Rapid taps, undo and
+  // restart can always use the final board, even halfway through a jump.
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const smooth=t=>t*t*(3-2*t);
+  const mix=(a,b,u)=>a+(b-a)*u;
+  const clamp=t=>Math.max(0,Math.min(1,t));
+  let action, progress=1, arc=0;
+  function travel(from,to,at){
+    const [a,b]=at(from),[x,y]=at(to),u=smooth(progress);
+    const bounce=from===to?0:arc;
+    return [mix(a,x,u),mix(b,y,u),{rise:bounce,step:Math.sin(progress*2*Math.PI)*bounce,
+      look:Math.sign(x-a)*bounce,smile:bounce}];
+  }
   function flag(x,y,tint) {
     shade(x,y,28,20);
     disk(x-13,y,42,3,3,42,ink);
@@ -53,9 +66,9 @@ export function islands(board, ctx, id, refresh) {
       }
     }
     for(const [i,d] of [[s.pos,-1],[s.b,1]]) {
-      const [x,y]=pos(i), share=s.pos===s.b;
+      const [x,y,pose]=travel(action?(d===1?action.prev.b:action.prev.pos):i,i,pos), share=s.pos===s.b;
       disk(x+(share?d*19:0),y+11,5,share?20:33,share?22:35,4,d===1?red:blue);
-      buddy('rabbit',x+(share?d*19:0),y+19,share?19:29,8,d===1?'#ffa99a':'#dafbff');
+      buddy('rabbit',x+(share?d*19:0),y+19,share?19:29,8,d===1?'#ffa99a':'#dafbff',pose);
     }
     bar(arrows);
   }
@@ -68,18 +81,26 @@ export function islands(board, ctx, id, refresh) {
         shade(x,y,62,59,-8);
         disk(x,y,0,48,54,5,selected?gold:target?'#fff6ac':i%3?'#8cd65c':'#70c956');
         for(const d of [-1,1]) ball(x+31*d,y+11,5,13,3,1,'#d7ff83',0,0,d*.6);
-        if(s.frogs.includes(i))buddy('frog',x,y+22,35,6);
+        if(s.frogs.includes(i)){
+          const from=action&&!action.prev.frogs.includes(i)?action.prev.sel:i;
+          const [px,py,pose]=travel(from,i,k=>[88+k%5*106,88+Math.floor(k/5)*106]);
+          pose.rise*=2.1;
+          buddy('frog',px,py+22,35,6,null,pose);
+          if(pose.rise>.04)hoop(x,y,7,18+progress*28,21+progress*30,18,'#d0f9c2');
+        }
         else if(!target&&i%6===0)flower(x+23,y-22,7,13,'#ff9fb5');
       }else{
         island(x,y,51,selected?gold:target?'#90edb3':last?'#ff9a96':i%2?'#f8d79e':white);
         if(i===2||i===22)flag(x,y+14,i===2?red:blue);
         const v=s.board[i];
         if(v){
-          shade(x,y,54,56,2);
-          disk(x,y,8,45,50,7,v>0?blue:red);
-          buddy(['','rabbit','cat','bear','wolf'][Math.abs(v)],x-3,y+22,31,14);
-          dot(x+28,y+24,19,white,ink,2);
-          text(Math.abs(v),x+28,y+24,25);
+          const prev=action?.prev.board.indexOf(v)??i;
+          const [px,py,pose]=travel(prev<0?i:prev,i,k=>[88+k%5*106,88+Math.floor(k/5)*106]);
+          shade(px,py,54,56,2);
+          disk(px,py,8+pose.rise*10,45,50,7,v>0?blue:red);
+          buddy(['','rabbit','cat','bear','wolf'][Math.abs(v)],px-3,py+22,31,14,null,pose);
+          dot(px+28,py+24,19,white,ink,2);
+          text(Math.abs(v),px+28,py+24,25);
         }
       }
       if(target) {
@@ -100,13 +121,18 @@ export function islands(board, ctx, id, refresh) {
       const v=s.board[i], focus=aim&&Math.floor((aim.x-20)/80)===i%7;
       disk(x,y,2,35,40,4,focus?'#879ed9':'#192753');
       if(v){
-        ball(x,y+10,18,33,37,18,v===1?'#ff627f':'#4aaaff');
-        face(x,y,35);
-        if (s.last===i) hoop(x,y+13,25,33,39,28,gold);
+        const u=action&&!action.prev.board[i]?clamp(progress*1.55-(v===2?.55:0)):1;
+        const py=u<.81?mix(52,y,(u/.81)**2):y-9*Math.sin(Math.PI*(u-.81)/.19);
+        disk(x,py+10,13,34,38,8,v===1?'#ac254e':'#1264c3');
+        ball(x,py+10,18,33,37,18,v===1?'#ff627f':'#4aaaff');
+        face(x,py,35);
+        if (s.last===i) hoop(x,py+13,25,33,39,28,gold);
       } else if (focus && (i>=35 || s.board[i+7])) dot(x,y,22,'#ff8a94cb',white,3);
-      if(i<7&&!v)text('↓',x,25,30,ink);
+      if(i<7&&!v&&(!action||!s.board.some((piece,j)=>piece && !action.prev.board[j] && j%7===i)))
+        text('↓',x,25,30,ink);
     }
   }
+  const ballSpin=[0,0],lastBall=new WeakMap();
   function pool(s,aim) {
     box(300,300,-10,265,267,10,'#0e896d');
     for(const d of [-1,1]){
@@ -135,9 +161,16 @@ export function islands(board, ctx, id, refresh) {
       }
     }
     for(const [i,b] of s.balls.entries())if(!b.sunk) {
+      const point=lastBall.get(b);
+      if(!reduced.matches && point)ballSpin[i]+=((b.x-point.x)+(b.y-point.y)*.72)/22;
+      lastBall.set(b,{x:b.x,y:b.y});
       shade(b.x,b.y,32,33);
       ball(b.x,b.y+3,22,22,22,22,i?red:white);
-      if(i){dot(b.x,b.y,11,white);text('1',b.x,b.y,16,ink)}
+      if(i){
+        const spin=ballSpin[i];
+        const dx=7*Math.sin(spin),dy=5*Math.sin(spin*.5);
+        dot(b.x+dx,b.y+dy,11,white);text('1',b.x+dx,b.y+dy,16,ink);
+      }
       dot(b.x-8,b.y-10,4,'#fffc');
     }
     if (!s.rolling&&aim) {
@@ -163,21 +196,30 @@ export function islands(board, ctx, id, refresh) {
     }
   }
   function sea(s) {
+    const time=reduced.matches?0:s.t;
     for(let j=0;j<20;j++){
       const x=(37+j*91)%600, y=548+24*Math.cos(j);
       rock(x,y,-48,49,36,33,'#20668d');
       for(let i=-1;i<2;i++) ball(x+i*9,y,-32,8,10,60+31*Math.sin(j),['#26baa8','#fd7374','#17a6a1'][j%3],-i*.23,-.85);
-      dot((j*79)%600,600-(j*61+s.t*22)%600,3+j%5,null,'#ffffff63',2);
+      dot((j*79)%600,600-(j*61+time*22)%600,3+j%5,null,'#ffffff63',2);
     }
     function fish(x,y,r,d,bad,player) {
       const tint=bad?'#ff5149':player?'#ffac13':'#89f2cf';
       const h=player?70:0, cy=y+stage.sin*h;
       ball(x,cy,h,r*.81,r*.62,r*.53,tint);
-      cone(x-d*r*.83,cy,h,r*.40,r*.46,r*.42,tint,-d*Math.PI/2+.2*Math.sin(s.t*14),.5);
+      const beat=Math.sin(time*(bad?8:player?11:15)+y*.018);
+      for(const side of [-1,1]){
+        ball(x-d*r*.83,cy+side*r*.189,h+beat*.25*r,r*.32,.22*r,.16*r,tint,
+          beat*.42,.3,side*d*.69);
+        ball(x-d*r*.16,cy+side*r*.39,h+.21*r,.32*r,.145*r,.125*r,player?'#f97517':bad?'#d13349':'#24baad',
+          beat*.43,.16,side*(.43+.23*beat));
+      }
+      for(let j=0;j<3;j++)ball(x-d*r*(.16+j*.128),cy-r*.052,h+r*(.51-.073*j),.055*r,.092*r,.042*r,white);
       ball(x-d*r*.28,cy+r*.35,h+.38*r,r*.31,r*.14,r*.14,white,d*.18);
       if(bad) for(let j=-1;j<=1;j++)cone(x+j*r*.26,cy-.39*r,h,r*.19,r*.21,.38*r,ink,0,-.94);
       dot(x+d*r*.3,y-.09*r,r*.2,white);
       dot(x+d*r*.35,y-.09*r,r*.106,ink);
+      dot(x+d*r*.35-1.3,y-.12*r,r*.045,'#fff');
       if(player)hoop(x,cy,h,46+2*s.n,53+2*s.n,24,s.safe>s.t?gold:white);
     }
     for(const b of s.school)fish(b.x,b.y,b.bad?61:24,b.dir,b.bad,false);
@@ -189,17 +231,32 @@ export function islands(board, ctx, id, refresh) {
       const wet=s.rain.includes(s.n);
       ball(300,373,-129,355,179,148,'#32937a');
       for (let i=0;i<9;i++)pine(31+68*i,272+26*Math.cos(i),-20,32+i%3*8);
-      buddy('bear',153,384,69,24);
+      buddy('bear',153,384,69,24,null,{look:arc,rise:.22*arc,step:arc,smile:arc});
       if(s.tent) {
-        cone(409,368,83,120,105,104,s.tent===2?gold:'#f18353');
-        if(s.tent===2)cone(409,446,69,52,50,74,ink);
-        flag(410,368,red);
+        const tent=s.tent===2?gold:'#f18353';
+        const height=76+7*arc;
+        disk(436,341,10,94,93,8,'#76414d');
+        cone(436,341,height,93,91,height-10,tent);
+        cone(436,395,height*.63,41,44,height*.65,'#913d37');
+        if(s.tent===2)cone(436,403,41,34,38,43,ink);
+        else box(436,409,49,2,3,36,white,0,-.44);
+        for(const d of [-1,1]){
+          ball(436+d*33,397,43,7,8,8,'#f9ce81');
+          disk(436+d*83,389,12,6,7,14,white);
+        }
+        disk(436,341,169,3,3,37,'#824730');
+        box(454,341,194,17,5,13,red,0,-.7);
       } else {
         for (let i=0;i<6;i++)disk(417+80*Math.cos(i*1.047),359+56*Math.sin(i*1.047),32,9,9,23,'#ffde8d');
         text('搭营地',415,336,26,white);
       }
       for(let i=0;i<8;i++)rock(273+43*Math.sin(i*.785),394+33*Math.cos(i*.785),27,14,15,11,'#655d78');
-      for(let j=-1;j<=1;j++)cone(273+13*j,393,52,24,27,j===0?63:41,j===0?gold:'#fa5e26',-.33*j,-.64);
+      for(const d of [-1,1])disk(273,396,33,12,13,47,'#814334',Math.PI/2,0,d*.52);
+      for(let j=-1;j<=1;j++){
+        const flare=arc*Math.sin(progress*11+j*1.8);
+        cone(273+13*j,393,52,24,27,(j===0?63:41)+9*flare,j===0?gold:'#fa5e26',-.33*j+.14*flare,-.64);
+        if(arc>.01)ball(275+j*22+flare*13,393,105+progress*90,3*arc,3*arc,6*arc,'#fff294');
+      }
       if(wet)for(let i=0;i<55;i++)line(i*67%600,126+i*97%260,i*67%600-8,144+i*97%260,'#bfeaff88',2);
       text('食物 '+s.food+'     木柴 '+s.wood+'     帐篷 '+s.tent+'/2',300,51,32,white);
       text(wet?'雨夜  ·  用两根柴':'晴夜  ·  用一根柴',300,104,24,'#ffdb92');
@@ -209,7 +266,7 @@ export function islands(board, ctx, id, refresh) {
       s.guests.slice(s.n,s.n+2).forEach((g,i)=>{
         const x=163+274*i;
         box(x,132,-15,126,120,15,i?'#644583':'#ffeabb');
-        for(let j=0;j<g.size;j++)buddy(['rabbit','cat','bear'][(s.n+j+i)%3],x+68*(j-(g.size-1)/2),143,33,1);
+        for(let j=0;j<g.size;j++)buddy(['rabbit','cat','bear'][(s.n+j+i)%3],x+68*(j-(g.size-1)/2),143,33,1,null,{rise:arc*(.34+j*.24),smile:arc,step:arc});
         text(i?'明天':'今天',x,51,25,i?white:ink);
         text(g.size+' 人住 '+g.days+' 晚',x,190,26,i?white:ink);
       });
@@ -223,19 +280,39 @@ export function islands(board, ctx, id, refresh) {
           box(bx,361,37,w*.42,23,8,'#fffafd');
           box(bx,424,35,w*.47,38,7,ok?'#23abab':'#e06579');
         }
-        if(n)buddy('bear',x,404,48,43);
+        if(n){
+          const guest=s.visitors[i], size=s.guests[guest].size;
+          for(let j=0;j<size;j++){
+            const r=Math.min(37,64/size);
+            buddy(['rabbit','cat','bear'][(guest+j)%3],x+(j-(size-1)/2)*r*2.04,417,r,43,null,
+              {blink:.84,smile:arc,rise:arc*.26});
+          }
+        }
         text(i+1+' 床房',x,309,26,ink);
         text(n?'还住 '+n+' 晚':ok?'入住':'床位不足',x,506,25,ink);
       });
     }
   }
   const draw = {twinhike:hike,den:woodland,leapfrog:woodland,fourfall:clouds,cushion:pool,minnows:sea,campfire:night,mooninn:night}[id];
-  return (s,aim)=>{
+  function render(s,aim){
+    render.moving=false;
     if(stage.canvas.hidden) return false;
+    if(action && (action.owner!==s || reduced.matches || s.phase!=='play'))action=null;
+    progress=action?clamp((performance.now()-action.time)/action.duration):1;
+    if(progress===1)action=null;
+    arc=action?Math.sin(progress*Math.PI):0;
+    render.moving=!!action;
     ctx.clearRect(0,0,600,600);
     stage.begin();
     draw(s,aim);
     stage.end();
     return true;
+  }
+  render.move=(s,prev)=>{
+    if(id==='leapfrog' && (prev.sel<0||s.frogs.length===prev.frogs.length))return;
+    if(id==='den' && s.sel>=0)return;
+    if(s.n===prev.n && id!=='den' && id!=='fourfall' && id!=='twinhike')return;
+    action={owner:s,prev,time:performance.now(),duration:id==='fourfall'?375:id==='campfire'?420:242};
   };
+  return render;
 }

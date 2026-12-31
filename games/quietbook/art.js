@@ -100,24 +100,63 @@ window.BookArt = (() => {
       '<path d="M62 79 55 14 109 50 159 14 158 84Z" fill="#e8843e"/><path d="M70 59 64 33 88 51m42 0 20-18 0 26" fill="#ffead6"/>':
       '<g fill="#a84e32"><circle cx="70" cy="44" r="24"/><circle cx="150" cy="44" r="24"/></g><g fill="#efa783"><circle cx="70" cy="44" r="13"/><circle cx="150" cy="44" r="13"/></g>';
     if(fairy)headExtra=who?`<ellipse cx="77" cy="29" rx="16" ry="37" fill="${skin}"/><ellipse cx="145" cy="29" rx="16" ry="37" fill="${skin}"/>`:`<path d="M58 78 60 19 99 50m24 0 37-31 2 59" fill="${skin}"/>`;
-    let body=`<ellipse cx="110" cy="326" rx="62" ry="10" fill="#665648" opacity=".1"/><path d="M76 225v66h25l9-50 9 50h25v-66" fill="${skin}"/><path d="M68 152q-26 13-28 60l17 6 19-33m68-33q26 13 28 60l-17 6-19-33" fill="${skin}"/>`;
+    const resting=pose==="sleep",sitting=pose==="sit";
+    const legs=sitting?'M77 223Q53 235 61 283L86 289L109 247L134 289L159 283Q167 235 143 223Z':'M76 225v66h25l9-50 9 50h25v-66';
+    let body=`<ellipse cx="110" cy="326" rx="62" ry="10" fill="#665648" opacity=".1"/>
+      <path d="${legs}M96 137h28v24H96Z" fill="${skin}"/>
+      ${[1,-1].map(s=>`<g transform="translate(${s===1?0:220} 0) scale(${s} 1)">
+        <g class="paper-arm" style="--reach:${resting?54:sitting?25:0}deg">
+          <path d="M69 154Q44 159 39 205L57 215L77 182" fill="${skin}"/>
+          <ellipse cx="48" cy="207" rx="11" ry="14" fill="${skin}"/>
+          <path d="M44 213q2 2 4 1m3 0 2-1" stroke="#a16e64" opacity=".5" stroke-width="1.4" fill="none"/>
+        </g>
+      </g>`).join("")}`;
     if(accessory?.shape==='wings')body=`<g data-slot="accessory" transform="translate(0 115) scale(2.2 1.5)">${shape(accessory)}</g>`+body;
     // The modest default outfit is a fallback, never another layer under clothes.
     if(!top)body+='<path data-base="top" d="M77 143h66l10 91H67z" fill="#fff0dd"/>';
     if(!bottom&&!top?.dress)body+='<path data-base="bottom" d="M72 226h76v42h-33l-5-19-5 19H72z" fill="#d8c6b2"/>';
     if(bottom&&!top?.dress)body+=`<g data-slot="bottom" data-item-id="${bottom.id}"><path d="${bottom.shape==='skirt'?'M73 218h74l20 66q-57 19-114 0z':'M73 218h74l8 72h-39l-6-40-6 40H65z'}" fill="${bottom.color}"/><path d="M75 225h70" stroke="#fff8e7" stroke-width="5"/></g>`;
-    if(top)body+=`<g data-slot="top" data-item-id="${top.id}"><path d="${top.dress?'M77 143 57 154 47 181 67 190 77 174 55 288q55 21 110 0l-22-114 10 16 20-9-10-27-20-11q-33 20-66 0z':'M77 143 57 154 47 181 67 190 77 174 72 230h76l-5-56 10 16 20-9-10-27-20-11q-33 20-66 0z'}" fill="${top.color}"/><path d="M78 208h64" stroke="#fff8e7" stroke-width="4"/><g transform="translate(85 ${top.dress?222:157}) scale(.5)">${motif(top.motif)}</g></g>`;
-    body+=`<g data-slot="shoes" transform="translate(57 273) scale(1.06 .58)">${shape(shoes||catalog['shoes-5'])}</g>`;
-    if(pose==="sit")body=`<g transform="translate(0 35) scale(1 .86)">${body}</g>`;
+    if(top){
+      const hem=top.dress?'77 174 55 288q55 21 110 0l-22-114':'77 174 72 230h76l-5-56';
+      const pleats=top.dress?
+        '<path d="M85 215 73 284M135 215l12 69" stroke="#815344" stroke-width="4" opacity=".13"/><path d="M58 279Q110 298 162 279" fill="none" stroke="#fff3db" stroke-width="4" stroke-dasharray="4 4"/>':
+        '<path d="M75 223h70" stroke="#fff8e7" stroke-width="3" stroke-dasharray="4 4"/>';
+      body+=`<g data-slot="top" data-item-id="${top.id}">
+        <path d="M77 143 57 154 47 181 67 190 ${hem} L153 190 173 181 163 154 143 143q-33 20-66 0z" fill="${top.color}"/>
+        <path d="M75 144Q74 173 110 154Q146 173 145 144Q110 156 75 144" fill="#fff7df"/>
+        <path d="m51 176 17 8m84 0 17-8M75 208h70" stroke="#fff8e7" stroke-width="4"/>
+        ${pleats}<g transform="translate(85 ${top.dress?222:157}) scale(.5)">${motif(top.motif)}</g>
+        <circle cx="110" cy="208" r="6" fill="#fff7df"/><circle cx="110" cy="208" r="3" fill="#e8a550"/>
+      </g>`;
+    }
+    body+=`<g data-slot="shoes" transform="${sitting?'translate(35 264) scale(1.49 .73)':'translate(57 273) scale(1.06 .58)'}">${shape(shoes||catalog['shoes-5'])}</g>`;
+    if(sitting)body=`<g transform="translate(0 8)">${body}</g>`;
     const fringe=["M56 85q-5-65 56-58 59-1 54 61-23-2-36-28-19 27-74 25","M56 85q-5-65 56-58 59-1 54 61l-19-12-13 8-15-15-13 13-15-10-16 13z","M56 85q-5-65 56-58 59-1 54 61-30-6-56-36-15 31-54 33"][look.hair];
-    body+=`${headExtra}<circle cx="110" cy="91" r="55" fill="${skin}"/><path d="${fringe}" fill="${hair}"/>`;
+    body+=`<g class="paper-head">${headExtra}<circle cx="110" cy="91" r="55" fill="${skin}"/><path d="${fringe}" fill="${hair}"/>`;
     if(theme==="snow")body+=`<path d="M155 74q25 26 10 48 20 23-1 40 11 16-5 25" fill="none" stroke="${hair}" stroke-width="20" stroke-linecap="round"/><path d="m153 102 18 5m-17 22 17 5m-20 18 16 5" stroke="#bda980" opacity=".35" stroke-width="3"/>`;
     if(plant&&!who)body+=`<path d="M110 30q-34-37-37-10 10 13 37 10 14-30 32-19 2 16-32 19" fill="#86a963"/>`;
-    const face=look.face;
-    body+=`<g fill="#605250">${face===1?'<path d="M81 94q9-10 18 0m22 0q9-10 18 0" fill="none" stroke="#605250" stroke-width="4" stroke-linecap="round"/>':'<ellipse cx="90" cy="92" rx="5" ry="7"/><ellipse cx="130" cy="92" rx="5" ry="7"/>'}${face===2||chewing?'<ellipse cx="110" cy="115" rx="7" ry="9"/>':'<path d="M101 111q9 12 18 0" fill="none" stroke="#605250" stroke-width="3" stroke-linecap="round"/>'}</g><ellipse cx="77" cy="108" rx="10" ry="6" fill="#dc9a9b" opacity=".55"/><ellipse cx="143" cy="108" rx="10" ry="6" fill="#dc9a9b" opacity=".55"/>`;
+    const face=look.face,animal=theme==="autumn";
+    body+=`<path d="M66 67Q72 38 101 36M109 36l9 1" stroke="#fff8d5" opacity=".36" stroke-linecap="round" stroke-width="5" fill="none"/>
+      ${animal?'<path d="M56 94Q85 90 110 109Q134 91 164 94Q163 141 110 146Q60 140 56 94" fill="#fff5dc"/><path d="M104 104q6-4 12 0l-6 6z" fill="#733c39"/>':''}
+      <g class="paper-eyes" fill="#543e47">
+      ${resting?'<path d="M81 91q9 10 18 0m22 0q9 10 18 0" fill="none" stroke="#563d47" stroke-width="3" stroke-linecap="round"/>':
+        face===1?'<path d="M81 94q9-10 18 0m22 0q9-10 18 0" fill="none" stroke="#605250" stroke-width="4" stroke-linecap="round"/>':
+        [90,130].map(x=>`<ellipse cx="${x}" cy="94" rx="5.8" ry="7.6"/><circle cx="${x-1.7}" cy="91" r="2.2" fill="white"/><circle cx="${x+2}" cy="96.5" r="1.1" fill="#edbb99"/>`).join("")}
+      </g>
+      <g class="paper-mouth">${chewing||face===2&&!resting?
+        '<ellipse cx="110" cy="117" rx="7" ry="9" fill="#723947"/><ellipse cx="110" cy="121" rx="5" ry="3.1" fill="#f38992"/>':
+        '<path d="M101 112q9 12 18 0" fill="none" stroke="#754553" stroke-width="3" stroke-linecap="round"/>'}</g>
+      <g fill="#e87983" opacity=".54"><ellipse cx="77" cy="108" rx="10" ry="6"/><ellipse cx="143" cy="108" rx="10" ry="6"/></g>
+      <path d="m73 108 2-3m3 4 2-3m59 2 2-3m3 4 2-3" stroke="#ffeddd" stroke-width="1.8" opacity=".8"/>`;
     if(fairy)body+=`<g transform="translate(90 45) scale(.4)">${motif(who?"moon":"heart",who?"#f6df93":"#d78caf")}</g>`;
     if(hat)body+=`<g data-slot="hat" transform="translate(48 -6) scale(1.24 .85)">${shape(hat)}</g>`;
-    if(accessory&&accessory.shape!=='wings'){const loc=accessory.shape==="glasses"?"translate(62 65) scale(.96 .65)":accessory.shape==="scarf"?"translate(63 122) scale(.95 .8)":"translate(130 178) scale(.9)";body+=`<g data-slot="accessory" transform="${loc}">${shape(accessory)}</g>`;}
+    const glasses=accessory?.shape==='glasses';
+    if(glasses)body+=`<g data-slot="accessory" transform="translate(62 63) scale(.96 .65)">${shape(accessory)}</g>`;
+    body+='</g>';
+    if(accessory&&!glasses&&accessory.shape!=='wings'){
+      const loc=accessory.shape==="scarf"?"translate(63 122) scale(.95 .8)":"translate(130 178) scale(.9)";
+      body+=`<g data-slot="accessory" transform="${loc}">${shape(accessory)}</g>`;
+    }
     return body;
   }
   function background(scene,theme) {

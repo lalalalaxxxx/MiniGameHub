@@ -85,22 +85,34 @@
         c.fillStyle=g;c.fillRect(-65,-60,130,130);
       }
       for(const sign of [-1,1]){
-        c.save();c.rotate(sign*flutter);
-        root.Extra3D.model(c,'wing'+on+sign,sign*(on?29:18),0,72,79,[],m=>{
-          m.ball(0,0,0,16,29,7,on?'#bdeee4':'#7495a6',[0,0,sign*(on?.75:.26)]);
+        const spread=active?(on?u:1-u):+on;
+        const A=root.Extra3D;
+        // Hinge at the shoulder. The two wing pairs fold at different rates.
+        A.pivot(c,sign*12,-11,-sign*(.23+spread*.47+flutter),()=>{
+          A.model(c,'lowerWing'+on+sign,sign*2,26,54,62,[0],m=>{
+            m.ball(0,0,0,11,23,4,on?'#a1d2e6':'#687b99');
+            m.box(0,0,4,1.5,32,1,'#a2cbdc');
+          });
         });
-        c.restore();
+        A.pivot(c,sign*13,-7,-sign*(.2+spread*.97+flutter*1.6),()=>{
+          A.model(c,'wing'+on+sign,0,21,47,76,[],m=>{
+            m.ball(0,0,0,15,27,7,on?'#c3f7ec':'#799bac');
+            m.box(0,-1,7,1.6,43,1.4,on?'#6fc6bc':'#94bcc2');
+            for(let j=0;j<3;j++)m.box(5*sign,j*10-8,6,1.5,14,1.5,on?'#8ed8cc':'#94bcc2',0,[0,0,-sign*.72]);
+          });
+        });
+        A.pivot(c,sign*10,-23,sign*(.48+flutter*1.8),()=>{
+          A.paint(c,-1.4,-22,3,25,1.4,'#f3d593');
+          A.paint(c,-4,-26,8,8,4,on?'#ffe779':'#afcce1');
+        });
       }
       root.Extra3D.model(c,'beetle'+on,0,0,96,108,[.12],m=>{
         m.ball(0,11,0,19,29,16,on?'#ff9d24':'#394678');
-        for(const d of [-1,1]){
-          m.box(d*13,-33,-1,3,20,4,'#f4d297',1,[0,0,-d*.6]);
-          m.ball(d*19,-40,0,4,4,4,on?'#ffe779':'#afcce1');
-        }
+        for(let i=0;i<2;i++)m.ball(0,6+i*5,8,19-i,4,11,on?'#e87b20':'#283658');
         m.ball(0,-15,2,22,21,20,on?'#ffc353':'#6575ac');
         m.ball(0,24,8,17,18,13,on?'#fff889':'#435a79');
         for(const sign of [-1,1]){
-          if(on)m.ball(sign*8,-18,20,3.5,5,3.2,'#243454');
+          if(on){m.ball(sign*8,-18,20,3.5,5,3.2,'#243454');m.ball(sign*8-1,-20,23,1.3,1.5,1,'#ffffff');}
           else m.box(sign*8,-17,21,9,2.5,2,'#1a2837',1);
           m.ball(sign*13,-10,17,4,2.2,2,'#ff997c');
         }

@@ -11,14 +11,22 @@
   });
   function bubble(color,pet) {
     const rainbow=(x,y)=>colors[Math.min(4,Math.floor((x*.7+y*.7+1)*2.5))];
-    const shape=image('bubble:'+color+':'+pet,124,({ball,hull})=>{
-      ball(0,0,0,.92,.92,.92,color===-1?rainbow:colors[color],0,115);
+    const shape=image('bubble:'+color+':'+pet,144,({ball,hull})=>{
+      ball(0,0,0,.93,.93,.93,(x,y,z)=>{
+        if(z<.194||y>.685&&z>.36&&z<.45)return 0xccfaff;
+        return color===-1?rainbow(x,y):colors[color];
+      },0,125);
+      ball(-.422,-.597,.594,.196,.064,.046,0xfffced,-.615);
+      ball(-.593,-.361,.65,.066,.068,.048,0xfff8da);
       if(pet) {
         ball(0,.06,.8,.54,.49,.29,0xfff0b9);
         for(const s of [-1,1]) {
+          ball(s*.32,-.315,.814,.149,.166,.129,0xffc776);
+          ball(s*.32,-.332,.907,.086,.096,.058,0xfb9375);
           ball(s*.21,.04,1.07,.083,.124,.06,ink);
           ball(s*.19,.014,1.13,.029,.036,.02,cream);
           ball(s*.34,.17,1.025,.09,.05,.035,0xff8084);
+          ball(s*.054,.28,1.065,.073,.017,.031,ink,-s*.37);
         }
         ball(0,.18,1.09,.106,.08,.052,0xf98012);
       } else if(color===0) {
@@ -32,95 +40,113 @@
     });
     return shape;
   }
-  function mineral(kind) {
-    return image("ore:"+kind,140,({ball,hull})=>{
-      if(kind==='chest') {
-        hull(0,0,outline(.81,.62,.12),[[.93,-.28],[1,.12],[.92,.41]],0xc55a24);
-        for(const side of [-1,1]){
-          hull(side*.52,0,outline(.087,.625,.05),[[1,-.28],[1,.42]],0xf6c35b);
-        }
-        hull(0,0,outline(.80,.067,.04),[[1,.34],[1,.43]],0x803922);
-        hull(0,.04,outline(.17,.21,.05),[[1,.42],[.91,.5]],0xffca33);
-        ball(0,.04,.5,.073,.088,.055,0x76382f);
-      } else if(kind==='gem'){
-        hull(0,-.14,[[-.85,-.12],[-.46,-.61],[.46,-.61],[.85,-.12],[0,1.06]],
-          [[.3,-.36],[1,0],[.47,.52],[0,.75]],0x49e5fe);
-      } else {
-        const gold=kind==='gold';
-        const facets=[[-.71,.48],[-.91,-.15],[-.53,-.7],[.07,-.88],[.62,-.56],[.92,.08],[.56,.67],[-.31,.8]];
-        hull(0,0,facets,[[.55,-.68],[1,-.10],[.89,.27],[.52,.65],[0,.69]],gold?0xffb31f:0x8595a4);
-      }
-    },.22,-.2);
-  }
-  function miner(ctx,angle) {
-    const pose=Math.round(angle*3);
-    const shape=image('miner'+pose,162,({ball,hull})=>{
-      ball(0,.48,0,.46,.42,.37,0x1d8888);
-      hull(0,.58,outline(.33,.31,.09),[[1,.21],[.99,.38]],0x235886);
-      for(const side of [-1,1]){
-        ball(.39*side,-.07,.07,.117,.18,.14,0xe58641);
-        ball(.19*side,.54,.39,.05,.05,.03,0xfabb4e);
-      }
-      ball(0,-.08,0,.435,.481,.47,0xffb077);
-      for(const side of [-1,1]){
-        ball(.174*side,0,.434,.044,.073,.034,ink);
-        ball(.228*side,.12,.384,.094,.046,.032,0xf4765b);
-      }
-      ball(0,.149,.405,.066,.062,.061,0x633638);
-      ball(0,-.41,0,.48,.404,.52,0xffad13);
-      ball(0,-.226,.31,.56,.087,.438,0xf8a022);
-      ball(0,-.46,.51,.221,.224,.136,0x536284);
-      ball(0,-.46,.59,.162,.163,.135,0xffed95);
-    },-.12,.23+pose*.07);
-    paint(ctx,shape,294,156,85);
-  }
   function star(ctx,x,y,r) {
-    const shape=image("star",76,({hull})=>{
-      hull(0,0,ring(10,.96,.56),[[.92,-.22],[1,0],[.88,.23],[0,.44]],0xffbf1e);
+    const shape=image("star",96,({hull})=>{
+      hull(0,0,ring(10,.96,.56),[[.92,-.22],[1,0,0xe28316],[.954,.158],[.86,.205,0xffee90],[.73,.255],[0,.44]],0xffbf1e);
     },.3,.27,-.16);
     paint(ctx,shape,x,y,r*1.16);
   }
   function sweet(ctx,x,y,r){
-    const shape=image("sweet",128,({ball})=>{
-      ball(0,0,0,.94,.94,.94,(x,y)=>Math.sin(4*Math.atan2(y,x)-7*(x*x+y*y))>0?0xff425c:0xffefc3,0,114);
+    const shape=image("sweet",152,({ball})=>{
+      ball(0,0,0,.94,.94,.94,(x,y,z)=>{
+        const stripe=Math.sin(4*Math.atan2(y,x)-6.7*(1-z));
+        return stripe>.31?0xff365e:stripe>0?0xff8990:stripe<-.86?0xffcb68:0xfff5de;
+      },0,124);
+      ball(-.402,-.511,.697,.108,.042,.039,0xffffff,-.63);
     });
     paint(ctx,shape,x,y,r*1.08);
   }
-  function monster(ctx,m,chew,blink,near,happy,look) {
+  function monster(ctx,m,chew,blink,near,happy,look,reach=near?1:0) {
     const tilt=Math.round(look*3);
     const toy=image(['frog',blink,near,happy,tilt].join(':'),170,({ball})=>{
       ball(0,.14,0,.795,.691,.67,0x4dcc8a);
+      ball(0,.427,.416,.54,.377,.218,0xd4ed72);
       for(const side of [-1,1]){
         ball(side*.36,-.36,.06,.334,.42,.38,0x60d576);
         ball(side*.36,-.36,.36,.255,.286,.204,cream);
-        ball(side*.36,-.4,.558,.102,blink ? .025:.143,.072,ink);
+        const eye=side*.36+tilt*.024;
+        if(blink)for(const d of [-1,1])ball(eye+d*.063,-.39,.563,.089,.029,.037,ink,d*.44);
+        else{
+          ball(eye,-.409,.558,.119,.157,.072,ink);
+          ball(eye-.042,-.462,.616,.041,.052,.029,0xffffff);
+          ball(eye+.032,-.372,.624,.023,.026,.022,0xacede0);
+        }
+        ball(side*.071,-.078,.644,.026,.031,.028,0x3e956d);
         ball(side*.51,.046,.495,.137,.064,.065,0xff8975);
         ball(side*.47,.761,.26,.291,.136,.206,0x31b88c);
+        for(let i=0;i<3;i++)ball(side*(.338+i*.125),.792,.419,.077,.086,.076,0x82de78);
       }
       const width=near ? .49:.36;
       ball(0,.226,.61,width,happy ? .069:near ? .36:.211,.142,0x431e4a);
-      if(!happy)ball(0,near ? .43:.33,.706,width*.6,.087,.058,0xff6571);
+      if(!happy){
+        ball(0,near ? .43:.33,.706,width*.6,.087,.058,0xff6571);
+        for(const d of [-1,1])ball(d*width*.53,near?-.033:.093,.731,.061,.078,.036,cream,d*.16);
+      }
     },.12,tilt*.087);
-    ctx.save();ctx.translate(m.x,m.y);ctx.scale(1+chew/58,1-chew/60);
-    paint(ctx,toy,0,0,72);ctx.restore();
+    const paw=image('frog-paw',72,({ball})=>{
+      ball(0,.105,0,.455,.654,.418,0x38be89);
+      for(let i=-1;i<=1;i++)ball(i*.28,-.383+Math.abs(i)*.143,.147,.197,.342,.224,0x78d963,i*.29);
+    });
+    ctx.save();ctx.translate(m.x,m.y-5*reach);ctx.scale(1+chew/58,1-chew/60);
+    paint(ctx,toy,0,0,72);
+    for(const d of [-1,1]){
+      ctx.save();ctx.translate(d*(46+6*reach),32-11*reach);
+      ctx.rotate(d*(1.98-2.55*reach));
+      paint(ctx,paw,0,-7,26);
+      ctx.restore();
+    }
+    ctx.restore();
   }
-  function snail(ctx,x,y,step) {
-    const tilt=Math.round(step*2);
-    const toy=image('snail'+tilt,152,({ball})=>{
-      ball(0,.48,0,.799,.212,.32,0xf0cf69);
-      ball(.538,.225,.20,.31,.42,.28,0xf9da76);
-      for(const side of [-1,1]){
-        ball(.56+side*.12,.127,.457,.041,.069,.045,ink);
-        ball(.56+side*.16,.225,.414,.065,.04,.041,0xff7867);
+  function snail(ctx,x,y,step,look=0) {
+    const foot=image('snail-foot',76,({ball})=>{
+      ball(0,0,0,.88,.514,.57,0xf3c65b);
+      ball(0,.23,.191,.698,.187,.335,0xffdd8a);
+    });
+    const shell=image('snail-shell',156,({ball})=>{
+      ball(0,0,0,.95,.95,.878,(x,y,z)=>{
+        const a=Math.atan2(y,x),r=Math.sqrt(x*x+y*y);
+        const curve=Math.sin(a+13*r);
+        if(z<.31)return 0xb44430;
+        if(curve<-.782)return 0xffcb69;
+        if(curve<-.49)return 0xab422c;
+        return 0xe36134;
+      },0,54);
+      for(let i=0;i<5;i++){
+        const t=i*.26-1.3;
+        ball(.757*Math.cos(t),.757*Math.sin(t),.544,.045,.054,.037,0xffdb7d);
       }
-      ball(.55,.29,.463,.067,.044,.042,ink);
-      ball(-.181,-.092,0,.598,.598,.55,(x,y)=>Math.sin(Math.atan2(y,x)+Math.sqrt(x*x+y*y)*12)>-.68?0xdc5c31:0xffce69);
-      for(const s of [-1,1]){
-        ball(.55+s*.13,-.212,.16,.038,.19,.04,0xc79f38,s*.2);
-        ball(.55+s*.166,-.386,.179,.071,.071,.071,0xf6ab22);
+    });
+    const head=image('snail-head',108,({ball})=>{
+      ball(0,.05,0,.687,.87,.75,0xffdb71);
+      for(const d of [-1,1]){
+        ball(.327*d,.07,.635,.147,.084,.059,0xff8662);
+        ball(.166*d,-.04,.742,.035,.044,.03,0xca8345);
       }
-    },.04*tilt,.06*tilt,-.037);
-    paint(ctx,toy,x,y-39,58);
+      ball(0,.21,.723,.139,.119,.063,ink);
+      ball(0,.274,.779,.077,.048,.031,0xff9381);
+    },.12,.15);
+    const eye=image('snail-eye',52,({ball})=>{
+      ball(0,0,0,.94,.94,.94,0xffbf3b);
+      ball(.066,-.052,.518,.759,.776,.543,cream);
+      ball(.242,-.131,1,.38,.485,.226,ink);
+      ball(.135,-.32,1.23,.134,.131,.075,0xffffff);
+    });
+    // The travelling wave bends the foot under a rigid shell. The two
+    // stalks flex separately and look up while the platform rises.
+    for(let i=0;i<5;i++){
+      const wave=step*Math.cos(i*1.47);
+      paint(ctx,foot,x-36+16*i+wave*3,y-10-Math.max(0,wave)*4,19);
+    }
+    ctx.save();ctx.translate(x-11-step*2,y-43-Math.abs(step)*2);ctx.rotate(-.103*step);
+    paint(ctx,shell,0,0,37);ctx.restore();
+    const hx=x+31+step*3,hy=y-28+step*2-look*6;
+    for(const d of [-1,1]){
+      const ex=hx+d*10+step*(4+d*1.8)+4-look*4,ey=hy-30-d*step*2-look*3;
+      ctx.beginPath();ctx.moveTo(hx+d*5,hy-9);ctx.quadraticCurveTo(hx+d*7+step*2,hy-22,ex,ey);
+      ctx.lineWidth=4;ctx.strokeStyle='#e9ac43';ctx.stroke();
+      paint(ctx,eye,ex,ey,9);
+    }
+    paint(ctx,head,hx,hy,27);
   }
-  window.CasualToys={bubble,mineral,miner,star,sweet,monster,snail,colors};
+  window.CasualToys={bubble,star,sweet,monster,snail,colors};
 })();

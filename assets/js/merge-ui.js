@@ -49,18 +49,34 @@
     }
     c.drawImage(sheet,k*216,0,216,216,x-r,y-r,2*r,2*r);
   };
+  const contacts=new WeakMap();
   function friend(b,scale=1) {
     const r=C.radius(s,b.k),size=r*(space?1.19:sea?1.1:1.18);
     ctx.save();
     ctx.translate(b.x,b.y);
-    if(!reduced.matches)ctx.rotate(b.angle);
+    if(!reduced.matches){
+      if(id==='critterdrop'&&Number.isFinite(b.age)){
+        const last=contacts.get(b)||{v:0,t:-1,force:0};
+        if(last.v>115&&b.vy<last.v*.4){
+          last.t=elapsed;last.force=Math.min(.14,last.v/3800);
+        }
+        last.v=b.vy;contacts.set(b,last);
+        const u=Math.min(1,(elapsed-last.t)/.325);
+        const spring=last.force*Math.sin(u*2*Math.PI)*(1-u)**2;
+        const stretch=Math.min(.06,Math.max(0,b.vy)/7500)-spring;
+        ctx.translate(0,-stretch*r*.72);
+        ctx.scale(1/(1+stretch),1+stretch);
+      }
+      ctx.rotate(b.angle);
+    }
     ctx.scale(scale,scale);
     ctx.fillStyle=space?'#140d4650':'#1935512b';
     ctx.beginPath();ctx.ellipse(0,r*.24,r*.94,r*.86,0,0,Math.PI*2);ctx.fill();
     if(id==='critterdrop') {
       const yaw=reduced.matches?0:Math.round(b.angle*5);
       const tilt=reduced.matches?0:Math.max(-1,Math.min(2,Math.round(b.vy/310)));
-      Arcade3D.paint(ctx,animal(b.k,yaw,tilt),0,0,size);
+      const happy=!reduced.matches&&b.age<.235&&b.age>=0&&b.k>0;
+      Arcade3D.paint(ctx,animal(b.k,yaw,tilt,happy),0,0,size);
     } else stamp(ctx,b.k,0,0,size);
     ctx.restore();
   }
@@ -303,7 +319,7 @@
       const step=['ArrowRight','ArrowDown'].includes(e.key)?1:-1;
       aim=space?aim+step*Math.PI/30:C.clamp(aim+step*10,30,390);
       canvas.focus();paint();
-    }else if((e.code==='Space'||e.key==='Enter')&&!e.target.closest('button,a')){
+    }else if((e.code==='Space'||e.key==='Enter')&&!e.target.closest?.('button,a')){
       if(!e.repeat)throwBall();
     }else return;
     e.preventDefault();

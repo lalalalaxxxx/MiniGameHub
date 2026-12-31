@@ -3,20 +3,26 @@ window.PetLinkArt=(()=>{
   const names=['小猫','小狗','兔子','熊猫','狐狸','小熊','小鸡','青蛙','企鹅','小猪','考拉','浣熊'];
   const coats=['#f4ba65','#c79266','#fff3ed','#fff9ee','#f39256','#bb855f','#ffe17c','#8fce8d','#647d99','#f6b5c4','#b9c6d8','#b0a6bf'];
   const backgrounds=['#fff0ce','#f9e3cb','#fbe0ec','#e0eee5','#ffe3ce','#e9dfd2','#fff4bb','#dcf2d9','#dceaf8','#fce2e8','#e2e9fa','#e9e0f4'];
+  // Link tile -> shared animal sculpture. The face lifts off the enamel
+  // base when selected. Keep the 2D painter for older offline editions.
+  const species=[3,9,4,7,5,6,0,1,10,2,11,12];
+  function portrait(g,pet,happy){
+    const rgb=parseInt(backgrounds[pet].slice(1),16);
+    const base=Arcade3D.image("tile:"+pet,180,({hull})=>{
+      hull(0,0,Arcade3D.outline(.952,.90,.23),[[.93,-.28],[1,-.2],[1,.12],[.97,.195],[.935,.23,0xfffbef],[.891,.245]],rgb);
+    },.29,-.055);
+    g.drawImage(base,0,0);
+    g.fillStyle='#5127472b';g.beginPath();g.ellipse(91,140,53,12,0,0,Math.PI*2);g.fill();
+    const model=ArcadeModels.animal(species[pet],0,0,happy);
+    Arcade3D.paint(g,model,90,happy?81:85,happy?86:79);
+  }
   function sprite(pet){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=180;const g=canvas.getContext('2d'),coat=coats[pet],ink='#38404c';
     const ellipse=(x,y,rx,ry,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();};
     const line=(points,color,width=4)=>{g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();};
     const triangle=(a,b,c,color)=>{g.fillStyle=color;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.closePath();g.fill();};
-    if(window.Arcade3D){
-      const rgb=parseInt(backgrounds[pet].slice(1),16);
-      const base=Arcade3D.image("tile:"+pet,180,({hull})=>{
-        hull(0,0,Arcade3D.outline(.952,.90,.23),[[.93,-.28],[1,-.2],[1,.12],[.94,.22],[.91,.24]],rgb);
-      },.29,-.055);
-      g.drawImage(base,0,0);
-    }else {
-      g.fillStyle=backgrounds[pet];g.beginPath();g.roundRect(8,7,164,160,29);g.fill();
-    }
+    if(window.ArcadeModels){portrait(g,pet,false);return canvas;}
+    g.fillStyle=backgrounds[pet];g.beginPath();g.roundRect(8,7,164,160,29);g.fill();
     g.translate(-6,-10);g.scale(1.06,1.06);
     ellipse(91,143,49,9,'#0000000b');
     if(pet===0||pet===4||pet===11){triangle([43,78],[39,29],[78,58],coat);triangle([102,58],[141,29],[137,78],coat);triangle([48,62],[47,41],[65,59],'#edb4a6');triangle([115,59],[133,41],[132,62],'#edb4a6');}
@@ -46,5 +52,5 @@ window.PetLinkArt=(()=>{
     if(pet===0){line([[54,113],[34,109]],'#b58965',2);line([[54,120],[35,123]],'#b58965',2);line([[126,113],[146,109]],'#b58965',2);line([[126,120],[145,123]],'#b58965',2);}
     return canvas;
   }
-  return{names,coats,sprite};
+  return{names,coats,sprite,portrait};
 })();

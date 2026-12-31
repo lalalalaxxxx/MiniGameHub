@@ -163,6 +163,7 @@ output {
 }
 aside {
   width: clamp(280px, 32%, 360px);
+  grid-template-columns: minmax(0, 1fr);
   max-height: 100%;
   display: grid;
   gap: clamp(8px, 2.4vh, 22px);

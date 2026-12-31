@@ -13,11 +13,13 @@ function turn(from, to, dt) {
 export class Battle {
   constructor(stage, labels) {
     this.stage = stage;
+    this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.labels = labels;
     this.effects = new Effects(stage.scene);
     this.rest = new Vector3();
   }
   reset() {
+    this.stride = this.pace = 0;
     this.effects.reset();
     this.labels.replaceChildren();
     this.actors = new Map();
@@ -82,20 +84,23 @@ export class Battle {
     g.heroShade.position.set(p.x, 0.018, p.z);
     // Snap into alignment on release, even if the previous frame faced away.
     h.rotation.y = p.walk ? turn(h.rotation.y, p.a, dt) : p.a;
-    g.hero.pose(t, p.walk ? 1 : 0, p.shot / 0.24, false);
+    const still = this.reduced.matches;
+    this.stride += ((p.walk ? 1 : 0) - this.stride) * (1-Math.exp(-19*dt));
+    this.pace += dt * 14 * this.stride;
+    g.hero.pose(still?0:t, still?0:this.stride, p.shot / .24, false, this.pace);
     g.hero.rig.aim(s, Paw.bowPose(s));
     g.hero.rig.rest.getWorldPosition(this.rest);
     g.pet.root.position.set(pet.x, Paw.petHeight(t), pet.z);
     g.pet.root.rotation.y =
       pet.cool >= (s.skills.flutter ? 0.63 : 1.16) ? pet.a : turn(g.pet.root.rotation.y, pet.a, dt);
     g.petShade.position.set(pet.x, 0.018, pet.z);
-    g.pet.pose(t);
+    g.pet.pose(still?0:t);
     for (const e of s.enemies) {
       const a = this.actors.get(e.id);
       a.root.position.set(e.x, 0, e.z);
       a.shadow.position.set(e.x, 0.018, e.z);
       a.root.rotation.y = e.wind > 0 || e.dash > 0 ? e.a : turn(a.root.rotation.y, e.a, dt);
-      a.pose(t + e.id, e);
+      a.pose(still?0:t+e.id, e, still);
       const bar = a.bar.firstElementChild;
       bar.style.transform = 'scaleX(' + Math.max(0, e.hp / e.max) + ')';
       bar.style.background = e.chill > 0 ? '#29e0fb' : e.burn > 0 ? '#ffa039' : '';

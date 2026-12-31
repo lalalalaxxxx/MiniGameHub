@@ -54,8 +54,24 @@
     }
   }
 
+  // Presentation-only gestures follow the chapter clock. Undo swaps out the
+  // state object, so it also discards in-flight gestures without saving them.
+  const quiet = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');
+  const gestures = new WeakMap();
+  function respond(s, detail) {
+    if (!quiet.matches) gestures.set(s, { start: s.t, ...detail });
+  }
+  function gesture(s) {
+    const g = gestures.get(s);
+    if (!g || quiet.matches) return null;
+    const t = (s.t - g.start) / .29;
+    if (t >= 1) return null;
+    return { ...g, t, wave: Math.sin(t * Math.PI), ease: t * t * (3 - 2 * t) };
+  }
+
   const row = (n, y, u = 600 / n) => grid(n, 1, u, y);
   function round(s) {
+    gestures.delete(s);
     s.ttl = 0;
     fx(s, 360, 300, mint, 'collect', '答对了');
     if (++s.score === s.total) return win(s, '完成了全部 ' + s.total + ' 个任务！');
@@ -80,6 +96,7 @@
         g.task(s);
       },
       ...g,
+      moving: (s) => !!g.moving?.(s) || !!gesture(s),
     });
   }
   const characters =
@@ -103,7 +120,10 @@
       let i = row(s.opts.length, 501).hit(x, y);
       if (i < 0) return false;
       if (s.opts[i] === s.q[0]) round(s);
-      else note(s, '再读一遍谜面，看看偏旁。');
+      else {
+        respond(s, { i });
+        note(s, '再读一遍谜面，看看偏旁。');
+      }
     },
     draw(s) {
       intro(s, '字谜信箱', '选出藏在谜面里的汉字');
@@ -111,6 +131,17 @@
       for (const x of [86, 634]) {
         tile(x, 278, 22, 269, '#c47d45');
         for (const y of [161, 380]) B(x - 12, y, 24, 14, 3, gold);
+      }
+      for (const d of [-1, 1]) {
+        const x = 360 + d * 191;
+        L(x, 276, x + 43 * d, 211, '#4e8166', 4);
+        for (const k of [0, 1, 2]) {
+          const dx = x + d * (k * 16 + 8), y = 265 - 23 * k;
+          transform(dx, y, d * (k === 1 ? -.65 : .75), 1, () => {
+            E(0, -13, 8, 19, k === 1 ? '#70bd81' : '#a2c970');
+            L(0, -2, 0, -24, '#d8ea97', 2);
+          });
+        }
       }
       B(299, 174, 122, 122, 6, '#fffdf1', '#d69780', 3);
       for (let i = -5; i < 5; i++) {
@@ -120,7 +151,9 @@
       T(s.q[1], 360, 235, 82, '#b34945');
       T(s.q[2], 360, 350, 34, ink, 510);
       row(s.opts.length, 501).each((i, x, y) => {
-        tile(x, y, 128, 134, white, s.opts[i], 67);
+        const tap = gesture(s);
+        if (tap?.i === i) x += Math.sin(4 * Math.PI * tap.t) * tap.wave * 6;
+        tile(x, y, 128, 134, tap?.i === i ? '#ffddc0' : white, s.opts[i], 67);
         B(x - 52, y - 55, 104, 110, 12, null, '#bd745577', 3);
       });
     },
@@ -149,7 +182,10 @@
       let i = row(5, 526).hit(x, y);
       if (i < 0) return false;
       if (s.opts[i] === s.eq[s.gap]) round(s);
-      else note(s, '试着把这个数代回算式');
+      else {
+        respond(s, { i });
+        note(s, '试着把这个数代回算式');
+      }
     },
     draw(s) {
       intro(s, '补齐列车算式', '点击数字，装上缺失的车厢');
@@ -160,6 +196,9 @@
         B(x - 36, 191, 72, 36, 5, '#bfe8f5');
         B(x - 54, 170, 108, 18, 7, gold);
         L(x, 191, x, 213, '#24688c', 6);
+        for (const dx of [-21, 14]) L(x + dx, 205, x + dx + 7, 195, white, 4);
+        B(x + side * 58 - 11, 197, 22, 23, 5, '#396a83');
+        B(x + side * 58 - 16, 189, 32, 11, 4, '#ff9660');
       }
       B(33, 345, 654, 25, 6, '#39435b');
       for (let i = 0; i < 18; i++) B(49 + i * 36, 347, 13, 21, 3, '#947053');
@@ -171,10 +210,19 @@
         for (let a of [-29, 29]) {
           O(x + a, 330, 20, ink);
           O(x + a, 330, 12, blue);
+          for (let k = 0; k < 3; k++) {
+            const r = k * tau / 6;
+            L(x + a + 10 * Math.cos(r), 330 + 10 * Math.sin(r),
+              x + a - 10 * Math.cos(r), 330 - 10 * Math.sin(r), white, 2);
+          }
           O(x + a, 330, 5, white);
         }
       });
-      row(5, 526).each((i, x, y) => tile(x, y, 101, 98, mint, s.opts[i], 43));
+      const tap = gesture(s);
+      row(5, 526).each((i, x, y) => {
+        const offset = tap?.i === i ? 9 * tap.wave : 0;
+        tile(x, y + offset, 101, 98, offset ? '#ffce94' : mint, s.opts[i], 43);
+      });
     },
   });
   const parts =
@@ -216,6 +264,7 @@
         }
         const i = tray(s).hit(x, y);
         if (i < 0 || i >= s.opts.length || s.used.includes(i)) return false;
+        respond(s, { slot: s.used.length });
         s.used.push(i);
         if (s.used.length === s.answer.length) {
           const wrong = s.used.findIndex((j, k) => s.opts[j] !== s.answer[k]);
@@ -256,6 +305,11 @@
           const span = 586 / n - 10;
           const text = s.opts[s.used[k]];
           B(x - span / 2, y - 44, span, 88, 13, text ? '#c2efdf' : '#fff9ee', k === s.used.length ? '#b87232' : '#dfc3a1', 3);
+          const tap = gesture(s);
+          if (tap?.slot === k && text) y += (1 - tap.ease) * 22;
+          if (text) {
+            P([x + span/2 - 23, y - 43, x + span/2 - 5, y - 26, x + span/2 - 23, y - 26], '#6ec1ad');
+          }
           T(text || k + 1, x, y, !text ? 29 : word ? 64 : 35, text ? ink : '#ac8769', span - 10);
         });
         tray(s).each((i, x, y) => {
@@ -325,6 +379,7 @@
       const radius = dist(x, y, 360, 380);
       if (radius > 253 || radius < 35) return false;
       let d = (12 + Math.round((Math.atan2(x - 360, 380 - y) * 12) / tau)) % 12;
+      respond(s, { from: s.time });
       s.time = s.hour ? d * 60 + (s.time % 60) : Math.floor(s.time / 60) * 60 + d * 5;
       s.hour = !s.hour;
     },
@@ -341,6 +396,15 @@
       bead(360, 380, 237, '#d98b4d');
       O(360, 380, 220, '#fff5dc', gold, 4);
       O(360, 380, 96, '#ffdfa9');
+      O(360, 380, s.hour ? 165 : 122, null, s.hour ? '#d4652725' : '#4ac2ff40', s.hour ? 42 : 31);
+      for (const side of [-1, 1]) {
+        O(360 + side * 41, 354, 7, '#854223');
+        O(358 + side * 41, 351, 2, white);
+        E(360 + side * 59, 372, 12, 6, '#fa9776');
+      }
+      E(360, 402, 33, 23, '#fff2d4');
+      L(350, 405, 360, 411, '#995334', 4);
+      L(370, 405, 360, 411, '#995334', 4);
       for (let i = 0; i < 60; i++) {
         L(...hand(i, 207), ...hand(i, i % 5 ? 198 : 188), ink, i % 5 ? 2 : 5);
         if (i % 5 === 0) {
@@ -348,9 +412,16 @@
           T(String(i).padStart(2, '0'), ...hand(i, 122), s.hour ? 19 : 28, '#13779c');
         }
       }
-      L(360, 380, ...hand(s.time / 12, 63), '#b54728', 18);
-      L(360, 380, ...hand(s.time, 98), '#18759a', 10);
-      const selected = s.hour ? s.time / 12 : s.time;
+      const tap = gesture(s);
+      const angle = (period) => {
+        if (!tap) return s.time;
+        const delta = ((s.time - tap.from) % period + 1.5 * period) % period - period / 2;
+        return tap.from + delta * tap.ease;
+      };
+      const hours = angle(720) / 12, minutes = angle(60);
+      L(...hand(hours + 30, 16), ...hand(hours, 63), '#b54728', 18);
+      L(...hand(minutes + 30, 19), ...hand(minutes, 98), '#18759a', 10);
+      const selected = s.hour ? hours : minutes;
       O(...hand(selected, s.hour ? 63 : 98), 11, white, s.hour ? '#b54728' : '#18759a', 6);
       bead(360, 380, 15, gold);
     },
@@ -373,6 +444,7 @@
           note(s, '不够再分一轮了，检查每位客人的数量吧');
           return;
         }
+        respond(s,{ all:true });
         s.left -= s.n;
         s.given = s.given.map((v) => v + 1);
         fx(s, x, y, gold);
@@ -385,6 +457,7 @@
         s.left++;
         s.given[i]--;
       } else {
+        respond(s,{ i });
         s.given[i]++;
         s.left--;
         fx(s, x, y);
@@ -397,9 +470,12 @@
     },
     draw(s) {
       intro(s, s.all + ' 块点心分给 ' + s.n + ' 位客人', '点餐盘分一轮　 ·　 还剩 ' + s.left + ' 块');
+      const tap = gesture(s);
       guests(s).each((i, x, y) => {
         tile(x, y, 570 / s.n, 226, '#fff2d0');
-        pet(x, y - 37, Math.min(61, 237 / s.n), colors[i], i);
+        const bounce = tap?.all || tap?.i === i ? tap.wave : 0;
+        pet(x, y - 37 - bounce * 8, Math.min(61, 237 / s.n), colors[i], i);
+        for (const side of [-1,1]) E(x + side * 26, y + 10 - bounce * 13, 12, 9, colors[i], ink, 2);
         B(x - 48, 333, 96, 60, 19, s.given[i] ? '#c7ebcd' : '#fffcf0');
         T(s.given[i] + ' 块', x, 364, 31, ink);
       });
@@ -412,9 +488,18 @@
         const x = 360 + (i % n - (n - 1) / 2) * 53;
         transform(x, y, i, scale / 44, () => {
           O(0, 0, 19, '#edac5a', '#c67b45', 3);
+          O(-1, -2, 15, '#ffcc76');
+          O(3, -6, 3, '#fff4b9');
           for (let k = 0; k < 5; k++) O(Math.sin(k * 2.4) * 12, Math.cos(k * 2.4) * 11, 3, '#984c32');
         });
       }
+      if(tap) guests(s).each((i,x)=>{
+        if(!tap.all&&tap.i!==i)return;
+        transform(360 + (x-360)*tap.ease, 515 - 219*tap.ease - 49*tap.wave, tap.t*4, .75+tap.wave*.3, ()=>{
+          O(0,0,17,'#ffc66d','#a95438',3);
+          for(let k=0;k<4;k++)O(10*Math.sin(k*2.4),9*Math.cos(k*2.4),3,'#89472d');
+        });
+      });
     },
   });
   const stock = ['apple', 'pear', 'grape', 'lemon', 'peach', 'orange'];
@@ -475,6 +560,7 @@
         if (eng) {
           let i = shopGrid(s).hit(x, y);
           if (i < 0) return false;
+          respond(s, {i});
           const [cx, cy] = shopGrid(s).at(i);
           const takeBack = s.bag[i] && x > cx + 17 && y < cy + 8;
           s.bag[i] = clamp(s.bag[i] + (takeBack ? -1 : 1), 0, 6);
@@ -486,6 +572,7 @@
             note(s, '这枚硬币会找多了，换小一点的试试');
             return;
           }
+          respond(s, {i});
           s.paid += coin;
         }
         fx(s, x, y, gold);
@@ -505,6 +592,7 @@
           eng ? '港口采购单' : '客人付了 ' + s.pay + ' 元',
           eng ? '点水果增加　 ·　 点减号退回' : '已取出 ' + s.paid + ' 元零钱',
         );
+        const tap = gesture(s);
         if (eng) {
           tile(
             360,
@@ -520,7 +608,8 @@
           );
           shopGrid(s).each((i, x, y) => {
             tile(x, y + 21, 166, 155, s.bag[i] ? '#c7f6dc' : white);
-            fruit(i, x, y - 5, 40);
+            E(x, y + 34, 43, 7, '#4b526a24');
+            fruit(i, x, y - 7 - (tap?.i===i ? tap.wave * 11 : 0), 40);
             if (s.bag[i]) tile(x + 53, y - 29, 49, 49, coral, '−', 33);
             T(fruits[i] + ' × ' + s.bag[i], x, y + 64, 26, ink);
           });
@@ -531,7 +620,14 @@
             T(p + ' 元', 205 + i * 310, 354, 39, ink);
           });
           row(4, 516).each((i, x, y) => {
+            const bounce = tap?.i===i ? tap.wave : 0;
+            y-=bounce*15;
+            O(x, y+5, 60, '#b6702c');
             bead(x, y, 60, gold, [1, 2, 5, 10][i]);
+            for (let k=0;k<24;k++) {
+              const dx=Math.sin(k*tau/24),dy=Math.cos(k*tau/24);
+              L(x+54*dx,y+54*dy,x+57*dx,y+57*dy,'#b6702c',2);
+            }
             O(x, y, 49, null, '#ba7029', 4);
             for (const dx of [-23, 23]) star(x + dx, y - 31, 6, '#c7702f');
           });
@@ -593,6 +689,7 @@
       let i = tray.hit(x, y);
       if (i < 0) return false;
       const takeBack = s.have[i] && x > tray.at(i)[0] + 8 && y < 529;
+      respond(s,{i});
       s.have[i] = clamp(s.have[i] + (takeBack ? -1 : 1), 0, 6);
       fx(s, x, y, paints[i]);
     },
@@ -614,6 +711,17 @@
       E(512, 301, 115, 79, mix(s.have), ink, 2);
       E(484, 256, 44, 12, '#ffffff54');
       E(540, 268, 10, 6, '#ffffffe8');
+      const tap = gesture(s);
+      const swing = tap ? Math.sin(tap.t*tau) : 0;
+      if(tap) E(512,301,55+tap.ease*38,34+tap.ease*18,null,'#ffffff78',5-4*tap.ease);
+      transform(536+21*swing,304-(tap?.wave||0)*11,-.86+swing*.22,1,()=>{
+        L(0,0,127,0,'#874937',20);
+        L(0,-3,127,-3,'#ffbd6a',14);
+        L(32,-6,112,-6,'#fff6ca',3);
+        E(-3,0,32,17,'#ae6344');
+        E(-3,-4,32,16,'#ffc478');
+        E(-4,-4,21,9,mix(s.have));
+      });
       T('调色碗', 512, 161, 27);
       row(4, 542).each((i, x, y) => {
         bead(x, y, 57, paints[i]);
@@ -653,6 +761,7 @@
         note(s, '再看一遍，先放最下面的球');
       } else {
         fx(s, 360, 386 - s.have.length * 49, scoops[i]);
+        respond(s, {i});
         s.have.push(i);
         if (s.have.length === s.order.length) round(s);
       }
@@ -665,7 +774,8 @@
       );
       const order = s.show ? s.order : s.have;
       E(360, 482, 102, 19, '#0b365587');
-      const modeled = drawToys?.(ctx(), s);
+      const tap = gesture(s);
+      const modeled = drawToys?.(ctx(), s, tap?.t ?? 1);
       if (!modeled) {
         P([313, 415, 407, 415, 391, 484, 329, 484], '#ec994b', white, 4);
         for (let i = -1; i <= 1; i++) {
@@ -676,7 +786,8 @@
       order.forEach((v, i) => {
         const y = 401 - i * 42;
         if (!modeled) {
-          bead(360, y, 46, scoops[v]);
+          const top = i === order.length-1 && tap;
+          bead(360, y - (top ? 16*(1-tap.ease) : 0), 46, scoops[v]);
           for (let k = 0; k < 8; k++) {
             const dx = k * 9 - 33, dy = Math.sin(k * 24 + i) * 20;
             L(360 + dx, y + dy, 365 + dx, y + dy - 3, colors[(k + i) % 6], 4);
@@ -699,6 +810,61 @@
     '月球漫步 航天服 太空靴 氧气罐',
     '花园种花 围裙 园艺靴 小铲子',
   ].map((x) => x.split(' '));
+  function outfitIcon(row, style) {
+    const c = [gold, blue, pink, violet, mint, coral, '#b4c7df', '#69c877'][style];
+    if (!row) {
+      P([-19,-24,-36,-6,-24,4,-17,-2,-21,27,21,27,17,-2,24,4,36,-6,19,-24,9,-24,0,-12,-9,-24],c,ink,3);
+      L(-17,15,17,15,'#ffffffbe',5);
+      if (style === 3) P([-17,0,17,0,29,28,-29,28],c,ink,2);
+      if (style === 4) T('7',0,4,23,ink);
+      else if (style === 7) B(-11,-1,22,11,3,white);
+      else for(const y of [-3,8,19])O(0,y,2.5,ink);
+    } else if (row === 1) {
+      for(const side of [-1,1]){
+        const x=18*side, y=[0,1,6,7].includes(style)?-23:-5;
+        B(x-11,y,22,21-y,5,c,ink,3);
+        B(x-11,6,30,16,7,c,ink,3);
+        L(x-10,22,x+17,22,ink,5);
+        L(x-5,11,x+6,11,white,3);
+      }
+    } else if (!style || style===5) {
+      L(-22,28,10,-28,'#885a39',7);
+      L(-22,28,-16,17,ink,9);
+      if (!style) {
+        L(10,-28,19,13,ink,2);
+        O(19,13,6,coral);
+        L(19,13,19,23,ink,2);
+      } else L(10,-28,23,-22,ink,7);
+    } else if (style===1) {
+      for(const side of [-1,1]){
+        B(-32,-9+13*side,64,18,8,c,ink,3);
+        B(-9,-6+13*side,18,12,4,white);
+      }
+    } else if (style===2) {
+      O(0,0,28,coral,ink,3);O(0,0,13,white,ink,3);
+      for(const d of [-1,1]){
+        L(18*d,0,25*d,0,white,10);L(0,18*d,0,25*d,white,10);
+      }
+    } else if (style===3) {
+      P([-32,-11,-19,-22,0,-27,19,-22,32,-11,0,28],pink,ink,3);
+      for(const x of [-19,0,19])L(0,26,x,-20,white,3);
+      O(0,26,4,ink);
+    } else if (style===4) {
+      O(0,0,28,white,ink,3);
+      P([-12,-4,0,-14,12,-4,8,10,-8,10],ink);
+      for(let k=0;k<5;k++)L(0,0,28*Math.sin(k*tau/5),-28*Math.cos(k*tau/5),ink,2);
+    } else if(style===6){
+      for(const side of [-1,1]){
+        B(side*13-5,-30,10,18,4,ink);
+        B(side*13-11,-21,22,48,9,c,ink,3);
+        O(side*13,0,6,blue);
+      }
+    } else {
+      L(10,-14,-5,9,'#ab6f36',8);
+      O(15,-20,10,null,ink,5);
+      P([-13,-4,6,10,-15,30,-30,22],c,ink,3);
+    }
+  }
   quiz('quietbook', {
     guide: '观察旅行目的地。点每一行左右两侧，切换衣服、鞋子和随身物品，配好后出发。',
     buttons: [['A', '出发']],
@@ -720,6 +886,7 @@
       let i = Math.floor((y - 247) / 127);
       if (i < 0 || i > 2) return false;
       let n = s.racks[i].length;
+      respond(s,{ i, direction:x<360?-1:1 });
       s.idx[i] = (s.idx[i] + n + (x < 360 ? -1 : 1)) % n;
     },
     key(s, k) {
@@ -766,7 +933,12 @@
         tile(360, y, 590, 109, white);
         tile(119, y, 82, 82, blue, '‹', 56);
         tile(601, y, 82, 82, blue, '›', 56);
-        T(['上衣', '鞋子', '装备'][i], 248, y, 28, '#426490');
+        const tap=gesture(s);
+        const bounce=tap?.i===i?tap.wave:0;
+        const style=outfits.findIndex(row=>row[i+1]===s.racks[i][j]);
+        transform(230,y-13-6*bounce,(tap?.direction||0)*bounce*.28,.94,
+          ()=>outfitIcon(i,style));
+        T(['上衣', '鞋子', '装备'][i], 230, y+31, 22, '#426490');
         T(s.racks[i][j], 414, y - 9, 38, ink, 212);
         const n = s.racks[i].length;
         range(n, (k) => O(414 + (k - (n - 1) / 2) * 21, y + 29, k === j ? 7 : 5, k === j ? '#157ab6' : '#acc8d6'));
@@ -884,17 +1056,26 @@
       pads.each((i, x, y) => {
         const on = s.flash === i;
         if (on) glow(x, y, 140, white);
-        transform(x, y + (on ? 7 : 0), 0, on ? 1.07 : 1, () => {
+        const hit=on&&!quiet.matches?Math.sin((1-s.light/.32)*Math.PI):0;
+        transform(x, y + hit*5, 0, 1+.036*hit, () => {
           E(0, 49, 96, 62, '#123357');
           B(-94, -18, 188, 67, 5, colors[i]);
           E(0, 35, 94, 67, colors[i], '#0d3558', 4);
           for (const x of [-73, -39, 0, 39, 73]) {
             const y = 50 - x * x / 160;
             L(x, y, x, y + 42, '#fff6cf', 7);
+            O(x, y + 39, 5, '#dfa053', '#7c391d', 2);
           }
           E(0, -13, 97, 78, colors[i], '#122b46', 5);
-          E(0, -13, 84, 66, on ? white : '#fff1ce', '#fffaff', 5);
-          T(i + 1, 0, -13, 62, ink);
+          E(0, -13 + hit*5, 84, 66 - hit*4, on ? white : '#fff1ce', '#fffaff', 5);
+          E(0, -13 + hit*5, 76, 58 - hit*4, null, '#e6b46c', 3);
+          T(i + 1, 0, -13 + hit*5, 62, ink);
+          transform(88,-88,-.34*hit,1,()=>{
+            L(0,0,-53,34,'#733e38',12);
+            L(0,-2,-53,32,'#ffba62',7);
+            O(-55,35,14,colors[i],ink,3);
+            E(-59,30,6,4,'#fffc');
+          });
         });
       });
       const n = s.seq.length;

@@ -182,3 +182,9 @@ body[data-game=fairshare]{--accent:#a05b58;--pale:#f8e8dc}
   [data-screen=academy] .intro p{margin:8px 0;font-size:14px}
   [data-screen=academy] .intro .lesson-start{margin-top:12px}
 }
+.train .locomotive{width:74px;max-width:33%;height:40px;overflow:visible}
+.locomotive .axle{transform-box:fill-box;transform-origin:center}
+.shop-stock .stock-picture,.plate-give .friend{display:inline-block}
+.lifted-card{position:fixed;top:0;left:0;pointer-events:none;z-index:32;max-width:62vw;padding:9px 15px;border:2px solid #dcac62;border-radius:13px;box-shadow:0 6px 9px #6b39472f;background:#fff4cf;color:#704129;font-weight:bold;font-size:22px}
+.assembly-target.card-hover,.assembly-slot.card-hover{outline:3px solid #269a81;outline-offset:-2px;background-color:#f1fff4}
+@media(prefers-reduced-motion:reduce){.lifted-card{rotate:4deg}}

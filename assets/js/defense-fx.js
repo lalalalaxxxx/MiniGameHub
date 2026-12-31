@@ -1,14 +1,14 @@
 /* Presentation clock is separate from combat: effects never change damage or rewards. */
 (function(root){
   const colors=['#a8d55c','#ee9dcc','#99e7fc'];
-  function fresh(){return {time:0,shots:{},hurt:{},bursts:[]};}
+  function fresh(){return {time:0,shots:{},headings:{},hurt:{},bursts:[]};}
   function advance(fx,dt,events=[]){
     fx.time+=dt;
     for(const table of [fx.shots,fx.hurt])for(const key in table){table[key]-=dt;if(table[key]<=0)delete table[key];}
     let count=0;for(const b of fx.bursts)if((b.age+=dt)<b.duration)fx.bursts[count++]=b;
     fx.bursts.length=count;
     for(const e of events){
-      if(e.kind==='shot'){fx.shots[e.cell]=.48;const angle=Math.atan2(e.ty-e.y,e.tx-e.x);fx.bursts.push({kind:'muzzle',x:e.x+Math.cos(angle)*.32,y:e.y+Math.sin(angle)*.32,type:e.type,age:0,duration:.2});}
+      if(e.kind==='shot'){fx.shots[e.cell]=.48;const angle=Math.atan2(e.ty-e.y,e.tx-e.x);fx.headings[e.cell]=angle;fx.bursts.push({kind:'muzzle',x:e.x+Math.cos(angle)*.32,y:e.y+Math.sin(angle)*.32,type:e.type,age:0,duration:.2});}
       if(e.kind==='hurt')fx.hurt[e.id]=.18;
       if(e.kind==='impact'||e.kind==='clear')fx.bursts.push({...e,age:0,duration:e.kind==='clear'?.7:.42});
     }
