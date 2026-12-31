@@ -829,11 +829,20 @@ function simulate(dt) {
   tapShot = controls.jump = controls.pulse = controls.reload = false;
   if (s.phase === 'pick') pick();
   if (s.phase === 'won' || s.phase === 'lost') finishMission(s);
-  if (s.phase === 'won' && !view.reduced) {
+  if (s.phase === 'won' && C.missions[s.level + 1]) {
+    mode = 'advance';
+    reset();
+    fx('finish');
+    GameUX.queueNext({
+      valid: () => state === s && mode === 'advance',
+      next: () => start(true),
+      onCancel: () => { if (state === s && mode === 'advance') result(); },
+    });
+  } else if (s.phase === 'won' && !view.reduced) {
     mode = 'celebrate';
     reset();
     unlock();
-    celebration = s.level === 4 ? 1.35 : 0.55;
+    celebration = 1.35;
     $('header').hidden = $('#combat').hidden = $('#pause').hidden = true;
     if (s.level === 4)
       for (let j = 0; j < 3; j++) {

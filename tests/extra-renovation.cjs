@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {setup}=require('./helpers/extra-browser.cjs');
+const {watchAdvance,advanced}=require('./helpers/extra-transition.cjs');
 const game=id=>require('../assets/js/extras/'+id+'.js');
 const tap=(G,state,p)=>G.act(state,'pointerup',{...p,start:p,path:[p]});
 
@@ -54,6 +55,77 @@ test('level chooser resumes partial boards and undo history, even after reload',
   await page.waitForFunction(()=>ExtraGame.snapshot().car.x>103);
   assert.ok(racer.validate(await h.snap()));
 });
+
+test('action games advance from a near-win save without showing another start or result screen',
+  {timeout:50000}, async t => {
+    const h = await setup();
+    t.after(() => h.close());
+    const {page} = h;
+    const arcade = require('./helpers/extra-arcade.js');
+    const adventure = require('./helpers/extra-adventure.js');
+    const solvers = {
+      fireice: null, mushroomwar: null, zumapath: arcade.solveZuma,
+      slingblocks: arcade.solveSling, bombergarden: arcade.solveBomber, tankguard: arcade.solveTank,
+    };
+    await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
+    await page.clock.pauseAt(new Date('2030-01-01T00:00:02Z'));
+    for (const [id, solve] of Object.entries(solvers)) {
+      // Capture the final playable frame of a legal solution, leaving the
+      // transition itself to the real browser and normal game scheduler.
+      const G = game(id), step = G.step;
+      let last;
+      try {
+        G.step = (s, dt) => {
+          if (last) return step(s, dt);
+          const before = structuredClone(s);
+          const events = step(s, dt);
+          if (s.phase === 'won' && before.phase === 'playing' && G.validate(before)) last = before;
+          return events;
+        };
+        if (solve) solve(G, 0, 37);
+        else adventure.solve(id, 0, 7);
+      } finally { G.step = step; }
+      assert.ok(last, id + ' legal near-win fixture');
+      await h.install(last);
+      await page.locator('#resume').click({force:true});
+      await watchAdvance(page);
+      if (id === 'fireice') await page.keyboard.down('ArrowRight');
+      await page.clock.runFor(400);
+      if (id === 'fireice') await page.keyboard.up('ArrowRight');
+      assert.equal((await h.snap()).level, 1, id + ' advances promptly');
+      await advanced(page);
+    }
+  });
+
+test('a race rolls onto the next track with the winning car unless the player parked a different build',
+  {timeout:30000},async t=>{
+    const h=await setup();t.after(()=>h.close());
+    const {page}=h,G=game('buildracer'),s=G.create(0);
+    s.parts=G.blueprint(true);G.act(s,'start');
+    for(let frame=0;frame<3600&&s.car.x<G.config(0).goal-50;frame++)G.step(s,1/120);
+    assert.equal(s.phase,'playing');
+    await h.install(s);
+    await page.locator('#resume').tap();
+    await watchAdvance(page);
+    await advanced(page);
+    const running=await h.snap();
+    assert.equal(running.mode,'run');
+    assert.deepEqual(running.parts,s.parts);
+    await page.waitForFunction(()=>ExtraGame.snapshot().car.x>110);
+    await page.locator('[data-action=edit]').tap();
+    assert.equal((await h.snap()).mode,'build');
+
+    await h.install(s);
+    const parked=G.create(1);
+    G.act(parked,'pointerup',{x:225,y:580});
+    await page.evaluate(state=>localStorage.setItem('childgame.extra.buildracer.v1.level.1',
+      JSON.stringify({state,history:[]})),parked);
+    await page.locator('#resume').tap();
+    await watchAdvance(page);
+    await advanced(page);
+    assert.deepEqual((await h.snap()).parts,parked.parts);
+    assert.equal((await h.snap()).mode,'build');
+  });
 
 test('3D projection has perspective foreshortening and depth sorting regardless of draw order',{timeout:20000},async t=>{
   const h=await setup();t.after(()=>h.close());

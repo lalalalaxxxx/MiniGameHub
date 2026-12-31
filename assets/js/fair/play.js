@@ -106,13 +106,15 @@
     return levels.find(n=>n>level&&!passed.includes(n)) || levels.find(n=>!passed.includes(n)) || 1;
   }
   function overlay() {
-    if (result === s.phase + paused) return;
-    result = s.phase + paused;
+    const pending = GameUX.transitioning();
+    const key = s.phase + paused + pending;
+    if (result === key) return;
+    result = key;
     const won = s.phase === 'won',
       lost = s.phase === 'lost';
     el('pause').disabled = lost || won;
     el('pause').textContent = paused ? '继续' : '暂停';
-    el('overlay').hidden = !(won || lost || paused);
+    el('overlay').hidden = pending || !(won || lost || paused);
     if (el('overlay').hidden) return;
     el('outcome').textContent = paused
       ? '休息一下'
@@ -135,13 +137,6 @@
           : '再来一次';
     el('retry').hidden = !won;
     el('backstep').hidden = !lost || !history.length;
-    if (won && passed.length < stages)
-      GameUX.queueNext({
-        next,
-        valid: () => s.phase === 'won' && !blocked(),
-        host: el('result'),
-        text: '即将进入下一关',
-      });
   }
   function finish() {
     // A tap can win while the previous frame is still queued.
@@ -154,6 +149,14 @@
       save();
       info();
       audio.effect('finish', { volume: 0.16 });
+      if (passed.length < stages) {
+        const winner = s;
+        GameUX.queueNext({
+          next,
+          valid: () => s === winner && s.phase === 'won' && !blocked(),
+          onCancel: () => { if (s === winner) overlay(); },
+        });
+      }
     } else audio.effect('over', { volume: 0.1 });
   }
   function draw() {

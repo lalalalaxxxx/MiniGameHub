@@ -1,4 +1,5 @@
 'use strict';
+const {pauseAfterWin}=require('./helpers/extra-transition.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {setup}=require('./helpers/extra-browser.cjs');
@@ -12,6 +13,7 @@ test('riddles: real swipes push boxes, dragging pours bottles, and one continuou
     const Sort=game('colorsort'),sort=Sort.create(9,37),pour=Sort.solve(sort)[0];await h.install(sort);await (await uxControl(h.page,'#resume')).tap();
     await h.drag(Sort.center(sort,pour.from),Sort.center(sort,pour.to));Sort.act(sort,'pour',pour);assert.deepEqual((await h.snap()).bottles,sort.bottles);assert.equal((await h.snap()).moves,1);await settle(h.page);
     const Star=game('starpath'),star=Star.create(4,37),route=Star.solve(star);await h.install(star);await (await uxControl(h.page,'#resume')).tap();
+    await pauseAfterWin(h.page);
     const start=await h.point(Star.nodePoint(star,route[0]));await h.page.mouse.move(start.x,start.y);await h.page.mouse.down();
     for(const node of route.slice(1)){const p=await h.point(Star.nodePoint(star,node));await h.page.mouse.move(p.x,p.y,{steps:7});}
     assert.equal((await h.snap()).moves,0,'unreleased drawing remains a preview');await h.page.mouse.up();await h.result();assert.equal((await h.snap()).phase,'won');assert.deepEqual((await h.snap()).path,route);
@@ -51,7 +53,9 @@ test('riddles: animated feedback finishes, static boards sleep, and reduced moti
       if(id==='colorsort'){const current=await h.snap(),G=game(id),move=G.solve(current)[0];await h.tap(G.center(current,move.from));assert.equal((await h.snap()).selected,move.from,'bottles accept the next direct touch after their final animation frame');assert.equal(await h.page.locator('#mechanisms button:visible').count(),0);}
       await h.page.emulateMedia({reducedMotion:'reduce'});await h.install(game(id).create(0,37));await (await uxControl(h.page,'#resume')).tap();
       for(const a of plan(id,0)){await perform(h,a);await settle(h.page);assert.equal(await h.page.evaluate(()=>ExtraGame.effects().particles),0,id+' reduced motion has no confetti');}
-      assert.equal((await h.snap()).phase,'won');await h.page.emulateMedia({reducedMotion:'no-preference'});
+      await h.page.waitForFunction(()=>ExtraGame.snapshot().level===1,null,{timeout:3000});
+      assert.equal((await h.snap()).phase,'playing');assert.equal(await h.page.locator('#overlay').isVisible(),false);
+      await h.page.emulateMedia({reducedMotion:'no-preference'});
       t.diagnostic(id+': sleeps when static, animated action, pause/reopen and reduced-motion win');
     }
   }finally{await h.close();}

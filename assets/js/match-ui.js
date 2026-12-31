@@ -43,8 +43,17 @@
     })); $('levels').value=s.level;
     if($('mode')) $('mode').value=s.mode||'practice';
   }
-  let earnedWin=false;
-  function offerAdvance(){if(!earnedWin||busy||s.phase!=='won')return;earnedWin=false;if(s.level>=totalLevels-1)return;const won=s;GameUX.queueNext({button:$('next'),host:$('result'),valid:()=>s===won&&!paused,next:()=>reset(s.level+1)});}
+  function completeStep(){
+    if(s.phase!=='won')return;
+    Stamps.earn(s.level);
+    if(s.level>=totalLevels-1)return;
+    const won=s;
+    GameUX.queueNext({
+      valid:()=>s===won&&!paused&&s.phase==='won',
+      next:()=>reset(won.level+1),
+      onCancel:()=>{if(s===won)status();}
+    });
+  }
   function status(boardChanged=true) {
     const conf=cfg(),shown=busy&&active?.frame.stats?{...s,...active.frame.stats}:s;
     text('level-title',`${s.level+1} / ${totalLevels} · ${conf.name}`);
@@ -67,14 +76,14 @@
     const markup=parts.join('');if(markup!==lastGoals){$('goals').innerHTML=markup;lastGoals=markup;}
     $('undo').disabled=!history.length; $('hint').disabled=s.phase!=='playing'||busy||paused; $('shuffle').disabled=s.phase!=='playing'||busy||paused;
     if($('result-undo'))$('result-undo').disabled=!history.length;
-    const finished=!busy&&s.phase!=='playing';$('result').hidden=!finished;
+    const finished=!busy&&s.phase!=='playing'&&!GameUX.transitioning();$('result').hidden=!finished;
     const resultKey=`${s.phase}:${s.score}:${s.level}`;
     if(finished&&resultKey!==lastResult){
       lastResult=resultKey;text('result-title',s.phase==='won'?'太棒啦！这一关完成了':'再试一次，也可以撤销');
       text('result-text',s.phase==='won'?`获得 ${s.score} 分${s.level===totalLevels-1?' · 全部关卡体验过后，还可以挑战更高分。':'，准备好再出发吧。'}`:`这次获得 ${s.score} 分。调整顺序，特殊组合会很有帮助。`);
       text('next',s.level<totalLevels-1?'下一关 →':'回到第一关');$('next').hidden=s.phase!=='won';
     }
-    if(boardChanged)updateCells();syncClock();offerAdvance();
+    if(boardChanged)updateCells();syncClock();
   }
   function updateCells() {
     for(let i=0;i<49;i++) {
@@ -202,7 +211,7 @@
   function finishAnimation() {queue=[];active=null;busy=false;particles.length=rings.length=beams.length=0;view=clone(s);cancelAnimationFrame(raf);raf=0;status();draw();}
   function playFrames(frames) {
     selected=-1;hints=[];
-    if(reduced.matches||document.hidden||!frames?.length){finishAnimation();saveWin();populateLevels();audio.effect(s.phase==='won'?'finish':'clear',{volume:.35});return;}
+    if(GameUX.transitioning()||reduced.matches||document.hidden||!frames?.length){finishAnimation();saveWin();populateLevels();audio.effect(s.phase==='won'?'finish':'clear',{volume:.35});return;}
     // Core frames already own snapshots; only the queue itself is consumed here.
     queue=frames.slice();busy=true;status();nextFrame(performance.now());requestDraw();
   }
@@ -217,8 +226,8 @@
         playFrames([{...swap,kind:'swap'},{...before,kind:'swap'}]);
       }else{status();requestDraw();}return;
     }
-    history.push(before);history=history.slice(-24);save();saveWin();earnedWin=s.phase==='won';if(earnedWin)Stamps.earn(s.level);
-    say(s.phase==='won'?'完成啦！可以继续下一关。':bird?'选中最顶端的小鸟，再放到另一列顶部。':'组合特殊图块，可以触发更大的爆破。');
+    history.push(before);history=history.slice(-24);save();saveWin();completeStep();
+    say(s.phase==='won'?'完成啦！':bird?'选中最顶端的小鸟，再放到另一列顶部。':'组合特殊图块，可以触发更大的爆破。');
     playFrames(result.frames);audio.effect('move',{volume:.24});
   }
   function choose(i) {
@@ -271,11 +280,11 @@
     if(step){event.preventDefault();const n=i+step;if(n>=0&&n<49&&(Math.abs(step)===7||Math.floor(n/7)===Math.floor(i/7))){cells[i].tabIndex=-1;cells[n].tabIndex=0;cells[n].focus();}}
     if(event.key==='Escape'){selected=-1;status();requestDraw();}
   });
-  function ask(title,description,fn) {GameUX.cancelNext();earnedWin=false;cancelDrag();finishAnimation();pending=fn;text('dialog-title',title);text('dialog-text',description);$('cancel').hidden=!fn;text('confirm',fn?'确定':'知道啦');$('dialog').showModal();stopClock();audio.sync();}
-  function reset(level=s.level,mode=s.mode) {GameUX.cancelNext();earnedWin=false;cancelDrag();s=bird?C.fresh(id,level,undefined,mode):C.fresh(id,level);history=[];selected=-1;hints=[];paused=false;lastResult='';save();populateLevels();finishAnimation();say('准备好了就开始吧。');}
+  function ask(title,description,fn) {GameUX.cancelNext();cancelDrag();finishAnimation();pending=fn;text('dialog-title',title);text('dialog-text',description);$('cancel').hidden=!fn;text('confirm',fn?'确定':'知道啦');$('dialog').showModal();stopClock();audio.sync();}
+  function reset(level=s.level,mode=s.mode) {GameUX.cancelNext();cancelDrag();s=bird?C.fresh(id,level,undefined,mode):C.fresh(id,level);history=[];selected=-1;hints=[];paused=false;lastResult='';save();populateLevels();finishAnimation();say('准备好了就开始吧。');}
   $('hint').onclick=()=>{if(busy||paused)return;const move=C.hint(s);if(move){hints=move;selected=-1;say(bird?'亮起的小鸟可以移到提示列顶部。':'试着交换亮起的两个位置。');status();requestDraw();}else say('暂时没有可用的组合，可以点“换个排列”。');};
   $('shuffle').onclick=()=>{if(busy||paused)return;const before=clone(s),result=C.shuffle(s);if(result.ok){history.push(before);history=history.slice(-24);save();playFrames(result.frames);say('换好了排列，目标进度和特殊图块都保留。');}};
-  $('undo').onclick=()=>{if(!history.length)return;GameUX.cancelNext();earnedWin=false;cancelDrag();finishAnimation();s=history.pop();selected=-1;hints=[];lastResult='';save();finishAnimation();say('已回到上一步，可以换一种走法。');};
+  $('undo').onclick=()=>{if(!history.length)return;GameUX.cancelNext();cancelDrag();finishAnimation();s=history.pop();selected=-1;hints=[];lastResult='';save();finishAnimation();say('已回到上一步，可以换一种走法。');};
   if($('result-undo'))$('result-undo').onclick=()=>$('undo').onclick();
   $('restart').onclick=()=>ask('重新开始这一关？','本关会重新排列，已经完成的关卡记录会保留。',()=>reset());
   $('retry').onclick=()=>reset();$('next').onclick=()=>reset((s.level+1)%totalLevels);
@@ -295,7 +304,7 @@
     if(document.hidden||paused||$('dialog').open||busy||drag||!timed())return;
     const before=bird?clone(s):null,phase=s.phase,result=C.tick(s,dt);clockSave+=dt;
     if(result?.frames?.length){view=before;playFrames(result.frames);save();}
-    else if(s.phase!==phase){earnedWin=s.phase==='won';save();saveWin();finishAnimation();audio.effect(s.phase==='won'?'finish':'over',{volume:.4});}
+    else if(s.phase!==phase){save();saveWin();completeStep();finishAnimation();audio.effect(s.phase==='won'?'finish':'over',{volume:.4});}
     else status(false);
     if(clockSave>=2){save();clockSave=0;}syncClock();
   }

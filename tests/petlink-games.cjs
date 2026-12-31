@@ -53,7 +53,16 @@ test('Pet browser: touch, route animations, hint/shuffle/undo, saves, layouts an
     await page.emulateMedia({reducedMotion:'reduce'});
     for(const index of [0,3,11,23,29]){
       const state=C.fresh(index,37,'practice');await install(state);
-      while(state.phase==='playing'){const hint=C.hint(state);assert(C.play(state,...hint.pair).ok);await pair(hint.pair);await idle();sameState(await page.evaluate(()=>PetLinkGame.snapshot()),state);}
+      while(state.phase==='playing'){const hint=C.hint(state);assert(C.play(state,...hint.pair).ok);await pair(hint.pair);await idle();
+        if(state.phase==='won'&&index<29){
+          await page.waitForFunction(level=>PetLinkGame.snapshot().level===level,index+1,{timeout:850});
+          assert(!await page.evaluate(()=>PetLinkGame.paused()));
+          assert(await page.locator('#resume').isHidden());
+          assert(await page.locator('#result').isHidden());
+          // Revisit an interrupted result to verify the manual fallback too.
+          await install(state);
+        }
+        sameState(await page.evaluate(()=>PetLinkGame.snapshot()),state);}
       assert.equal(state.phase,'won');assert(await page.locator('#result').isVisible());assert.equal(await page.locator('#score').textContent(),String(state.score));
       await page.setViewportSize({width:375,height:667});
       const buttons=await page.locator('#result button:visible').all();for(const button of buttons){const r=await button.boundingBox();assert(r.y>=0&&r.y+r.height<=667);}

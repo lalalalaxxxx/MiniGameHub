@@ -33,7 +33,10 @@
   function load(mode,index){cancel();state.mode=mode;if(round().level!==index)state.rounds[mode]={level:index,fences:[],won:false};history=[];message='';hinted='';result=null;save();render();}
   function next(){if(!round().won)return;if(round().level+1<C.modes[state.mode].count)load(state.mode,round().level+1);else if(state.mode==='guard')load('escort',state.rounds.escort.level);else $('choose-level').click();}
   function finish(){busy=false;timer=0;const r=round();if(result.ok){Stamps.earn(state.mode+r.level);r.won=true;if(!state.stars[state.mode].includes(r.level))state.stars[state.mode].push(r.level);message=state.mode==='guard'?'✦ 每条路都检查过了，所有小羊都安全！':'✦ 每只小羊都沿着安全的小路回家啦！';audio.effect('finish');save();}else{message=result.reason==='home'?'狼被隔开了，可是小羊回家的路也被堵住了。换个位置试试。':'还有一条绕过去的路！沿着橙色虚线，找找哪里需要围栏。';audio.effect('move');}render();
-    if(r.won&&r.level<C.modes[state.mode].count-1){const m=state.mode,i=r.level;GameUX.queueNext({next,valid:()=>state.mode===m&&round().level===i&&round().won,button:$('next'),host:$('transition'),delay:3200,text:'守护成功，准备去下一片牧场…'});}
+    if(r.won&&(r.level<C.modes[state.mode].count-1 || (state.mode==='guard'&&!state.rounds.escort.won))){
+      $('next').hidden=true;
+      GameUX.queueNext({next,valid:()=>round()===r&&r.won,onCancel:()=>{if(round()===r&&r.won)$('next').hidden=false;}});
+    }
   }
   function trial(){if(busy)return;cancel();hinted='';result=C.check(level(),round().fences);message='正在检查每条岔路…';busy=true;render();const token=run,l=level(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tracks=result.ok&&state.mode==='escort'?result.routes.map((route,i)=>({id:`sheep-${i}`,route})):result.reason==='wolf'?[{id:`wolf-${l.wolves.indexOf(result.route[0])}`,route:result.route.slice(0,-1)}]:[];
@@ -58,8 +61,10 @@
   let primary=null,blockedClick=false;const rejected=new Set(),board=$('board');board.addEventListener('pointerdown',e=>{if(!e.isPrimary||primary!==null){rejected.add(e.pointerId);e.preventDefault();return;}primary=e.pointerId;blockedClick=false;});
   board.addEventListener('pointercancel',e=>{if(primary===e.pointerId){primary=null;blockedClick=true;}rejected.delete(e.pointerId);});window.addEventListener('pointerup',e=>{if(primary===e.pointerId)primary=null;});board.addEventListener('click',e=>{if((blockedClick&&e.detail!==0)||rejected.has(e.pointerId)){e.stopImmediatePropagation();blockedClick=false;rejected.delete(e.pointerId);}},true);
   import('./pasture.js').then(({pasture})=>{
-    paintPasture=pasture(board,draw);
-    draw();
-  }).catch(error=>{paintPasture=null;board.classList.remove('has-models');console.warn('3D pasture unavailable',error);draw();});
+    // Loading the model must not replace a socket that already has input focus.
+    const repaint=()=>paintPasture?.(level(),round());
+    paintPasture=pasture(board,repaint);
+    repaint();
+  }).catch(error=>{paintPasture=null;board.classList.remove('has-models');console.warn('3D pasture unavailable',error);});
   window.SheepGame={snapshot:()=>JSON.parse(JSON.stringify(state)),effects:()=>({busy,timer:!!timer})};render();save();audio.sync();
 })();

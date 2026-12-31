@@ -1,4 +1,5 @@
 'use strict';
+const {watchAdvance}=require('./helpers/extra-transition.cjs');
 const sourceEntry = require('./helpers/source-entry.cjs');
 const test = require('node:test'),
   assert = require('node:assert/strict');
@@ -26,8 +27,9 @@ test('a drawing stroke undoes together and a win advances only while active', as
     for (const again of [false, true]) {
       for (const pos of points) await p.touchscreen.tap(...pos);
       assert.equal(await p.evaluate(() => GameUX.transitioning()), true);
-      if (!again) await p.locator('.ux-next button').tap({ force: true });
-      await p.clock.runFor(4200);
+      assert.equal(await p.locator('#overlay').isVisible(), false);
+      if (!again) await p.evaluate(() => window.dispatchEvent(new Event('blur')));
+      await p.clock.runFor(450);
       assert.equal(await p.evaluate(() => FairGame.snapshot().l), again ? 2 : 1);
       if (!again) await p.locator('#retry').tap({ force: true });
     }
@@ -88,6 +90,7 @@ test(
         await p.goto(h.base + g.entry);
         const box = await p.locator('#board').boundingBox();
         assert.ok(box.x >= 0 && box.y >= 0 && box.y + box.height <= 844 && box.width >= 340, id);
+        await watchAdvance(p);
         let elapsed = 0;
         for (let [x, y] of actions) {
           if (y == null) {
@@ -102,10 +105,17 @@ test(
         }
         // Include the first and last animation frames when the last action is a wait.
         if (elapsed) await p.clock.runFor(Math.round(elapsed * 1000) + 64);
-        const s = await p.evaluate(() => FairGame.snapshot());
-        assert.equal(s.phase, 'won', id + ' ' + JSON.stringify(s));
+        await p.clock.runFor(400);
+        const report = await p.evaluate(() => ({
+          ...roundResult, next: FairGame.snapshot(), paused: FairGame.paused(), pending: GameUX.transitioning(),
+        }));
+        assert.equal(report.winner?.phase, 'won', id + ' ' + JSON.stringify(report.next));
+        assert.equal(report.winner.l, 1);
+        assert.equal(report.next.l, 2, id + ' enters the next stage without confirmation');
+        assert.equal(report.next.phase, 'play');
+        assert.equal(report.pending || report.paused || report.flashed, false, id + ' no interstitial');
         assert.equal(await p.evaluate((id) => Stamps.info(id).tier, id), 1);
-        assert.equal(await p.locator('#result').isVisible(), true);
+        assert.equal(await p.locator('#result').isVisible(), false);
         t.diagnostic(id + ' by touch');
       }
     } finally {
@@ -113,6 +123,24 @@ test(
     }
   },
 );
+test('winning the final unplayed fair stage leaves the full completion result visible', async t => {
+  const h = await setup();
+  t.after(() => h.close());
+  const p = h.page, id = 'fourfall', moves = [];
+  solve(A.fresh(id, 1), moves);
+  await p.addInitScript(() => localStorage.setItem('childgame.fair.fourfall.v1', JSON.stringify({
+    level: 1, passed: Array.from({length: 11}, (_, i) => i + 2),
+  })));
+  await p.goto(h.base + 'games/fourfall/index.html');
+  const rect = await p.locator('#board').boundingBox();
+  for (const [x, y] of moves) await p.touchscreen.tap(
+    rect.x + x * rect.width / 600, rect.y + y * rect.height / 600);
+  assert.equal(await p.evaluate(() => FairGame.snapshot().phase), 'won');
+  assert.equal(await p.evaluate(() => GameUX.transitioning()), false);
+  assert.equal(await p.locator('#result').isVisible(), true);
+  assert.match(await p.locator('#detail').textContent(), /12 \/ 12/);
+});
+
 test('fair games suspend on menus and blur, undo moves and restore chosen level', async () => {
   const h = await setup(),
     p = h.page;

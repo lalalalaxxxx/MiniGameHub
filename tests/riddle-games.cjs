@@ -1,10 +1,11 @@
 'use strict';
+const {pauseAfterWin}=require('./helpers/extra-transition.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {setup}=require('./helpers/extra-browser.cjs');
 const {ids,game,plan,perform,settle}=require('./helpers/riddles.cjs');
 
-test('five riddles: all hundred levels finish through touch controls, save their result and reach the next level',{timeout:600000},async t=>{
+test('five riddles: every level can be completed, interrupted, restored and continued by touch',{timeout:600000},async t=>{
   const h=await setup();try{
     await h.page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
     await h.page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
@@ -13,14 +14,16 @@ test('five riddles: all hundred levels finish through touch controls, save their
       for(let level=0;level<G.levels;level++){
         const actions=plan(id,level);assert.ok(actions.length>0,id+' nontrivial level '+level);
         await h.install(G.create(level,37));await (await uxControl(h.page,'#resume')).click({force:true});
-        for(const a of actions){await perform(h,a);await h.page.clock.runFor(1100);}
+        await pauseAfterWin(h.page);
+        // Sorting physically pours its liquid before accepting the next input.
+        for(const a of actions){await perform(h,a);if(id==='colorsort')await h.page.clock.runFor(1050);}
         await h.page.clock.runFor(1800);
         const s=await h.snap();assert.equal(s.phase,'won',id+' level '+(level+1));assert.ok(s.stars>=1&&s.stars<=3);assert.ok(G.validate(s));
         assert.equal(await h.page.locator('#overlay').isVisible(),true);assert.equal(await h.page.evaluate(()=>ExtraGame.effects().raf),false,'completed game stops rendering');
         await h.page.reload();assert.deepEqual(await h.snap(),s,'completed puzzle reloads exactly');assert.equal(await h.page.evaluate(()=>ExtraGame.paused()),true);
         await (await uxControl(h.page,'#resume')).click({force:true});assert.equal((await h.snap()).level,level<G.levels-1?level+1:level);assert.equal((await h.snap()).phase,'playing');
       }
-      t.diagnostic(id+': twenty complete touch solutions, save/reopen and next level');
+      t.diagnostic(id+': '+G.levels+' complete touch solutions, save/reopen and next level');
     }
   }finally{await h.close();}
 });

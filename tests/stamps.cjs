@@ -43,10 +43,11 @@ test('real puzzle wins award distinct levels once, including muted play, reload 
       await h.install(G.create(level,37));
       await p.locator('#resume').tap();
       for(const action of plan('firefly',level))await perform(h,action);
-      assert.equal((await h.snap()).phase,'won');
+      if(level===0)await p.waitForFunction(()=>ExtraGame.snapshot().level===1,null,{timeout:1500});
+      else assert.equal((await h.snap()).phase,'won');
       assert.equal(await p.evaluate(()=>Stamps.info('firefly').count),level?2:1);
-      assert.equal(await p.evaluate(()=>GameUX.transitioning()),level===0);
-      assert.match(await p.locator('#levels option:checked').textContent(),/★★★/);
+      assert.equal(await p.evaluate(()=>GameUX.transitioning()),false);
+      assert.match(await p.locator('#levels option').nth(level).textContent(),/★★★/);
     }
     await p.reload();
     assert.equal(await p.evaluate(()=>Stamps.info('firefly').count),2);
@@ -131,14 +132,14 @@ test('all four shop days work by touch and restore completed orders after reload
         for(const flavor of q.flavors)await tap('flavor',flavor);
         await tap('topping',q.topping);
         await tap('serve');
-        assert.equal(await p.evaluate(()=>CozyGame.snapshot().order),i+1);
+        assert.equal(await p.evaluate(()=>CozyGame.snapshot().order),i===5&&day<3?0:i+1);
       }
       await p.reload();
       const state=await p.evaluate(()=>CozyGame.snapshot());
-      assert.equal(state.day,day);
+      assert.equal(state.day,Math.min(3,day+1));
       assert.equal(state.served,6*(day+1));
-      assert.equal(state.order,6);
-      await tap('new-day');
+      assert.equal(state.order,day===3?6:0);
+      if(day===3)await tap('new-day');
     }
     assert.equal(await p.evaluate(()=>CozyGame.snapshot().day),0);
     assert.equal(await p.evaluate(()=>Stamps.info('icecream').tier),3);

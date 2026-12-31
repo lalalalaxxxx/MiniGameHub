@@ -28,14 +28,22 @@ window.Learning={
       dispatch(type,value){if(actions.length>=4096){app.say('这一关已经尝试了很多次，可以换一关继续玩。');return;}const action={type,value};const before=JSON.stringify(model);config.reduce(model,action,level,seed);if(before===JSON.stringify(model)){app.cancel();render();return;}app.cancel();actions.push(action);save();render();const won=config.won(model,level),success=won||model.answered||type==='checkout'&&model.stage!==JSON.parse(before).stage||type==='flip'&&model.matched?.length>JSON.parse(before).matched?.length;if(won&&!config.won(JSON.parse(before),level))Stamps.earn();app.effect(won?'finish':success?'collect':type==='rotate'?'rotate':['add','deck','support','coin','command'].includes(type)?'drop':'move');if(success)GameFeedback.celebrate($('activity').querySelector('.stage'));if(['check','checkout','pay','test','answer','run'].includes(type)&&!success)GameFeedback.pulse($('activity').querySelector('.stage'),false);offerAdvance();},
       render,confirm(title,text,fn){app.cancel();render();dialogAction=fn;$('dialog-title').textContent=title;$('dialog-text').textContent=text;$('cancel').hidden=!fn;$('confirm').textContent=fn?'确定':'知道啦';$('dialog').showModal();(fn?$('cancel'):$('confirm')).focus();}
     };
-    function offerAdvance(){const current=model;if(config.won(model,level)&&(!extras.length||level<last)){GameUX.queueNext({button:$('next'),host:$('success'),valid:()=>model===current&&config.won(model,level),next:()=>reset(Math.min(last,level+1))});}else if(['shadow','patterns'].includes(config.id)&&model.answered){GameUX.queueNext({button:$('activity').querySelector('[data-action=next]'),host:$('activity').querySelector('.side'),valid:()=>model===current&&model.answered,next:()=>app.dispatch('next'),text:'答对啦，看看规律，马上继续…'});}}
+    function offerAdvance(){
+      if(document.hidden||GameUX.isMenuOpen()||$('dialog').open||GameUX.transitioning())return;
+      const current=model;
+      if(config.won(model,level)){
+        if(level<last)GameUX.queueNext({valid:()=>model===current&&config.won(model,level),next:()=>reset(level+1)});
+      }else if(['shadow','patterns'].includes(config.id)&&model.answered){
+        GameUX.queueNext({valid:()=>model===current&&model.answered,next:()=>app.dispatch('next')});
+      }
+    }
     function save(){try{localStorage.setItem(key,JSON.stringify({level,seed,actions}));$('save-status').textContent='进度已保存 · 随时可以休息';}catch(_){$('save-status').textContent='暂时无法保存，请先不要关闭页面';}}
     function render(){
       const visualBefore=GameFeedback.capture($('activity'));
       $('activity').innerHTML=config.render(model,level,app);$('activity').className='activity '+config.id;
       $('level-label').textContent=`第 ${level+1} / ${names.length} 关 · ${names[level]}`;
       document.querySelectorAll('[data-level]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.level)===level)));
-      $('undo').disabled=!actions.length;$('success').hidden=!config.won(model,level);$('next').textContent=level<last?'下一关 →':'再玩本关';
+      $('undo').disabled=!actions.length;$('success').hidden=level!==last||!config.won(model,level);$('next').textContent='再玩本关';
       $('feedback').textContent=model.message||config.intro;config.afterRender?.(app);GameFeedback.update(visualBefore,$('activity'));
     }
     function reset(nextLevel){app.cancel();level=nextLevel;seed=Math.floor(Math.random()*1000000000);actions=[];replay();save();render();}
@@ -46,9 +54,12 @@ window.Learning={
     $('sound').onclick=()=>{sound=audio.toggle();if(sound)audio.unlock(true);else{app.cancel();render();}try{localStorage.setItem('childgame.sound',sound?'on':'off');}catch(_){}audio.sync();};
     document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.level);if(n!==level)requestReset(n);});
     $('cancel').onclick=()=>$('dialog').close();$('confirm').onclick=()=>{const fn=dialogAction;dialogAction=null;$('dialog').close();fn?.();};
-    $('activity').addEventListener('click',e=>{if(Date.now()<app.suppressClick&&e.target===$('activity'))return;const b=e.target.closest('[data-action]');if(!b||b.disabled||app.busy&&b.dataset.action!=='stop')return;GameUX.cancelNext();const type=b.dataset.action,value=b.dataset.value;if(config.action)config.action(app,type,value,e);else app.dispatch(type,value);});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden){app.cancel();}else render();});window.addEventListener('pagehide',()=>app.cancel());
-    GameUX.configure({suspend(){app.cancel();render();},resume(){audio.sync();}});
-    config.install?.(app);window.LearningApp=app;render();save();
+    $('activity').addEventListener('click',e=>{if(Date.now()<app.suppressClick&&e.target===$('activity'))return;const b=e.target.closest('[data-action]');if(!b||b.disabled||GameUX.transitioning()||app.busy&&b.dataset.action!=='stop')return;GameUX.cancelNext();const type=b.dataset.action,value=b.dataset.value;if(config.action)config.action(app,type,value,e);else app.dispatch(type,value);});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){app.cancel();}else{render();offerAdvance();}});window.addEventListener('pagehide',()=>app.cancel());
+    window.addEventListener('focus',offerAdvance);
+    window.addEventListener('pageshow',offerAdvance);
+    $('dialog').addEventListener('close',offerAdvance);
+    GameUX.configure({suspend(){app.cancel();render();},resume(){audio.sync();offerAdvance();}});
+    config.install?.(app);window.LearningApp=app;render();save();offerAdvance();
   }
 };

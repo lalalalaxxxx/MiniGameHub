@@ -6,7 +6,9 @@ const {chromium,webkit}=require('playwright');
 const C=require('../assets/js/match-core.js');
 
 function candyFixture(a,b){
-  const s=C.fresh('candyland',0,37);
+  // The double rainbow clears level one outright. Use a score goal to
+  // exercise its full animation sequence before any automatic handoff.
+  const s=C.fresh('candyland',a==='rainbow'&&b==='rainbow'?1:0,37);
   s.board.forEach((tile,i)=>{tile.color=(Math.floor(i/7)*2+i%7)%4;tile.special='';});
   s.board[23].special=a;s.board[24].special=b;
   return {label:`candy ${a}+${b}`,core:C,state:s,move:[23,24],beams:a!=='bomb'||b!=='bomb'};

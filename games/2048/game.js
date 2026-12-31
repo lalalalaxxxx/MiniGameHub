@@ -255,8 +255,11 @@ function finishMove(plan, token) {
     celebrated = true;
     mode = "win";
     gameAudio.effect("clear");
-    showOverlay("拼出来啦", "你已经得到 2048，还可以继续拼更大的数字。", true);
-    GameUX.queueNext({button:continueBtn,valid:()=>mode==='win',next:continuePlay,text:'拼出 2048 啦，马上继续挑战更大的数字…'});
+    GameUX.queueNext({
+      valid:()=>mode==="win" && token===generation,
+      next:continuePlay,
+      onCancel:()=>{if(mode==="win" && token===generation)continuePlay();}
+    });
   } else if (!canMove()) {
     mode = "over";
     gameAudio.effect("over");

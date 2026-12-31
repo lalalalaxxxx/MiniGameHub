@@ -328,8 +328,25 @@ function list(s) {
     '</div>'
   );
 }
-function showMode() {
+function showMode(advance = true) {
   const s = game;
+  if (advance && (s.mode === 'clear' || (s.mode === 'won' && s.zone + 1 < zones.length))) {
+    cancel();
+    GameUX.queueNext({
+      valid: () => game === s && panel.hidden && !menu,
+      next: () => {
+        if (s.mode === 'clear') {
+          Paw.enter(s);
+          setup();
+        } else {
+          meta.zone = s.zone + 1;
+          fresh();
+        }
+      },
+      onCancel: () => { if (game === s && panel.hidden) showMode(false); },
+    });
+    return;
+  }
   if (s.mode === 'pick') {
     const handlers = {
         refresh: () => {
@@ -544,7 +561,7 @@ function event(type, o, n, crit) {
   else if (type === 'level') sound('merge');
 }
 function active() {
-  return !menu && panel.hidden && !document.hidden;
+  return !menu && panel.hidden && !document.hidden && !GameUX.transitioning();
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -587,7 +604,8 @@ function frame(now) {
   if (s.mode !== 'play') {
     if (s.mode === 'won' || s.mode === 'lost') meta.run = null;
     save();
-    if (s.enemies.length === 0) {
+    if (s.mode === 'clear' || (s.mode === 'won' && s.zone + 1 < zones.length)) showMode();
+    else if (s.enemies.length === 0) {
       settle = 0.39;
       cancel();
       $('header').inert = true;

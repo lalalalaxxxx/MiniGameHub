@@ -5,15 +5,14 @@ const key='childgame.colormix.v1';
 async function snapshot(h){return h.page.evaluate(()=>ColorGame.snapshot());}
 async function mode(h,id){await h.page.locator(`[data-mode="${id}"]`).click();}
 async function add(h,c){await h.page.locator(`[data-color="${c}"]`).click();}
-async function stay(h){if(await h.page.locator('.ux-next button').isVisible())await h.page.locator('.ux-next button').click();}
 async function solve(h){
   const s=await snapshot(h),r=s.rounds[s.mode],remaining=[...C.task(s).drops];
   for(const c of r.drops)remaining.splice(remaining.indexOf(c),1);
   for(const c of remaining)await add(h,c);
-  await h.page.locator('#stir').click();await h.page.locator('#apply').click();await stay(h);
+  await h.page.locator('#stir').click();await h.page.locator('#apply').click();assert.equal(await h.page.locator('.ux-next').count(),0);
 }
 
-test('Color studio: all 48 missions, collection, saved progress, and touch-sized responsive layouts',{timeout:180000},async()=>{
+test('Color studio: all missions, collection, saved progress, and touch-sized responsive layouts',{timeout:180000},async()=>{
   const h=await setup();try{
     await h.page.emulateMedia({reducedMotion:'reduce'});
     await h.page.goto(h.base+'games/colormix/index.html');
@@ -27,8 +26,10 @@ test('Color studio: all 48 missions, collection, saved progress, and touch-sized
           if(id==='town')await h.page.locator(`[data-patch="${patch}"]`).click();
           await solve(h);
         }
-        const s=await snapshot(h);assert(s.rounds[id].won,`${id} ${level} completes`);
-        if(level<C.modes[id].count-1)await h.page.locator('#next').click();
+        const s=await snapshot(h),final=level===C.modes[id].count-1;
+        assert.equal(s.rounds[id].won,final,`${id} ${level} completes`);
+        assert.equal(s.rounds[id].level,final?level:level+1);
+        assert.equal(await h.page.locator('#next').isVisible(),final);
       }
     }
     await h.page.reload();let s=await snapshot(h);
@@ -94,22 +95,15 @@ test('Color studio: drag, cancel, keyboard, safe transitions, narration and stor
       await cdp.detach();
     }
     await mode(h,'shop');await add(h,'red');await add(h,'yellow');await h.page.locator('#stir').click();await h.page.locator('#apply').click();
-    assert(await h.page.evaluate(()=>GameUX.transitioning()));
-    await h.page.locator('#game-more').click();assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),false);
-    await h.page.locator('#game-tools-close').click();await h.page.reload();assert.equal((await snapshot(h)).rounds.shop.level,0);assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),false);
-    await h.page.locator('#next').click();assert.equal((await snapshot(h)).rounds.shop.level,1);
-    // Test real auto-advance and cancellation with a virtual clock after audio has loaded.
+    assert.equal((await snapshot(h)).rounds.shop.level,1);
+    assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),false);
+    await h.page.reload();assert.equal((await snapshot(h)).rounds.shop.level,1);
     await h.page.locator('#game-more').click();await h.page.locator('#sound').click();
     assert.equal((await snapshot(h)).sound,false);
-    await h.page.clock.install();await solve(h);
-    await h.page.clock.runFor(8000);assert.equal((await snapshot(h)).rounds.shop.level,1,'stay preserves completed work');
-    await h.page.locator('#next').click();
-    await add(h,'red');await add(h,'blue');await h.page.locator('#stir').click();await h.page.locator('#apply').click();
-    await h.page.clock.runFor(7000);assert.equal((await snapshot(h)).rounds.shop.level,3,'completion advances safely');
-    await add(h,'red');await add(h,'yellow');await h.page.locator('#stir').click();await h.page.locator('#apply').click();
+    await solve(h);assert.equal((await snapshot(h)).rounds.shop.level,2);
+    await solve(h);assert.equal((await snapshot(h)).rounds.shop.level,3);
     await h.page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});
-    await h.page.clock.runFor(8000);assert.equal((await snapshot(h)).rounds.shop.level,3,'background cancels progression');
-    assert(await h.page.evaluate(()=>window.lastNarration.paused));
+    assert.equal((await snapshot(h)).rounds.shop.level,3);
     await h.page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});
     await h.page.locator('#game-more').click();await h.page.locator('#restart').click();assert(await h.page.locator('#restart-dialog').isVisible());
     await h.page.locator('#confirm-restart').click();assert.equal((await snapshot(h)).rounds.shop.level,0);assert((await snapshot(h)).book.orange);
@@ -119,7 +113,7 @@ test('Color studio: drag, cancel, keyboard, safe transitions, narration and stor
   }finally{await h.close();}
 });
 
-test('Color studio: short landscape keeps controls reachable and narration delays automatic advancement',{timeout:45000},async()=>{
+test('Color studio: short landscape keeps controls reachable and the next task is narrated directly',{timeout:45000},async()=>{
   const h=await setup();try{
     await h.page.addInitScript(()=>{const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.lastNarration=this;return play.call(this);};});
     await h.page.setViewportSize({width:844,height:390});
@@ -135,14 +129,12 @@ test('Color studio: short landscape keeps controls reachable and narration delay
     }
     if(h.engine.name()==='chromium'){
       await h.page.setViewportSize({width:1024,height:650});await mode(h,'shop');
-      await add(h,'red');await add(h,'yellow');await h.page.clock.install();
-      await h.page.locator('#stir').click();await h.page.locator('#apply').click();
+      await solve(h);
+      const state=await snapshot(h);
+      assert.equal(state.rounds.shop.level,1);
+      assert(await h.page.locator('#next').isHidden());
       await h.page.waitForFunction(()=>window.lastNarration?.currentTime>0&&!window.lastNarration.paused);
-      await h.page.clock.runFor(7000);
-      assert.equal((await snapshot(h)).rounds.shop.level,0,'virtual elapsed time must not cut real narration');
-      assert(await h.page.evaluate(()=>GameUX.transitioning()));
-      await h.page.evaluate(()=>window.lastNarration.pause());await h.page.clock.runFor(1100);
-      assert.equal((await snapshot(h)).rounds.shop.level,1);
+      assert((await h.page.evaluate(()=>window.lastNarration.src)).endsWith('/target-'+C.task(state).color+'.mp3'));
     }
   }finally{await h.close();}
 });

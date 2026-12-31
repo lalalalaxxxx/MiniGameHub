@@ -48,16 +48,22 @@
   const audio=createGameAudio({game:id,music:false,isEnabled:()=>sound,isPlaying:()=>false,isPaused:()=>$('dialog').open});
   function stopVoice(){GameUX.cancelNext();voiceEpoch++;voice.pause();voice.removeAttribute('src');voice.load();const status=$('voice-status');if(status)status.textContent='可以反复听';}
   function say(type='prompt') {
-    stopVoice();voiceKind=type;if(!sound){if(type==='explain')queueQuestion(readingTime());else $('feedback').textContent='声音已关闭，可以在“更多”里开启，也可以看题目继续玩。';return;}
+    stopVoice();voiceKind=type;if(!sound){if(type==='explain')queueQuestion();else if(!message)$('feedback').textContent='声音已关闭，可以在“更多”里开启，也可以看题目继续玩。';return;}
     const question=list[state.index];if(!question||!state.started||document.hidden)return;
     const epoch=voiceEpoch;voice.src=`../../assets/audio/academy/${question.id}-${type}.mp3`;
     const status=$('voice-status');if(status)status.textContent='正在播放…';
-    voice.play().then(()=>{if(epoch!==voiceEpoch)return;if(status)status.textContent='正在播放…';}).catch(()=>{if(epoch!==voiceEpoch)return;if(status)status.textContent='点听题目重试';$('feedback').textContent='这段语音暂时没能播放，可以点“听题目”重试；也可以看提示继续玩。';if(type==='explain')queueQuestion(readingTime());});
+    voice.play().then(()=>{if(epoch!==voiceEpoch)return;if(status)status.textContent='正在播放…';}).catch(()=>{if(epoch!==voiceEpoch)return;if(status)status.textContent='点听题目重试';$('feedback').textContent='这段语音暂时没能播放，可以点“听题目”重试；也可以看提示继续玩。';if(type==='explain')queueQuestion();});
   }
-  voice.onended=()=>{const el=$('voice-status');if(el)el.textContent='听完啦，可以再听一次';if(voiceKind==='explain')queueQuestion(1800);};
-  function readingTime(){return Math.max(3600,Math.min(12000,(list[state.index]?.explain.length||0)*170));}
-  function queueQuestion(delay){if(!state.solved||state.index>=6)return;const current=state,index=state.index;GameUX.queueNext({button:$('next-question'),host:$('activity').querySelector('.answer-note'),valid:()=>state===current&&state.index===index&&state.solved,next:advanceQuestion,delay,text:state.index===5?'六站完成啦，马上领取贴纸…':'答对啦，马上去下一站…'});}
-  function advanceQuestion(){if(!state.solved||state.index>=6)return;stopVoice();state.index++;state.solved=false;state.cargo=0;delete state.work;prepareWork();hint=false;wrong=null;message='';save();render();if(state.index<6){$('listen').focus();say();}else{$('finish-title').focus();audio.effect('finish',{volume:.2});}}
+  voice.onended=()=>{const el=$('voice-status');if(el)el.textContent='听完啦，可以再听一次';if(voiceKind==='explain')queueQuestion();};
+  // Spoken explanations end on the media event. A mute setting, an unavailable
+  // clip, or a completed v1 save needs only the common touch-release safeguard.
+  function queueQuestion(){
+    if(!state.solved || state.index>=6 || document.hidden || GameUX.isMenuOpen() || $('dialog').open)return;
+    if(voiceKind==='explain' && !voice.paused && !voice.ended)return;
+    const current=state,index=state.index;
+    GameUX.queueNext({valid:()=>state===current && state.index===index && state.solved,next:advanceQuestion});
+  }
+  function advanceQuestion(){if(!state.solved||state.index>=6)return;const last=list[state.index];stopVoice();state.index++;state.solved=false;state.cargo=0;delete state.work;prepareWork();hint=false;wrong=null;message=!sound?'上一题 · '+last.explain:'';save();render();if(state.index<6){$('listen').focus();say();}else{$('finish-title').focus();audio.effect('finish',{volume:.2});}}
   function save(){try{localStorage.setItem(key,JSON.stringify(state));$('save-status').textContent='进度已保存 · 随时可以休息';}catch{$('save-status').textContent='暂时无法保存，关闭页面会丢失进度';}}
   function crates(n){return `${Array.from({length:Math.floor(n/10)},()=>'<span class="bundle" aria-label="十箱">10</span>').join('')}${Array.from({length:n%10},()=>'<span class="crate" aria-label="一箱"></span>').join('')}`;}
   function diagram(q) {
@@ -85,7 +91,7 @@
     else if(id==='mathtrain')content=`<div class="equation">${q.a} ${q.op} ${q.b} = ${state.solved?q.answer:'?'}</div><div class="train"><div class="train-top"><span aria-hidden="true">🚂</span><strong id="cargo-count" aria-live="polite">已装 ${state.cargo} 箱</strong></div><div class="cargo">${state.cargo?crates(state.cargo):'<span class="cargo-empty">车厢空空的 · 0 箱</span>'}</div></div><label class="wagon-slider" ${state.solved?'hidden':''}><span>0</span><input type="range" min="0" max="${state.level?100:10}" value="${state.cargo}" aria-label="滑动调整车厢箱数"><span>${state.level?100:10}</span></label><div class="load-controls" ${state.solved?'hidden':''}>${[1,-1,...(state.level?[10,-10]:[])].map(n=>`<button data-action="cargo" data-value="${n}" ${state.solved||state.cargo+n<0||state.cargo+n>(state.level?100:10)?'disabled':''}>${n>0?'＋ 加':'− 减'}${Math.abs(n)===10?'一捆（10 箱）':'一箱'}</button>`).join('')}</div><button class="primary check" data-action="check" ${state.solved?'disabled hidden':''}>🚂 发车检查</button>`;
     else content=`${id==='hanzi'&&state.level===0?`<div class="picture" aria-hidden="true">${q.picture}</div>`:''}<div class="choices">${C.shuffle(q.options,state.seed+state.index*73).map((o,i)=>{const value=typeof o==='string'?o:o.id;return `<button class="choice ${id==='hanzi'?'hanzi':''} ${state.solved&&value===q.answer?'correct':''} ${wrong===value?'wrong':''}" data-action="choose" data-value="${escape(value)}" ${state.solved?'disabled':''}>${typeof o==='string'?escape(o):optionArt(o)+`<small>${escape(o.label)}</small>`}${state.solved&&value===q.answer?'<small>✓ 找到了</small>':''}</button>`;}).join('')}</div>`;
     $('activity').className=`activity ${id}`;
-    $('activity').innerHTML=`<section class="stage"><div class="listen-row"><button id="listen" data-action="listen">🔊 听题目</button><span id="voice-status" role="status">可以反复听</span></div><h2 class="prompt">${escape(q.prompt)}</h2>${(!sound||hint||state.solved)&&id==='englishshop'?`<p class="spoken" lang="en">${escape(q.speech)}</p>`:!sound&&id==='sentencepost'?`<p class="spoken">${escape(q.answer)}</p>`:''}${content}${state.solved?`<div class="answer-note" role="status"><strong>✓ 你做到了！</strong><p>${escape(q.explain)}</p><button data-action="explain">🔊 听解释</button><button class="primary" id="next-question" data-action="next">${state.index===5?'领取花园贴纸':'下一站 →'}</button></div>`:''}</section><aside class="guide">${vignette()}<h2>${config.kind?config.emoji+' '+config.title:id==='hanzi'?'🔎 侦探笔记':id==='mathtrain'?'📦 装货小帮手':'🧭 寻宝小指南'}</h2><p>${config.kind==='clock'?'蓝色短针看小时，橙色长针看分钟。点钟面或用按钮拨针。':config.kind?config.guide:id==='hanzi'?'先听读音，再看看字的样子。':id==='mathtrain'?'装好的货物就是你的答案。可以加，也可以减。':state.level?'色卡上的实物颜色和数量，就是你要听清的线索。':'先听单词，再看看它对应哪件宝物。'}</p><button data-action="hint">💡 ${hint?'再听提示':'小提示'}</button>${hint?`<div class="counting"><p>${escape(q.hint)}</p>${id==='mathtrain'?diagram(q):''}</div>`:''}${progress()}</aside>`;
+    $('activity').innerHTML=`<section class="stage"><div class="listen-row"><button id="listen" data-action="listen" ${state.solved?'disabled':''}>🔊 听题目</button><span id="voice-status" role="status">可以反复听</span></div><h2 class="prompt">${escape(q.prompt)}</h2>${(!sound||hint||state.solved)&&id==='englishshop'?`<p class="spoken" lang="en">${escape(q.speech)}</p>`:!sound&&id==='sentencepost'?`<p class="spoken">${escape(q.answer)}</p>`:''}${content}${state.solved?`<div class="answer-note" role="status"><strong>✓ 你做到了！</strong><p>${escape(q.explain)}</p></div>`:''}</section><aside class="guide">${vignette()}<h2>${config.kind?config.emoji+' '+config.title:id==='hanzi'?'🔎 侦探笔记':id==='mathtrain'?'📦 装货小帮手':'🧭 寻宝小指南'}</h2><p>${config.kind==='clock'?'蓝色短针看小时，橙色长针看分钟。点钟面或用按钮拨针。':config.kind?config.guide:id==='hanzi'?'先听读音，再看看字的样子。':id==='mathtrain'?'装好的货物就是你的答案。可以加，也可以减。':state.level?'色卡上的实物颜色和数量，就是你要听清的线索。':'先听单词，再看看它对应哪件宝物。'}</p><button data-action="hint" ${state.solved?'disabled':''}>💡 ${hint?'再听提示':'小提示'}</button>${hint?`<div class="counting"><p>${escape(q.hint)}</p>${id==='mathtrain'?diagram(q):''}</div>`:''}${progress()}</aside>`;
     GameFeedback.update(visualBefore,$('activity'));
   }
   function reset(level) {
@@ -160,15 +166,13 @@
     if(action==='start'||action==='again'){reset(state.level);return;}
     if(action==='sticker'){state.sticker=Number(value);save();render();$('activity').querySelector(`[data-value="${value}"]`).focus();audio.effect('collect',{volume:.15});return;}
     if(action==='listen'){say();return;}
-    if(action==='explain'){say('explain');return;}
     if(action==='hint'){hint=true;render();say('hint');$('activity').querySelector('[data-action="hint"]').focus();return;}
-    if(action==='next'&&state.solved){advanceQuestion();return;}
     if(state.solved||state.index===6)return;
     if(action.startsWith('w-')&&action!=='w-check'){workAction(action,value);return;}
     if(action==='cargo'){const n=state.cargo+Number(value);if(n<0||n>(state.level?100:10))return;state.cargo=n;audio.effect('drop',{volume:voice.paused?.18:.05});message='货物调整好了，装好后点“发车检查”。';save();render();const target=$('activity').querySelector(`[data-action="cargo"][data-value="${value}"]`);if(!target.disabled)target.focus();return;}
     if(action==='choose'||action==='check'||action==='w-check'){
       stopVoice();const correct=action==='w-check'?activities.won(config.kind,q,state.work):action==='check'?state.cargo===q.answer:value===q.answer;
-      if(correct){mark(q.id);Stamps.earn();state.solved=true;wrong=null;message='找到答案啦！听完解释后会自动继续，也可以留在这里再看看。';save();render();$('next-question').focus();GameFeedback.celebrate($('activity').querySelector('.stage'));if(id==='mathtrain')GameFeedback.animate($('activity').querySelector('.train'),[{translate:'0px 0px'},{translate:'30px 0px',opacity:.3},{translate:'0px 0px',opacity:1}],{duration:650});audio.effect('collect',{volume:.07});say('explain');}
+      if(correct){mark(q.id);Stamps.earn();state.solved=true;wrong=null;message=q.explain;save();render();GameFeedback.celebrate($('activity').querySelector('.stage'));if(id==='mathtrain')GameFeedback.animate($('activity').querySelector('.train'),[{translate:'0px 0px'},{translate:'30px 0px',opacity:.3},{translate:'0px 0px',opacity:1}],{duration:650});audio.effect('collect',{volume:.07});say('explain');}
       else{
         state.practice ||= [];
         if(!state.practice.includes(q.id)){state.practice.push(q.id);save();}
@@ -180,8 +184,11 @@
   $('help').onclick=()=>{stopVoice();pending=null;$('dialog-title').textContent='怎么玩';$('dialog-text').textContent=config.help;$('cancel').hidden=true;$('confirm').textContent='知道啦';$('dialog').showModal();$('confirm').focus();};
   $('cancel').onclick=()=>{pending=null;$('dialog').close();};$('dialog').addEventListener('cancel',()=>{pending=null;});
   $('confirm').onclick=()=>{const fn=pending;pending=null;$('dialog').close();fn?.();};
-  $('sound').onclick=()=>{sound=audio.toggle();stopVoice();if(sound){audio.unlock(true);say();}try{localStorage.setItem('childgame.sound',sound?'on':'off');}catch{}audio.sync();};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVoice();cancelDrag();}});window.addEventListener('pagehide',()=>{stopVoice();cancelDrag();});
-  GameUX.configure({suspend(){stopVoice();cancelDrag();},resume(){audio.sync();}});
-  render();save();
+  $('sound').onclick=()=>{sound=audio.toggle();stopVoice();if(sound){audio.unlock(true);if(!state.solved)say();}if(state.solved)queueQuestion();try{localStorage.setItem('childgame.sound',sound?'on':'off');}catch{}audio.sync();};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopVoice();cancelDrag();}else queueQuestion();});window.addEventListener('pagehide',()=>{stopVoice();cancelDrag();});
+  $('dialog').addEventListener('close',queueQuestion);
+  window.addEventListener('focus',queueQuestion);
+  window.addEventListener('pageshow',queueQuestion);
+  GameUX.configure({suspend(){stopVoice();cancelDrag();},resume(){audio.sync();queueQuestion();}});
+  render();save();queueQuestion();
 })();

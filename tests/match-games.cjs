@@ -139,13 +139,31 @@ test('Match games: real opening levels, touch input, invalid moves, progress, sa
       for(const viewport of [{width:1024,height:650},{width:820,height:560},{width:768,height:1024},{width:390,height:844}]){await page.setViewportSize(viewport);await fits(`${id} ${viewport.width}x${viewport.height}`);}
       await page.setViewportSize({width:1024,height:650});
 
-      // Reduced motion runs the same rules and allows a whole real opening level
-      // to be checked, including results, save restore, and the next-level action.
+      // Observe the last move before the automatic handoff, independently of
+      // Playwright's tap completion and the next animation frame.
       await page.emulateMedia({reducedMotion:'reduce'});await install(initial);
+      await page.evaluate(()=>{
+        window.matchEnd={};
+        function observe(){
+          const s=MatchGame.snapshot(),end=window.matchEnd;
+          if(s.level===1){end.arrival=performance.now();return;}
+          if(s.phase==='won'){
+            end.win=s;end.start??=performance.now();end.score=document.querySelector('#score').textContent;
+            if(!document.querySelector('#result').hidden)end.prompt=true;
+          }
+          requestAnimationFrame(observe);
+        }
+        requestAnimationFrame(observe);
+      });
       for(const action of plan.moves)await tapMove(action);
-      assert.deepEqual(await snapshot(),plan.finished);assert.equal((await snapshot()).phase,'won');
-      assert.equal(await page.locator('#score').textContent(),String(plan.finished.score),'HUD reaches the exact final score');
-      assert(await page.locator('#result').isVisible());assert(await page.locator('.ux-next').isVisible());assert.equal(await page.evaluate(()=>GameUX.transitioning()),true);await fits(`${id} won`);
+      await page.waitForFunction(()=>window.matchEnd.arrival,null,{timeout:2000});
+      const end=await page.evaluate(()=>window.matchEnd);
+      assert.deepEqual(end.win,plan.finished);assert.equal(end.score,String(plan.finished.score));
+      assert(!end.prompt);assert(end.arrival-end.start<700);
+      assert.equal((await snapshot()).level,1);assert.equal((await snapshot()).phase,'playing');
+      assert(!await page.evaluate(()=>MatchGame.paused()));
+      // Loading a terminal snapshot must leave a manual path to the next level.
+      await install(plan.finished);assert(await page.locator('#result').isVisible());await fits(id+' won');
       await page.reload();await waitIdle();assert.deepEqual(await snapshot(),plan.finished);
       await (await uxControl(page,'#next')).tap();assert.equal((await snapshot()).level,1);assert.equal((await snapshot()).phase,'playing');
       await page.emulateMedia({reducedMotion:'no-preference'});

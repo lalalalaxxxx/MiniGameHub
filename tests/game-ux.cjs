@@ -30,25 +30,24 @@ test('every game protects touch surfaces and exposes a reachable compact tools d
  }finally{await h.close();}
 });
 
-test('puzzle wins advance automatically, pause/background and staying cancel the transition',{timeout:60000},async()=>{
+test('puzzle wins advance automatically, pause and background cancel the transition',{timeout:60000},async()=>{
  const h=await setup();try{
   await h.page.clock.install({time:new Date('2030-01-01T00:00:00Z')});await h.page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
   for(const id of ['mirrorlight','firefly','boxtrail','colorsort','starpath']){
    await h.install(game(id).create(0,37));await h.page.locator('#resume').click({force:true});
    for(const action of plan(id,0)){await perform(h,action);await h.page.clock.runFor(1100);}
-   assert.equal((await h.snap()).phase,'won');assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),true);
-   await h.page.clock.runFor(4000);assert.equal((await h.snap()).level,1,id+' advances');assert.equal((await h.snap()).phase,'playing');assert.equal(await h.page.evaluate(()=>ExtraGame.paused()),false);
+   assert.equal(await h.page.locator('.ux-next').count(),0);
+   assert.equal((await h.snap()).level,1,id+' advances');assert.equal((await h.snap()).phase,'playing');assert.equal(await h.page.evaluate(()=>ExtraGame.paused()),false);
   }
-  for(const interrupt of ['stay','pause','hidden','menu','reload']){
-   await h.install(game('mirrorlight').create(0,37));await h.page.locator('#resume').click({force:true});await perform(h,plan('mirrorlight',0)[0]);await h.page.clock.runFor(1200);
-   if(interrupt==='stay')await h.page.locator('.ux-next button').click({force:true});
+  for(const interrupt of ['pause','hidden','menu','reload']){
+   await h.install(game('mirrorlight').create(0,37));await h.page.locator('#resume').click({force:true});await perform(h,plan('mirrorlight',0)[0]);assert(await h.page.evaluate(()=>GameUX.transitioning()));
    if(interrupt==='pause')await h.page.locator('#pause').click({force:true});
    if(interrupt==='hidden')await h.page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});
    if(interrupt==='menu')await h.page.locator('#game-more').click({force:true});
    if(interrupt==='reload')await h.page.reload();
    await h.page.clock.runFor(10000);assert.equal((await h.snap()).level,0,interrupt+' preserves result');assert.equal((await h.snap()).phase,'won');
   }
-  await h.install(game('mirrorlight').create(0,37));await h.page.locator('#resume').click({force:true});await perform(h,plan('mirrorlight',0)[0]);await h.page.clock.runFor(1200);
+  await h.install(game('mirrorlight').create(0,37));await h.page.locator('#resume').click({force:true});await perform(h,plan('mirrorlight',0)[0]);assert(await h.page.evaluate(()=>GameUX.transitioning()));
   await h.page.evaluate(()=>document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:90,pointerType:'touch'})));
   await h.page.clock.runFor(6000);assert.equal((await h.snap()).level,0,'a held finger defers advancement');
   await h.page.evaluate(()=>document.body.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:90,pointerType:'touch'})));

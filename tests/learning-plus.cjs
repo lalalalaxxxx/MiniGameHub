@@ -93,9 +93,17 @@ test('the six-level chooser, all 21 new stages, progress and replay work in a br
             }
           },id);
         }
-        assert(await p.locator('#success').isVisible(),id+' '+l);
-        if(l!==5)await p.locator('.ux-next [role=button]').tap();
-        else{
+        if(l!==5){
+          await p.waitForFunction(n=>LearningApp.level===n,l+1,{timeout:1500});
+          assert(await p.locator('#success').isHidden(),id+' '+l);
+          assert.equal(await p.locator('.ux-next').count(),0);
+        }else{
+          assert(await p.locator('#success').isVisible(),id+' final');
+          if(id==='robot'||id==='bridge'){
+            await p.locator('[data-action="'+(id==='robot'?'run':'test')+'"]').tap();
+            await p.waitForFunction(()=>!LearningApp.busy);
+            assert(await p.locator('#success').isVisible(),'replay stays on final stage');
+          }
           await p.reload();assert.equal(await p.evaluate(()=>LearningApp.level),5);
           assert(await p.locator('#success').isVisible());
           assert(!await p.evaluate(()=>GameUX.transitioning()));

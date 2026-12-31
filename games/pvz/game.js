@@ -73,13 +73,20 @@
   function pickImitater(){info('模仿哪一株植物',host=>{const grid=document.createElement('div');grid.className='level-grid';for(const type of C.available(profile.unlocked).filter(t=>t!=='imitater'&&!C.plants[t].upgrade)){const b=document.createElement('button');b.textContent=C.plants[type].name;b.onclick=()=>{state.imitate=type;chosen.push('imitater');closeInfo();refreshChooser();const b=$('choose-grid').querySelector('[data-plant=imitater]');b.querySelector('.name').textContent='模仿'+C.plants[type].name;b.querySelector('.cost').textContent=C.plants[type].cost;};grid.append(b);}host.append(grid);});}
   $('begin').onclick=()=>{const i=C.levelInfo(state.level);if(i.pool&&!chosen.includes('lilypad')&&!chosen.some(t=>C.plants[t].water)){status('泳池建议带上睡莲，水路也需要守护。');}prepare(C.fresh(state.level,Date.now(),chosen,state.imitate));};
   $('choose-back').onclick=home;
-  function finish(){if(resultShown)return;resultShown=true;stop();paused=true;audio.music.pause();gesture=null;selection=null;$('pause').disabled=true;$('result').hidden=false;
+  function finish(){if(resultShown)return;resultShown=true;stop();paused=true;audio.music.pause();gesture=null;selection=null;$('pause').disabled=true;$('result').hidden=state.phase==='won'&&state.level<50;
     const won=state.phase==='won';$('result-title').textContent=won?'庭院守住了！':'僵尸进入了房子';$('next').textContent=won?'下一关 · '+C.levelInfo(Math.min(50,state.level+1)).name:'原阵容重试';$('next').hidden=won&&state.level===50;
     const reward=won?Object.values(C.plants).find(p=>p.unlock===state.level+1):null;$('reward').hidden=!reward;if(reward){$('reward').src='media/original/'+(reward.art||reward.id)+'.png';$('reward').alt=reward.name;}
     $('result-text').textContent=won?(state.level===50?'冒险模式完成！可以从关卡列表重玩。':reward?`获得 ${reward.name}！下一关可以使用。`:'准备迎接下一段冒险。'):'多种向日葵，分配好每条路线的防守，再来一次。';
     if(won){Stamps.earn(state.level);profile.unlocked=Math.max(profile.unlocked,state.level+1);profile.coins+=state.coins;}
     save();updateHUD();draw();
-    if(won&&state.level<50)GameUX.queueNext({next:()=>choose(state.level+1),valid:()=>state.phase==='won'&&!$('info').open,button:$('next'),host:$('result'),delay:5000,text:reward?`新伙伴 ${reward.name} 已加入，马上进入下一关…`:'马上进入下一关…'});
+    if(won&&state.level<50){
+      const cleared=state;
+      GameUX.queueNext({
+        next:()=>choose(cleared.level+1),
+        valid:()=>state===cleared&&!$('info').open,
+        onCancel:()=>{if(state===cleared)$('result').hidden=false;},
+      });
+    }
   }
   $('next').onclick=()=>state.phase==='won'?choose(Math.min(50,state.level+1)):prepare(C.fresh(state.level,Date.now(),state.deck,state.imitate));$('home').onclick=home;
   function home(){GameUX.cancelNext();stop();quiet();paused=true;gesture=null;save();$('overlay').hidden=false;$('chooser').hidden=true;$('result').hidden=true;$('hud').hidden=true;$('pause').disabled=true;$('continue').hidden=!saved&&state.phase!=='running';$('overlay').classList.toggle('resumable',!$('continue').hidden);

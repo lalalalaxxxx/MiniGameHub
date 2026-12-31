@@ -10,8 +10,8 @@ function fixture(level,deck){const s=C.fresh(level,42,deck);C.start(s);s.sun=200
 test('PvZ touch: first level, genuine projectile combat, win reward and automatic next level',{timeout:120000},async()=>{
  const h=await setup();try{await h.page.clock.install();await boot(h);await h.page.locator('#adventure').tap();await h.page.waitForFunction(()=>!PVZGame.paused());await h.page.locator('#cards [data-plant=peashooter]').tap();await tap(h,2,1);assert.equal((await snap(h)).plants.length,1);assert.equal((await snap(h)).sun,50);
  await h.page.clock.runFor(23000);assert((await snap(h)).zombies.length);assert.equal(await h.page.evaluate(()=>PVZGame.effects().contextLost),false);const pixel=await h.page.evaluate(()=>Array.from(document.getElementById('board').getContext('2d').getImageData(220,210,1,1).data));assert(pixel[1]>pixel[0],'lawn is visibly rendered');await h.capture('pvz-day');
- for(let n=0;n<90&&(await snap(h)).phase==='running';n++)await h.page.clock.runFor(1000);assert.equal((await snap(h)).phase,'won');assert.equal(await h.page.locator('#result').isVisible(),true);assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),true);
- await h.page.clock.runFor(5500);await h.page.waitForFunction(()=>PVZGame.ready()&&PVZGame.snapshot().level===2);assert.equal((await snap(h)).phase,'running');assert((await snap(h)).deck.includes('sunflower'));
+ for(let n=0;n<90&&(await snap(h)).level===1;n++)await h.page.clock.runFor(1000);assert.equal(await h.page.locator('#result').isVisible(),false);assert.equal((await snap(h)).level,2);
+ await h.page.waitForFunction(()=>PVZGame.ready()&&PVZGame.snapshot().level===2);assert.equal((await snap(h)).phase,'running');assert((await snap(h)).deck.includes('sunflower'));
  }finally{await h.close();}
 });
 

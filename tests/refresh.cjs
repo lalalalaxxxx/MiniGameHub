@@ -49,9 +49,10 @@ test('fair level shortcuts, cancelled aim, instant advance and WebGL fallback', 
   assert.equal((await snap()).shots,s.shots-1);
   await p.evaluate(() => {
     window.advanced = 0;
-    GameUX.queueNext({next:()=>window.advanced++,delay:15000});
+    GameUX.queueNext({next:()=>window.advanced++});
   });
-  await p.locator('.ux-next [role=button]').tap();
+  assert.equal(await p.locator('.ux-next').count(),0);
+  await p.waitForFunction(()=>window.advanced===1,null,{timeout:750});
   assert.equal(await p.evaluate(()=>window.advanced),1);
   assert.equal(await p.locator('.ux-next').count(),0);
   await p.addInitScript(() => {

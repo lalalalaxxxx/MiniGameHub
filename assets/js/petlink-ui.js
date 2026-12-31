@@ -33,8 +33,17 @@
   }
   function stopClock(){clearTimeout(clockTimer);clockTimer=0;lastClock=0;}
   function syncClock(){const active=!paused&&!busy&&!document.hidden&&!$('dialog').open&&!GameUX.isMenuOpen()&&s.phase==='playing'&&(s.timeLeft!==null||s.comboLeft>0);if(!active)stopClock();else if(!clockTimer){if(!lastClock)lastClock=performance.now();clockTimer=setTimeout(tickClock,100);}}
-  let earnedWin=false;
-  function offerAdvance(){if(!earnedWin||busy||s.phase!=='won')return;earnedWin=false;if(s.level>=totalLevels-1)return;const won=s;GameUX.queueNext({button:$('next'),host:$('result'),valid:()=>s===won&&!paused,next:()=>{reset(s.level+1);if(paused)pause();}});}
+  function completeStep(){
+    if(s.phase!=='won')return;
+    Stamps.earn(s.level);
+    if(s.level>=totalLevels-1)return;
+    const won=s;
+    GameUX.queueNext({
+      valid:()=>s===won&&!paused&&s.phase==='won',
+      next:()=>launch(won.level+1),
+      onCancel:()=>{if(s===won)status();}
+    });
+  }
   function status(){
     const cfg=C.level(s.level);text('level-title',`${s.level+1} / ${totalLevels} · ${cfg.name}`);text('flow',C.flows[C.nextFlow(s)]);
     text('level-note',cfg.flow==='none'?'可以点两下，也可以一笔拖到相同的小伙伴。':`配对后${C.flows[cfg.flow]}，看看新的相遇路线。`);
@@ -47,7 +56,7 @@
     $('resume').hidden=!paused||s.phase!=='playing';
     $('resume').querySelector('strong').textContent=started?'已暂停':'开始配对';
     $('resume').setAttribute('aria-label',started?'继续游戏':'开始配对');
-    const finished=!busy&&s.phase!=='playing';$('result').hidden=!finished;
+    const finished=!busy&&s.phase!=='playing'&&!GameUX.transitioning();$('result').hidden=!finished;
     if(finished){text('result-title',s.phase==='won'?'都找到好朋友啦！':'再观察一次吧');text('result-text',s.phase==='won'?`完成 ${s.pairs} 对，获得 ${s.score} 分！`:`时间到了，已找到 ${s.pairs} 对。也可以选择「慢慢练习」。`);$('next').hidden=s.phase!=='won';text('next',s.level===totalLevels-1?'回到第一关':'下一关 →');}
     for(let i=0;i<cells.length;i++){
       const el=cells[i],tile=s.board[i];el.classList.toggle('empty',!tile);el.classList.toggle('selected',selected===i);el.classList.toggle('hinted',!!hinted?.pair.includes(i));
@@ -58,7 +67,7 @@
     // Leave one remaining tile in the keyboard tab order after a pair disappears.
     const focused=cells.findIndex(el=>el.tabIndex===0&&!el.disabled),first=s.board.findIndex(Boolean);
     if(focused<0)cells.forEach((el,i)=>el.tabIndex=i===first?0:-1);
-    clock();document.querySelector('.pet-clock').classList.toggle('urgent',s.timeLeft!==null&&s.timeLeft<=20);syncClock();offerAdvance();
+    clock();document.querySelector('.pet-clock').classList.toggle('urgent',s.timeLeft!==null&&s.timeLeft<=20);syncClock();
   }
   function build(){
     const grid=$('cells');
@@ -134,7 +143,7 @@
   function finish(){queue=[];active=null;busy=false;particles.length=rings.length=0;view=C.clone(s.board);cancelAnimationFrame(raf);raf=0;status();draw();}
   function animate(frames){
     selected=-1;hinted=null;
-    if(reduced.matches||document.hidden){finish();audio.effect(s.phase==='won'?'finish':'clear',{volume:.4});return;}
+    if(GameUX.transitioning()||reduced.matches||document.hidden){finish();audio.effect(s.phase==='won'?'finish':'clear',{volume:.4});return;}
     queue=frames;busy=true;status();nextFrame(performance.now());requestDraw();
   }
   function select(i){
@@ -144,7 +153,7 @@
     if(selected<0){selected=i;audio.effect('move',{volume:.15});status();requestDraw();return;}
     const before=C.clone(s),result=C.play(s,selected,i);
     if(!result.ok){selected=i;say(result.reason==='different'?'这两只不一样，再找找同样的小伙伴。':'这条路被挡住啦，试试不超过两个拐角的路线。');audio.effect('rotate',{volume:.13});status();requestDraw();return;}
-    history.push(before);history=history.slice(-24);save();record();earnedWin=s.phase==='won';if(earnedWin)Stamps.earn(s.level);
+    history.push(before);history=history.slice(-24);save();record();completeStep();
     flash(`${s.combo>1?`连消 ×${s.combo} · `:''}+${result.earned}${result.bonus?`  +${Number(result.bonus.toFixed(2))}秒`:''}`);
     say(result.automatic?'暂时没有配对，已免费重排。提示和重排次数都保留。':result.path.length>2?`绕过 ${result.path.length-2} 个拐角，找到好朋友啦！`:'一条直线，找到好朋友啦！');animate(result.frames);
   }
@@ -183,17 +192,17 @@
     if(step){event.preventDefault();let n=i+step;while(n>=0&&n<cells.length&&(Math.abs(step)===s.cols||Math.floor(n/s.cols)===Math.floor(i/s.cols))){if(!cells[n].disabled){cells.forEach((el,j)=>el.tabIndex=j===n?0:-1);cells[n].focus();break;}n+=step;}}
     if(event.key==='Escape'){selected=-1;hinted=null;status();requestDraw();}
   });
-  function reset(level=s.level,mode=s.mode){GameUX.cancelNext();earnedWin=false;pointer=null;s=C.fresh(level,undefined,mode);history=[];selected=-1;hinted=null;paused=mode==='timed';started=false;clearTimeout(messageTimer);text('board-message','');populate();finish();build();status();save();lastClock=performance.now();say('先找相邻的小伙伴，也可以沿棋盘外侧绕行。');audio.sync();}
-  function ask(title,description,fn){GameUX.cancelNext();earnedWin=false;pointer=null;finish();pending=fn;text('dialog-title',title);text('dialog-text',description);$('cancel').hidden=!fn;text('confirm',fn?'确定':'知道啦');$('dialog').showModal();stopClock();audio.sync();}
+  function reset(level=s.level,mode=s.mode){GameUX.cancelNext();pointer=null;s=C.fresh(level,undefined,mode);history=[];selected=-1;hinted=null;paused=mode==='timed';started=false;clearTimeout(messageTimer);text('board-message','');populate();finish();build();status();save();lastClock=performance.now();say('先找相邻的小伙伴，也可以沿棋盘外侧绕行。');audio.sync();}
+  function ask(title,description,fn){GameUX.cancelNext();pointer=null;finish();pending=fn;text('dialog-title',title);text('dialog-text',description);$('cancel').hidden=!fn;text('confirm',fn?'确定':'知道啦');$('dialog').showModal();stopClock();audio.sync();}
   function pause(){if(s.phase!=='playing')return;pointer=null;finish();paused=!paused;started=true;lastClock=performance.now();status();draw();audio.sync();}
   $('pause').onclick=pause;$('resume').onclick=pause;
   $('hint').onclick=()=>{if(paused||busy)return;const found=C.useHint(s);if(found){hinted=found;selected=-1;save();status();draw();audio.effect('collect',{volume:.2});say('这两个小伙伴可以连接，看看亮起的路线。');}};
   $('shuffle').onclick=()=>{if(paused||busy)return;const before=C.clone(s),result=C.shuffle(s);if(result.ok){history.push(before);history=history.slice(-24);save();say('换好位置了，空位和剩余宠物都保留。');animate(result.frames);}};
-  $('undo').onclick=()=>{if(!history.length)return;GameUX.cancelNext();earnedWin=false;pointer=null;finish();s=history.pop();selected=-1;hinted=null;lastClock=performance.now();save();finish();say('已回到上一步，换一条路线试试。');};
+  $('undo').onclick=()=>{if(!history.length)return;GameUX.cancelNext();pointer=null;finish();s=history.pop();selected=-1;hinted=null;lastClock=performance.now();save();finish();say('已回到上一步，换一条路线试试。');};
   function launch(level){reset(level);if(paused)pause();}
   $('result-undo').onclick=()=>$('undo').onclick();$('retry').onclick=()=>reset();$('next').onclick=()=>launch((s.level+1)%totalLevels);
   $('restart').onclick=()=>ask('重新开始这一关？','本关会重新排列，已经完成的关卡记录会保留。',()=>reset());
-  $('levels').onchange=event=>{const n=Number(event.target.value);event.target.value=s.level;if(n!==s.level && s.phase!=='playing'){launch(n);return;}if(n!==s.level)ask('切换关卡？','当前这一关会重新开始。',()=>reset(n));};
+  $('levels').onchange=event=>{const n=Number(event.target.value);event.target.value=s.level;if(n!==s.level && s.phase!=='playing'){launch(n);return;}if(n!==s.level)ask('切换关卡？','当前这一关会重新开始。',()=>launch(n));};
   $('mode').onchange=event=>{const mode=event.target.value;event.target.value=s.mode;if(mode!==s.mode)ask(mode==='practice'?'进入慢慢练习？':'进入计时挑战？','当前这一关会重新开始。慢慢练习没有时间限制。',()=>reset(s.level,mode));};
   $('help').onclick=()=>ask('小伙伴怎么相遇？','点两只相同的宠物，或按住一只拖到另一只。连线不能穿过其他宠物，最多转弯 2 次，也可以绕过棋盘外围。\n\n计时挑战每配对成功一次加 2 秒，连续配对加时更多；时间条有上限。慢慢练习不限时。\n\n每关有 3 次提示、3 次重排。完全没有可消除的配对时，会免费自动重排。\n\n后面的关卡会在配对后向下、向左、向右或向上移动，留意棋盘上方的方向说明。离开页面会暂停，回来点「继续」即可。',null);
   $('cancel').onclick=()=>{pending=null;$('dialog').close();};$('confirm').onclick=()=>{const fn=pending;pending=null;$('dialog').close();fn?.();};$('dialog').addEventListener('cancel',()=>pending=null);$('dialog').addEventListener('close',()=>{lastClock=performance.now();syncClock();audio.sync();});

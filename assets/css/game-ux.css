@@ -17,16 +17,12 @@ img,svg{-webkit-user-drag:none}
 .game-ux .ux-menu-footer{position:sticky;bottom:-20px;margin-top:16px;padding:12px 0 0;background:#fffdf5;display:flex;justify-content:flex-end}
 .game-ux .ux-menu-footer button{background:#d8e9d5}
 .game-ux :is(.actions,.action-row,.tools,.bottom,.top-controls,.toolbar,.mechanisms):empty{display:none}
-.game-ux [data-ux-auto=true]{display:none!important}
-.game-ux .ux-next{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin:8px 0 0;font-size:14px;line-height:1.5}
-.game-ux .ux-next button{min-height:44px;padding:7px 12px;font-size:13px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:12px;box-shadow:none}
 .game-ux #mechanisms[data-count="0"]{display:none}
 .game-ux .side .intro{padding:0;margin:0 0 8px;background:none;border:0}
 .game-ux .side .intro .eyebrow,.game-ux .side #mode-note{display:none}
 .game-ux .side .intro h2{margin:0;font-size:18px}
 .game-ux .side #best{font-size:11px}
 .game-ux .guide [data-action=hint],.game-ux .side [data-action=hint]{font-size:13px;min-height:44px;padding:8px 12px}
-@media(prefers-reduced-motion:reduce){.game-ux .ux-next{animation:none}}
 
 /* Keep feedback outside the board's hit testing and the layout grid. */
 .game-ux .stamp-panel,.game-ux .stamp-toast {
@@ -53,7 +49,6 @@ img,svg{-webkit-user-drag:none}
   .game-ux .stamp-toast{animation:stamp-drop 1.9s both}
   .game-ux .stamp-toast .stamp-art,.game-ux .ux-menu[open] .stamp-art{animation:stamp-bounce .58s ease-out}
   .game-ux .ux-menu[open]{animation:open-book .21s ease-out}
-  .game-ux .ux-next{animation:open-book .3s ease-out}
 }
 @keyframes stamp-drop{0%,100%{opacity:0;translate:0 -48px}15%,85%{opacity:1;translate:0 0}}
 @keyframes stamp-bounce{0%{transform:rotate(-28deg) scale(.35)}60%{transform:rotate(12deg) scale(1.12)}85%{transform:rotate(-5deg)}}
@@ -97,12 +92,6 @@ body.game-ux[data-stamp-theme]{
   .game-ux .ux-menu :is(button,.ux-chapter),.game-ux .ux-more{transition:translate .1s,filter .15s,box-shadow .1s}
   .game-ux button:enabled:active{filter:brightness(1.12) saturate(1.18)}
 }
-.game-ux .ux-next span{position:relative}
-@media(prefers-reduced-motion:no-preference){
-  .game-ux .ux-next span::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;border-radius:4px;background:currentColor;opacity:.6;transform-origin:left;animation:next-timer var(--ux-wait) linear both}
-}
-@keyframes next-timer{to{transform:scaleX(0)}}
-
 @media(max-aspect-ratio:4/5){
   body.game-ux[data-stamp-theme]{background-size:100% 100%,172% 48%,100% 100%;background-position:center,left bottom,center}
 }
@@ -120,15 +109,6 @@ body.game-ux[data-stamp-theme]{
   .game-ux:not(.touch-game) .side:has(#mechanisms[data-count="0"]):not(:has(#primary)){grid-template-rows:38px 35px 19px 44px}
   .game-ux:not(.touch-game) .side:has(#mechanisms[data-count="0"]):not(:has(#primary)) #best{display:block;grid-row:3;grid-column:1/-1;margin:0;text-align:center}
 }
-/* A single primary action works during the timer as well as after it. */
-.game-ux .ux-next span[role=button]{
-  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
-  padding:6px 17px;border-radius:14px;background:#ffda64;color:#412b19;cursor:pointer;
-  box-sizing:border-box;box-shadow:0 3px #e1a64b;font-weight:800;text-shadow:none;overflow:hidden
-}
-.game-ux .ux-next span[role=button]::after{bottom:0;height:4px;background:#c17719}
-.game-ux .ux-next span[role=button]:focus-visible{outline:3px solid #43beec;outline-offset:4px}
-.game-ux .ux-next span[role=button]:active{translate:0 2px}
 .game-ux .ux-menu{border:3px solid #fff;box-shadow:0 16px 58px #15244159}
 .game-ux .ux-menu::backdrop{background:#14233f85;backdrop-filter:blur(4px)}
 .game-ux .ux-menu .ux-menu-footer button{width:100%;font-weight:800}

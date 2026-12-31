@@ -87,9 +87,9 @@ test(
       assert.equal((await state()).done.length, 2);
       await p.locator('.primary').tap();
       for (let i of [1, 4, 2, 5]) await flip(i);
-      await p.waitForFunction(() => ChapterGame.status() === 'result', undefined, { timeout: 2500 });
+      await p.waitForFunction(() => ChapterGame.snapshot().l === 2, undefined, { timeout: 1200 });
       assert.deepEqual(await p.evaluate(() => ChapterGame.won()), [1]);
-      await p.locator('.primary').tap();
+      assert.equal(await p.locator('dialog[open]').count(), 0);
       assert.equal((await state()).l, 2);
       await p.locator('#map').tap();
       await p.locator('#extra button').last().tap();

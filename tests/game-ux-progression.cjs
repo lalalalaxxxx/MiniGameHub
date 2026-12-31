@@ -21,16 +21,16 @@ test('match, pet, casual and cozy campaigns advance after real final actions wit
    const {state,move}=matchFinalMove(Match,id);await install(h,id,`childgame.match.${id}.v1`,state);
    if(await h.page.evaluate(()=>MatchGame.paused()))await h.page.locator('#pause').click({force:true});
    for(const i of move)await h.page.locator(`[data-cell="${i}"]`).click({force:true});
-   for(let i=0;i<80&&!await h.page.evaluate(()=>GameUX.transitioning());i++)await h.page.clock.runFor(100);
-   assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),true,id+' transition offered');
-   await h.page.clock.runFor(4000);assert.equal(await h.page.evaluate(()=>MatchGame.snapshot().level),1);assert.equal(await h.page.evaluate(()=>MatchGame.paused()),false);
+   assert.equal(await h.page.locator('.ux-next').count(),0);
+   assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),true,id+' final move accepted');
+   await h.page.clock.runFor(200);assert.equal(await h.page.evaluate(()=>MatchGame.snapshot().level),1);assert.equal(await h.page.evaluate(()=>MatchGame.paused()),false);
   }
   const Pet=require('../assets/js/petlink-core.js');
   for(const mode of ['practice','timed']){
    const s=Pet.fresh(0,37,mode);while(s.board.filter(Boolean).length>2){const pair=Pet.hint(s).pair;assert(Pet.play(s,...pair).ok);}
    const pair=Pet.hint(s).pair;await install(h,'petlink','childgame.petlink.v1',s);if(mode==='timed')await h.page.locator('#resume').click({force:true});
    for(const i of pair)await h.page.locator(`[data-cell="${i}"]`).click({force:true});await h.page.clock.runFor(1000);
-   assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),true);await h.page.clock.runFor(4000);assert.equal(await h.page.evaluate(()=>PetLinkGame.snapshot().level),1);assert.equal(await h.page.evaluate(()=>PetLinkGame.paused()),false);
+   assert.equal(await h.page.locator('.ux-next').count(),0);assert.equal(await h.page.evaluate(()=>PetLinkGame.snapshot().level),1);assert.equal(await h.page.evaluate(()=>PetLinkGame.paused()),false);
   }
   const {C,settle}=require('./helpers/casual.js');let bubble=C.fresh('bubblepop',0,37),before,aim;
   for(let i=0;i<40&&bubble.phase==='playing';i++){before=clone(bubble);aim=C.hint(bubble);C.act(bubble,'fire',aim);settle(bubble);}assert.equal(bubble.phase,'won');
@@ -41,13 +41,13 @@ test('match, pet, casual and cozy campaigns advance after real final actions wit
  }finally{await h.close();}
 });
 
-test('learning rounds and completed sudoku progress automatically, with time to read explanations',{timeout:60000},async()=>{
+test('learning rounds and completed sudoku progress automatically, without a countdown',{timeout:60000},async()=>{
  const h=await setup();try{await virtual(h.page);
   for(const id of ['shadow','patterns']){
    await h.page.goto(h.base+sourceEntry(id));
    for(let round=0;round<6;round++){
     const answer=await h.page.evaluate(id=>{const a=LearningApp;return id==='shadow'?LearningCore.detective(a.level,a.seed,a.model.round).target.id:LearningCore.pattern(a.level,a.seed,a.model.round).answer;},id);
-    await h.page.locator(`[data-action=answer][data-value="${answer}"]`).click({force:true});await h.page.clock.runFor(1000);assert.equal(await h.page.evaluate(()=>LearningApp.model.round),round);await h.page.clock.runFor(3000);
+    await h.page.locator(`[data-action=answer][data-value="${answer}"]`).click({force:true});await h.page.clock.runFor(200);assert.equal(await h.page.evaluate(()=>LearningApp.model.round),(round+1)%6);
    }
    assert.equal(await h.page.evaluate(()=>LearningApp.level),1);assert.equal(await h.page.evaluate(()=>LearningApp.model.round),0);
   }
@@ -55,8 +55,7 @@ test('learning rounds and completed sudoku progress automatically, with time to 
   await install(h,'sudoku','childgame.sudoku.v1',s);await h.page.locator(`[data-cell="${index}"]`).click({force:true});await h.page.locator(`[data-number="${s.solution[index]}"]`).click({force:true});assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),true);await h.page.clock.runFor(4000);assert.equal(await h.page.locator('#success').isVisible(),false);
   await h.page.evaluate(()=>localStorage.setItem('childgame.sound','off'));await h.page.goto(h.base+'games/hanzi/index.html');await h.page.locator('[data-action=start]').click({force:true});
   const answer=await h.page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('childgame.academy.hanzi.v1'));return AcademyCore.questions(AcademyData.hanzi,s.level,s.seed)[s.index].answer;});
-  await h.page.locator(`[data-action=choose][data-value="${answer}"]`).click({force:true});await h.page.clock.runFor(1000);assert.equal(await h.page.evaluate(()=>JSON.parse(localStorage.getItem('childgame.academy.hanzi.v1')).index),0);
-  await h.page.clock.runFor(13000);assert.equal(await h.page.evaluate(()=>JSON.parse(localStorage.getItem('childgame.academy.hanzi.v1')).index),1);
+  await h.page.locator(`[data-action=choose][data-value="${answer}"]`).click({force:true});await h.page.clock.runFor(200);assert.equal(await h.page.evaluate(()=>JSON.parse(localStorage.getItem('childgame.academy.hanzi.v1')).index),1);
  }finally{await h.close();}
 });
 
@@ -79,9 +78,9 @@ test('2048 keeps its winning board and menus cancel unfinished match celebration
  const h=await setup();try{await virtual(h.page);
   await h.page.goto(h.base+'games/2048/index.html');
   await h.page.evaluate(()=>{fresh();tileLayerEl.replaceChildren();grid=Array.from({length:4},()=>Array(4).fill(null));grid[0][0]=makeTile(1024,0,0,false);grid[0][1]=makeTile(1024,0,1,false);});
-  await h.page.keyboard.press('ArrowLeft');await h.page.clock.runFor(1000);
+  await h.page.keyboard.press('ArrowLeft');await h.page.clock.runFor(200);
   assert.equal(await h.page.evaluate(()=>mode),'win');assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),true);
-  await h.page.clock.runFor(4000);assert.equal(await h.page.evaluate(()=>mode),'play');assert.equal(await h.page.evaluate(()=>grid.flat().filter(t=>t?.value===2048).length),1);
+  await h.page.clock.runFor(200);assert.equal(await h.page.evaluate(()=>mode),'play');assert.equal(await h.page.evaluate(()=>grid.flat().filter(t=>t?.value===2048).length),1);
   const Match=require('../assets/js/match-core.js'),{state,move}=matchFinalMove(Match,'candyland');await install(h,'candyland','childgame.match.candyland.v1',state);
   if(await h.page.evaluate(()=>MatchGame.paused()))await h.page.locator('#pause').click({force:true});
   for(const i of move)await h.page.locator(`[data-cell="${i}"]`).click({force:true});
@@ -99,8 +98,7 @@ test('academy waits for actual explanation audio before automatic progression',{
   await h.page.locator(`[data-action=choose][data-value="${answer}"]`).tap();
   await h.page.waitForFunction(()=>document.getElementById('voice-status')?.textContent==='正在播放…');
   assert.equal(await h.page.evaluate(()=>GameUX.transitioning()),false);
-  await h.page.waitForFunction(()=>GameUX.transitioning(),{},{timeout:25000});
-  assert.equal(await h.page.locator('#voice-status').textContent(),'听完啦，可以再听一次');
+  assert.equal(await h.page.locator('.ux-next').count(),0);
   await h.page.waitForFunction(()=>JSON.parse(localStorage.getItem('childgame.academy.hanzi.v1')).index===1);
  }finally{await h.close();}
 });

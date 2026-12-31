@@ -29,6 +29,17 @@ test('Academy touch flows: both ages, mistakes, explanations, saves, rewards, au
   try{
     const context=await browser.newContext({viewport:{width:1180,height:820},hasTouch:true,serviceWorkers:'block'}),errors=[];
     await context.addInitScript(()=>{window.__clips=[];window.__plays=[];window.__voice=null;const nativePlay=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.__voice=this;window.__clips.push(this.src);const p=nativePlay.call(this);p.then(()=>window.__plays.push(this.src),()=>{});return p;};});
+    // Let real prompt and hint recordings play. Speed up only the explanations
+    // so the full bank exercises the ended event without fixed sleeps.
+    await context.addInitScript(()=>{
+      const play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){
+        const explaining=this.src.endsWith('-explain.mp3');
+        if(explaining)window.lastExplanation=this.src;
+        this.playbackRate=explaining?12:1;
+        return play.call(this);
+      };
+    });
     for(const [id,config] of Object.entries(data).filter(([,config])=>!config.kind)){
       const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));const url=`http://127.0.0.1:${server.address().port}/${sourceEntry(id)}`;
       const saved=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),`childgame.academy.${id}.v1`);
@@ -60,12 +71,11 @@ test('Academy touch flows: both ages, mistakes, explanations, saves, rewards, au
             await page.locator(`[data-action="choose"][data-value="${incorrect}"]`).tap();assert.equal((await saved()).solved,false);assert(await page.locator('.counting').isVisible());
             await page.locator(`[data-action="choose"][data-value="${q.answer}"]`).tap();
           }
-          assert.equal((await saved()).solved,true);assert(await page.locator('.answer-note').isVisible());
-          await page.locator('[data-action="explain"]').tap();assert((await page.evaluate(()=>window.__clips.at(-1))).endsWith(`${q.id}-explain.mp3`));
-          if(i===0){const before=await saved();await page.reload();assert.deepEqual(await saved(),before);assert(await page.locator('.answer-note').isVisible());}
+          await page.waitForFunction(([key,next])=>JSON.parse(localStorage.getItem(key)).index===next,[`childgame.academy.${id}.v1`,i+1],{timeout:4000});
+          assert((await page.evaluate(()=>window.lastExplanation)).endsWith(`${q.id}-explain.mp3`));
+          assert.equal(await page.locator('#next-question,.ux-next').count(),0);
           if(i===1){for(const viewport of [{width:820,height:1180},{width:390,height:844},{width:1180,height:820}]){await page.setViewportSize(viewport);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const bounds=await page.locator('#listen').boundingBox();assert(bounds.height>=44);}
             await page.screenshot({path:path.join(os.tmpdir(),`${id}-${level}.png`),fullPage:true});}
-          await (await uxControl(page,'#next-question')).tap();assert.equal((await saved()).index,i+1);
         }
         assert(await page.locator('#finish-title').isVisible());await page.locator('[data-action="sticker"][data-value="2"]').tap();assert.equal((await saved()).sticker,2);await page.reload();assert.equal(await page.locator('[data-action="sticker"][aria-pressed="true"]').getAttribute('data-value'),'2');
         // Leave an unstarted session for the next age group.

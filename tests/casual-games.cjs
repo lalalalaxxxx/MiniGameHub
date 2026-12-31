@@ -1,5 +1,6 @@
 'use strict';
 const {uxControl}=require('./helpers/game-ux.cjs');
+const {resizeViewport}=require('./helpers/extra-browser.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),os=require('node:os');
 const {chromium,webkit}=require('playwright');
 const {C,brickAim}=require('./helpers/casual');
@@ -62,7 +63,7 @@ test('Casual UI: all controls fit tablet landscape, portrait and phone; start/pa
  try{for(const id of Object.keys(C.META)){
   await install(C.fresh(id,9,37));
   for(const size of [{width:1024,height:650},{width:820,height:560},{width:768,height:500},{width:768,height:1024},{width:390,height:844}]){
-   await page.setViewportSize(size);await page.waitForTimeout(70);
+   await resizeViewport(page,size);
    const report=await page.evaluate(()=>({w:innerWidth,h:innerHeight,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,board:document.querySelector('#board').getBoundingClientRect().toJSON(),bad:[...document.querySelectorAll('button,a,select')].filter(e=>e.getClientRects().length&&!e.closest('[hidden]')).filter(e=>{const r=e.getBoundingClientRect(),side=e.closest('.side')?.getBoundingClientRect();return r.x<0||r.y<0||r.right>innerWidth+1||r.bottom>innerHeight+1||(side&&r.bottom>side.bottom-2);}).map(e=>e.id||e.textContent)}));
    assert(report.sw<=report.w+1&&report.sh<=report.h+1,JSON.stringify(report));assert.deepEqual(report.bad,[],id+' '+size.width+'x'+size.height);assert(report.board.width>240,id+' playable board');
   }
@@ -70,7 +71,7 @@ test('Casual UI: all controls fit tablet landscape, portrait and phone; start/pa
   await page.locator('#pause').tap();const frozen=await snap();await page.waitForTimeout(150);assert.deepEqual(await snap(),frozen);await page.reload();assert.deepEqual(await snap(),frozen);assert(await page.evaluate(()=>CasualGame.paused()));
   await (await uxControl(page,'#resume')).tap();await (await uxControl(page,'#help')).tap();const help=await snap();await page.waitForTimeout(100);assert.deepEqual(await snap(),help);await page.locator('#confirm').tap();
   await (await uxControl(page,'#levels')).selectOption('0');await page.locator('#cancel').tap();assert.equal((await snap()).level,9);await (await uxControl(page,'#levels')).selectOption('0');await page.locator('#confirm').tap();assert.equal((await snap()).level,0);
-  await (await uxControl(page,'#resume')).tap();await (await uxControl(page,'#restart')).tap();await page.locator('#confirm').tap();assert.equal((await snap()).t,0);assert(await page.evaluate(()=>CasualGame.paused()));
+  assert.equal(await page.evaluate(()=>CasualGame.paused()),false,'selected level opens directly');await (await uxControl(page,'#restart')).tap();await page.locator('#confirm').tap();assert.equal((await snap()).t,0);assert(await page.evaluate(()=>CasualGame.paused()));
   await (await uxControl(page,'#resume')).tap();if(await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext))){await page.waitForFunction(()=>document.querySelector('#sound').dataset.audioState==='on');await (await uxControl(page,'#sound')).tap();assert.equal(await page.locator('#sound').getAttribute('data-audio-state'),'off');await (await uxControl(page,'#sound')).tap();await page.waitForFunction(()=>document.querySelector('#sound').dataset.audioState==='on');}
   const dir=path.join(os.tmpdir(),'childgame-casual');fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:path.join(dir,id+'.png')});
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});const hidden=await snap();await page.waitForTimeout(100);assert.deepEqual(await snap(),hidden);assert(!(await page.evaluate(()=>CasualGame.effects().raf)));
@@ -78,18 +79,37 @@ test('Casual UI: all controls fit tablet landscape, portrait and phone; start/pa
  }
  }finally{await h.close();}
 });
-test('Casual UI: complete real opening levels with touch, show results and advance to next level',{timeout:120000},async()=>{
+test('Casual UI: complete real opening levels with touch and play the next level without a second start',{timeout:120000},async()=>{
  const h=await setup(),{page,install,snap,tap,drag}=h;
  try{for(const id of Object.keys(C.META)){
   if(id==='goldminer'){await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));}
   await install(C.fresh(id,0,37));await (await uxControl(page,'#resume')).tap({force:id==='goldminer'});
-  if(id==='bubblepop'){for(let i=0;i<24&&(await snap()).phase==='playing';i++){await tap(C.hint(await snap()));await page.waitForFunction(()=>!CasualGame.snapshot().shot);}}
-  else if(id==='brickball'){await page.locator('#secondary').tap();for(let i=0;i<12&&(await snap()).phase==='playing';i++){await tap(brickAim(await snap()));await page.waitForFunction(()=>!CasualGame.snapshot().volley,{},{timeout:16000});}}
+  await page.evaluate(()=>{
+    window.endOfOpening={};
+    function observe(){
+      const s=CasualGame.snapshot(),end=window.endOfOpening;
+      if(s.level===1){end.arrival=performance.now();return;}
+      if(s.phase==='won'){
+        if(!end.won){end.won=s;end.time=performance.now();}
+        if(!document.getElementById('overlay').hidden)end.interrupted=true;
+      }
+      requestAnimationFrame(observe);
+    }
+    requestAnimationFrame(observe);
+  });
+  if(id==='bubblepop'){for(let i=0;i<24&&(await snap()).phase==='playing'&&(await snap()).level===0;i++){await tap(C.hint(await snap()));await page.waitForFunction(()=>!CasualGame.snapshot().shot);}}
+  else if(id==='brickball'){await page.locator('#secondary').tap();for(let i=0;i<12&&(await snap()).phase==='playing'&&(await snap()).level===0;i++){await tap(brickAim(await snap()));await page.waitForFunction(()=>!CasualGame.snapshot().volley,{},{timeout:16000});}}
   else if(id==='goldminer')await completeMiner(h);
   else if(id==='ropefeast')await drag({x:270,y:230},{x:460,y:230});
   else await tap({x:155,y:145});
-  await h.result();assert((await snap()).score>0);await h.capture(id+'-result');
-  await (await uxControl(page,'#resume')).tap();assert.equal((await snap()).level,1);assert.equal((await snap()).phase,'playing');await page.waitForTimeout(150);assert(!(await page.locator('#overlay').isVisible()),id+' next level stays playable');console.log('PASS UI completion '+id);
+  await page.waitForFunction(()=>window.endOfOpening.arrival,null,{timeout:20000});
+  const end=await page.evaluate(()=>window.endOfOpening);
+  assert(end.won.score>0);assert(!end.interrupted,id+' never prompts between levels');
+  assert(end.arrival-end.time<700,id+' arrives quickly');
+  await h.capture(id+'-next');
+  assert.equal((await snap()).level,1);assert.equal((await snap()).phase,'playing');
+  assert(!await page.evaluate(()=>CasualGame.paused()));
+  assert(!(await page.locator('#overlay').isVisible()),id+' next level stays playable');console.log('PASS UI completion '+id);
  }
  }finally{await h.close();}
 });
@@ -107,10 +127,10 @@ test('Casual UI: primary touch ownership, cancelled swipe, atomic undo, midshot 
  }finally{await h.close();}
 });
 
-test('Casual UI: win celebration settles, reduced motion omits fragments, loss/reload never strand results',{timeout:30000},async()=>{
+test('Casual UI: cancelled wins remain resumable, reduced motion omits fragments, loss/reload never strand results',{timeout:30000},async()=>{
  const h=await setup(),{page,install,snap}=h;
  try{
-  async function observe(){await page.evaluate(()=>{window.casualOutcome={terminal:null,maxParticles:0,maxRopeBits:0};function watch(){const s=CasualGame.snapshot(),fx=CasualGame.effects();casualOutcome.maxParticles=Math.max(casualOutcome.maxParticles,fx.particles);casualOutcome.maxRopeBits=Math.max(casualOutcome.maxRopeBits,fx.ropeBits);if(s.phase!=='playing'){casualOutcome.terminal={phase:s.phase,hidden:document.querySelector('#overlay').hidden};return;}requestAnimationFrame(watch);}requestAnimationFrame(watch);});}
+  async function observe(){await page.evaluate(()=>{window.casualOutcome={terminal:null,maxParticles:0,maxRopeBits:0};function watch(){const s=CasualGame.snapshot(),fx=CasualGame.effects();casualOutcome.maxParticles=Math.max(casualOutcome.maxParticles,fx.particles);casualOutcome.maxRopeBits=Math.max(casualOutcome.maxRopeBits,fx.ropeBits);if(s.phase!=='playing'){casualOutcome.terminal={phase:s.phase,hidden:document.querySelector('#overlay').hidden};if(s.phase==='won')GameUX.cancelNext();return;}requestAnimationFrame(watch);}requestAnimationFrame(watch);});}
   for(const reducedMotion of ['no-preference','reduce']){
    await page.emulateMedia({reducedMotion});await install(C.fresh('ropefeast',0,37));await observe();await (await uxControl(page,'#resume')).tap();await h.drag({x:270,y:230},{x:460,y:230});if(reducedMotion==='no-preference'){await page.waitForFunction(()=>CasualGame.snapshot().phase==='won');await h.capture('ropefeast-celebration');}await h.result();
    const seen=await page.evaluate(()=>casualOutcome);assert.equal(seen.terminal.phase,'won');assert(seen.terminal.hidden,'completion gives the celebration a visible frame before results');
@@ -127,7 +147,7 @@ test('Casual UI: large bursts and 30-ball volleys keep bounded effects and stead
   for(const id of ['bubblepop','brickball']){
    const s=C.fresh(id,9,37);if(id==='bubblepop'){s.bubbles.forEach(b=>b.color=0);s.color=0;}else s.ballCount=30;
    await install(s);await (await uxControl(page,'#resume')).tap();await page.evaluate(()=>{window.samples=[];window.nodes=[...document.querySelectorAll('#mechanisms button')];window.sampling=true;let last=performance.now();function frame(t){if(!sampling)return;samples.push(t-last);last=t;requestAnimationFrame(frame);}requestAnimationFrame(frame);});
-   await h.tap({x:360,y:100});if(id==='bubblepop')await page.waitForFunction(()=>CasualGame.snapshot().phase==='won');await page.waitForTimeout(2500);
+   await h.tap({x:360,y:100});if(id==='bubblepop')await page.waitForFunction(()=>CasualGame.snapshot().level===10);await page.waitForTimeout(2500);
    const report=await page.evaluate(()=>{sampling=false;return{frames:samples.sort((a,b)=>a-b),effects:CasualGame.effects(),stable:nodes.every((el,i)=>el===document.querySelectorAll('#mechanisms button')[i])};});
    const p95=report.frames[Math.floor(report.frames.length*.95)];assert(report.frames.length>30);assert(p95<120,`${id}: p95 ${p95}ms`);assert(report.stable);assert(report.effects.particles<=150&&report.effects.ghosts<=80&&report.effects.rings<=18);console.log(`${id} ${h.engine===chromium?'4x CPU':'WebKit'}: p95 ${p95.toFixed(1)}ms`);
   }

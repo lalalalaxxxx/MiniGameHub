@@ -99,7 +99,34 @@
     if(e.label)emit(labels,{x,y,text:e.label,color,life:.8},14);if(e.message)speak(e.message);
     const name=e.type==='burst'?'clear':e.type;audio.effect(name,{volume:name==='hit'?.17:name==='shoot'?.2:.38,rate:e.rate||1});
   }}
-  function ended(previous){if(previous!=='playing'||s.phase==='playing')return;resultAt=time+(reduced.matches?.15:s.phase==='won'?1:.35);audio.effect(s.phase==='won'?'finish':'over',{volume:.42});if(s.phase==='won'){Stamps.earn(s.level);emit(labels,{x:360,y:245,text:'★  好棒呀！  ★',color:'#edbb55',life:.95},14);if(!reduced.matches)for(let i=0;i<36;i++){const a=i*Math.PI/18;emit(particles,{x:360,y:340,vx:Math.cos(a)*180,vy:Math.sin(a)*170-100,color:['#e9ae66','#7abca7','#d794af','#80afd0'][i%4],star:i%3===0,life:.9},160);}}releaseHeld();save();markLevel(s.level);status();if(s.phase==='won'&&s.level+1<G.levels){const won=s;GameUX.queueNext({button:$('resume'),host:$('overlay'),valid:()=>s===won&&!paused,next:start});}}
+  function ended(previous){
+    if(previous!=='playing'||s.phase==='playing')return;
+    const won=s.phase==='won',advance=won&&s.level+1<G.levels;
+    resultAt=advance?0:time+(reduced.matches?.15:won?1:.35);
+    audio.effect(won?'finish':'over',{volume:.42});
+    if(won){
+      Stamps.earn(s.level);
+      if(!advance){
+        emit(labels,{x:360,y:245,text:'★  好棒呀！  ★',color:'#edbb55',life:.95},14);
+        if(!reduced.matches)for(let i=0;i<36;i++){
+          const a=i*Math.PI/18;
+          emit(particles,{x:360,y:340,vx:Math.cos(a)*180,vy:Math.sin(a)*170-100,color:['#e9ae66','#7abca7','#d794af','#80afd0'][i%4],life:.9},160);
+        }
+      }
+    }
+    releaseHeld();
+    save();
+    markLevel(s.level);
+    if(advance){
+      const winner=s;
+      GameUX.queueNext({
+        next:start,
+        valid:()=>s===winner&&s.phase==='won'&&!paused,
+        onCancel:()=>{if(s===winner)status();}
+      });
+    }
+    status();
+  }
   function action(type,p={},rememberAction=true){if(paused||s.phase!=='playing')return false;const old=s.phase,before=rememberAction?clone(s):null;const result=G.act(s,type,p)||{};fx(result.events);if(result.ok){remember(before);hint=null;if(rememberAction)save();}ended(old);if(type!=='pointermove')status();wake();return !!result.ok;}
   function controls(){if(updatingControls)return;updatingControls=true;const all=G.controls(s)||[],active=touchGame&&(id!=='buildracer'||s.mode==='run');
     if(active!==touchActive){touchActive=active;releaseHeld();document.body.classList.toggle('touch-game',active);}
@@ -113,7 +140,7 @@
     const mark='第 '+(s.level+1)+' 关 / '+G.levels;
     if(heading&&heading.textContent!==mark)heading.textContent=mark;
     $('overlay').classList.toggle('preview',paused&&s.phase==='playing');$('hint').disabled=paused||s.phase!=='playing';$('undo').disabled=paused||(!history.length&&(routeUndo?(s.phase!=='playing'||(G.controls(s).find(c=>c.id==='back')?.disabled??true)):true));if(routeUndo)text('undo',id==='boxtrail'?'退一步':'退一条线');controls();
-    const end=s.phase!=='playing';$('overlay').hidden=!paused&&(!end||time<resultAt);text('overlay-title',end?(s.phase==='won'?'这一关完成啦！':'再试一次吧！'):started?'休息一下':G.meta.title);text('overlay-text',end?(s.phase==='won'?`${'★'.repeat(s.stars)}${'☆'.repeat(3-s.stars)} · ${s.level+1===G.levels?'所有关卡都能反复挑战。':'准备去下一关！'}`:'换个策略再试试，也可以撤销最近的操作。'):touchActive?touchHelp[id]:G.meta.blurb);text('resume',end?(s.phase==='won'&&s.level+1<G.levels?'下一关':'再玩一次'):started?'继续游戏':'开始游戏');$('retry').hidden=!end||s.phase!=='won';text('best',`本关记录 ${'★'.repeat(bests[s.level]||0)}${'☆'.repeat(3-(bests[s.level]||0))} · ${G.levels} 个关卡`);
+    const end=s.phase!=='playing';$('overlay').hidden=!paused&&(!end||time<resultAt||GameUX.transitioning());text('overlay-title',end?(s.phase==='won'?'这一关完成啦！':'再试一次吧！'):started?'休息一下':G.meta.title);text('overlay-text',end?(s.phase==='won'?`${'★'.repeat(s.stars)}${'☆'.repeat(3-s.stars)} · ${s.level+1===G.levels?'所有关卡都能反复挑战。':'准备去下一关！'}`:'换个策略再试试，也可以撤销最近的操作。'):touchActive?touchHelp[id]:G.meta.blurb);text('resume',end?(s.phase==='won'&&s.level+1<G.levels?'下一关':'再玩一次'):started?'继续游戏':'开始游戏');$('retry').hidden=!end||s.phase!=='won';text('best',`本关记录 ${'★'.repeat(bests[s.level]||0)}${'☆'.repeat(3-(bests[s.level]||0))} · ${G.levels} 个关卡`);
   }
   function star(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,d=i%2?r*.45:r;i?ctx.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d):ctx.moveTo(x+Math.cos(a)*d,y+Math.sin(a)*d);}ctx.closePath();ctx.fill();}
   function draw(dt=0){if(!canvas.width||ctx.isContextLost?.())return;ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.globalAlpha=1;ctx.fillStyle='#edf4e4';ctx.fillRect(0,0,W,H);ctx.save();if(!reduced.matches&&time<shakeUntil){const n=(shakeUntil-time)*10;ctx.translate(Math.sin(time*73)*n,Math.cos(time*83)*n);}G.draw(ctx,s,{time,dt,reduced:reduced.matches,pointer,hint});ctx.restore();
@@ -140,17 +167,26 @@
   function releaseHeld(){const old=inputActions();sources.clear();for(const a of old)G.act(s,a,{pressed:false});touch?.reset();G.act(s,'pointercancel',pointer?{...pointer.target,start:pointer.start,path:pointer.path}:{});pointer=null;gestureBefore=null;remember(heldBefore);heldBefore=null;}
   function start(){
     if(s.phase!=='playing'){
-      const next=s.phase==='won'&&s.level+1<G.levels?s.level+1:s.level;
-      const carry=id==='buildracer'?s.parts.slice():null;
-      const previous=next!==s.level?readSlot(next):null;
-      reset(next,previous);
-      if(carry&&!previous){s.parts=carry;s.note='已保留上次的小车，可以直接出发或继续改装。';save();}
-    }paused=false;started=true;audio.unlock();audio.sync();status();wake();}
+      const advance=s.phase==='won'&&s.level+1<G.levels;
+      const next=advance?s.level+1:s.level;
+      const previous=advance?readSlot(next):null;
+      const carry=id==='buildracer'&&!previous?s.parts.slice():null;
+      reset(next,previous,{playing:true,carry,advance});
+    }
+    paused=false;started=true;audio.unlock();audio.sync();status();wake();
+  }
   function pause(){GameUX.cancelNext();cancelAnimationFrame(raf);raf=0;clearIdleTimers();releaseHeld();paused=true;audio.sync();status();save();draw();}
-  function reset(level,previous=null){GameUX.cancelNext();clearIdleTimers();releaseHeld();
+  function reset(level,previous=null,{playing=false,carry,advance=false}={}){GameUX.cancelNext();clearIdleTimers();releaseHeld();
     s=previous?.state||fresh(level);history=previous?.history||[];
     if(previous)clearInput(s);
-    hint=null;paused=true;started=!!previous;time=0;acc=0;resultAt=0;shakeUntil=0;messageUntil=0;for(const list of [particles,rings,labels])list.length=0;status();
+    else if(carry){
+      s.parts=carry;
+      // An existing car can continue straight onto the new track. A parked
+      // attempt always wins, including a half-built car or a moving one.
+      if(advance&&!G.check(s))G.act(s,'start');
+      else s.note='已保留上次的小车，可以直接出发或继续改装。';
+    }
+    hint=null;paused=!playing;started=playing||!!previous;time=0;acc=0;resultAt=0;shakeUntil=0;messageUntil=0;for(const list of [particles,rings,labels])list.length=0;status();
     if(save())try{localStorage.removeItem(slot(level));}catch{}
     fit();
   }
@@ -175,8 +211,7 @@
   document.addEventListener('keyup',e=>{const source=`key:${e.code}`;if(!sources.has(source))return;e.preventDefault();setInput(source,[]);status();});
   $('resume').onclick=start;$('retry').onclick=()=>{
     const carry=id==='buildracer'?s.parts.slice():null;
-    reset(s.level);
-    if(carry){s.parts=carry;save();}
+    reset(s.level,null,{playing:true,carry});
     start();
   };$('pause').onclick=()=>paused?chooseLevel():pause();$('undo').onclick=undo;$('hint').onclick=()=>{hint=G.hint(s);speak(typeof hint==='string'?hint:hint?.text||'仔细观察，再试试另一种顺序。',8);wake();};
   $('levels').onchange=()=>{const level=Number($('levels').value);dialog('去第 '+(level+1)+' 关？','本关进度和星星会保留，随时可以回来。',()=>goTo(level,false));$('levels').value=s.level;};$('restart').onclick=()=>dialog('重新开始这一关？','本关进度将重置，已得到的星星记录会保留。',()=>reset(s.level));$('help').onclick=()=>dialog('怎么玩',instructions+'\n\n暂停、切到后台都不会消耗时间。刷新后点击继续；可以撤销最近三次操作，或重试这一关。',null);$('cancel').onclick=()=>closeDialog(false);$('confirm').onclick=()=>closeDialog(true);$('dialog').addEventListener('cancel',e=>{e.preventDefault();closeDialog(false);});

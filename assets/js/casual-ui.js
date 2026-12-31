@@ -75,7 +75,7 @@
     if(e.type==='cut'){emit(rings,{x:e.x,y:e.y,color:'#fff4c7',life:.3},18);if(!reduced.matches)emit(ropeBits,{...e,life:.55},8);audio.effect('rotate',{volume:.38});}
     if(['lever','swap','pop','land'].includes(e.type))audio.effect(e.type==='lever'&&id==='ropefeast'?'move':'drop',{volume:.35});
     if(e.type==='power'){audio.effect('merge',{volume:.45});announce(id==='goldminer'?'加速收钩！':'彩虹泡泡准备好啦！');}
-    if(e.type==='win'||e.type==='lose'){winAt=vt;resultAt=vt+(reduced.matches?.15:e.type==='win'?1.05:.35);if(e.type==='win'){Stamps.earn(s.level);if(!reduced.matches)for(let i=0;i<40;i++){const a=i*Math.PI*2/40;emit(particles,{x:360,y:id==='ropefeast'?690:330,vx:Math.cos(a)*180,vy:Math.sin(a)*200-130,color:colors[i%colors.length],star:i%3===0,life:1},150);}emit(labels,{x:360,y:250,text:'★  好棒呀！  ★',color:'#ffe7a2',life:1},12);}audio.effect(e.type==='win'?'finish':'over',{volume:.42});save();if(e.type==='win')$('levels').options[s.level].textContent='第 '+(s.level+1)+' 关　'+'★'.repeat(bests[s.level]);if(e.type==='win'&&s.level<C.LEVELS-1){const won=s;GameUX.queueNext({button:$('resume'),host:$('overlay'),valid:()=>s===won&&!paused,next:start});}}
+    if(e.type==='win'||e.type==='lose'){winAt=vt;resultAt=vt+(reduced.matches ? .05 : e.type==='win' ? .12 : .35);if(e.type==='win'){Stamps.earn(s.level);if(!reduced.matches)for(let i=0;i<40;i++){const a=i*Math.PI*2/40;emit(particles,{x:360,y:id==='ropefeast'?690:330,vx:Math.cos(a)*180,vy:Math.sin(a)*200-130,color:colors[i%colors.length],star:i%3===0,life:1},150);}emit(labels,{x:360,y:250,text:'★  好棒呀！  ★',color:'#ffe7a2',life:1},12);}audio.effect(e.type==='win'?'finish':'over',{volume:.42});save();if(e.type==='win')$('levels').options[s.level].textContent='第 '+(s.level+1)+' 关　'+'★'.repeat(bests[s.level]);if(e.type==='win'&&s.level<C.LEVELS-1){const won=s;GameUX.queueNext({valid:()=>s===won&&!paused&&s.phase==='won',next:start,onCancel:()=>{if(s===won){resultAt=vt;status();}}});}}
   }if(r.events.length)status();}
   function act(type,p={},undoable=true){if(paused||s.phase!=='playing')return false;const before=undoable?C.clone(s):null,r=C.act(s,type,p);if(r.ok){if(before){history.push(before);if(history.length>3)history.shift();}hint=null;consume(r);status();save();wake();}return r.ok;}
   function movingLift(){const l=levelLayout?.lift;return !!(l&&s.riding&&Math.abs(s.liftY-(s.switches[l.key]?l.top:l.bottom))>1);}
@@ -100,7 +100,7 @@
     text('primary',p.primary);text('secondary',p.secondary);text('pause',paused?(started?'继续':'开始'):'暂停');$('primary').disabled=paused||s.phase!=='playing';$('secondary').disabled=paused||s.phase!=='playing';$('undo').disabled=paused||!history.length;$('undo').hidden=paused;$('hint').disabled=paused||s.phase!=='playing';
     if(id==='goldminer'){$('primary').disabled||=s.hook.mode==='out'||s.hook.mode==='back'&&(!s.boosts||s.hook.fast);$('secondary').disabled||=!s.hook.item||!s.discards;}
     if(id==='bubblepop'){$('primary').disabled||=!!s.shot;$('secondary').disabled||=!!s.shot;}
-    const ended=s.phase!=='playing';$('overlay').hidden=!paused&&(!ended||vt<resultAt);$('pause').hidden=paused||ended;text('overlay-title',ended?(s.phase==='won'?'这一关完成啦！':'再试一次吧！'):started?'休息一下':M.title);
+    const ended=s.phase!=='playing';$('overlay').hidden=!paused&&(!ended||vt<resultAt||GameUX.transitioning());$('pause').hidden=paused||ended;text('overlay-title',ended?(s.phase==='won'?'这一关完成啦！':'再试一次吧！'):started?'休息一下':M.title);
     text('overlay-text',ended?(s.phase==='won'?`${'★'.repeat(s.stars)}${'☆'.repeat(3-s.stars)}\n${s.level===C.LEVELS-1?'全部关卡都可以反复挑战，试试收齐星星！':'继续出发，下一关有新的挑战。'}`:'换个角度或顺序，再试一次。也可以用撤销回到上一操作。'):(s.tip||M.note));
     text('resume',ended?(s.phase==='won'&&s.level<C.LEVELS-1?'下一关':'再玩一次'):started?'继续游戏':'开始游戏');$('retry').hidden=!ended||s.phase!=='won';text('best',`本关记录 ${'★'.repeat(Number(bests[s.level])||0)}${'☆'.repeat(3-(Number(bests[s.level])||0))} · ${C.LEVELS} 个关卡`);mechanisms();
   }
@@ -273,7 +273,7 @@
   $('resume').onclick=start;$('retry').onclick=()=>{reset(s.level);start();};$('primary').onclick=primary;$('secondary').onclick=secondary;$('pause').onclick=()=>paused?start():pause();$('undo').onclick=undo;$('hint').onclick=showHint;
   $('levels').onchange=()=>{const level=Number($('levels').value);
     if(!started||s.phase!=='playing'){reset(level);start();return;}
-    dialog('去另一关？','当前关卡会重新开始，已经得到的星星会保留。',()=>reset(level));$('levels').value=s.level;};
+    dialog('去另一关？','当前关卡会重新开始，已经得到的星星会保留。',()=>{reset(level);start();});$('levels').value=s.level;};
   $('restart').onclick=()=>dialog('重新开始这一关？','本关进度将重置，已经得到的星星记录会保留。',()=>reset(s.level));
   $('help').onclick=()=>dialog('怎么玩',M.note+'\n\n'+(s.tip||'')+'\n\n'+({bubblepop:'可以交换当前球和下一颗球。彩虹泡泡会选择接触到的同色群。手机上点发射台右边的下一颗也能换球。',brickball:'一轮结束后砖块会下移，并自动补充下一排。碰到 +1 收集更多小球；加速不改变规则，收回会提前结束本轮。',goldminer:'大金块很值钱但比较重。快速收钩和放下重物各有两次机会；放下的物品不计金币。',ropefeast:'手指划过绳子即可剪断；直接点泡泡可以戳破。泡泡会向上浮；风扇会持续把糖果吹向一边，注意开关时机。',snailquest:'蜗牛遇到缺口或关着的门会等你。站到升降台中央后，再升起平台。同一个开关可能让一座桥打开、另一座关闭。'}[id])+'\n\n暂停、切到后台都不会扣时间。刷新后点击继续。每关可随时重试，也可以撤销最近三次操作。',null);
   $('cancel').onclick=()=>closeDialog(false);$('confirm').onclick=()=>closeDialog(true);$('dialog').addEventListener('cancel',e=>{e.preventDefault();closeDialog(false);});

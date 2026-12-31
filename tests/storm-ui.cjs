@@ -185,10 +185,11 @@ test(
       const fire = await p.locator('#fire').boundingBox();
       await p.mouse.move(fire.x + 30, fire.y + 30);
       await p.mouse.down();
-      await p.waitForSelector('[data-do=next]', { timeout: 7000 });
+      await p.waitForFunction(()=>GameUX.transitioning(),null,{timeout:7000});
+      assert.equal(await p.locator('[data-do=next]').count(),0);
       await p.mouse.up();
       assert.equal(await p.evaluate(() => Stamps.info('storm').count), 1);
-      await p.locator('[data-do=next]').tap();
+      await p.waitForFunction(()=>!GameUX.transitioning());
       assert.equal((await snap(p)).level, 1);
       await p.reload();
       await ready(p);

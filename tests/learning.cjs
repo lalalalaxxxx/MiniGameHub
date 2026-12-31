@@ -52,12 +52,12 @@ test('all ten learning games complete all three difficulty levels through their 
         if(id==='pipes'){for(let i=0;i<m.solution.length;i++){if(!m.solution[i])continue;for(let k=0;(await model()).cells[i]!==m.solution[i]&&k<4;k++)await act('rotate',i);}}
         if(id==='tangram'){for(let i=0;i<7;i++){await act('select',i);const target=C.tangrams[l].slots[i][2];for(let k=0;(await model()).rotation[i]!==target&&k<8;k++)await act('rotate');await act('place',i);assert.equal((await model()).placed[i],i);}}
         if(id==='market'){for(const item of m.list)for(let n=0;n<item.quantity;n++)await act('add',item.id);await act('checkout');if(l===1){await act('pay');assert(!(await model()).done);const total=C.foods.reduce((s,f)=>s+((m.list.find(x=>x.id===f.id)?.quantity||0)*f.price),0);let rest=total;for(const coin of [5,2,1])while(rest>=coin){await act('coin',coin);rest-=coin;}await act('pay');}if(l===2){const total=m.list.reduce((s,x)=>s+C.foods.find(f=>f.id===x.id).price*x.quantity,0);await act('change',30-total);}}
-        if(id==='robot'){const code=robotCode(m.map);for(const cmd of code)await act('command',cmd);await act('run');await idle();assert((await model()).result.ok);}
+        if(id==='robot'){const code=robotCode(m.map);for(const cmd of code)await act('command',cmd);await act('run');await idle();}
         if(id==='bento'){await act('check');assert(!(await model()).done);for(const [kind,n] of Object.entries(m.target)){const food={fruit:'apple',veg:'carrot',grain:'rice',protein:'egg'}[kind];for(let i=0;i<n;i++)await act('add',food);}await act('check');}
-        if(id==='shadow'){for(let round=0;round<6;round++){const q=C.detective(l,await page.evaluate(()=>LearningApp.seed),round);await act('answer',q.target.id);if(round<5)await act('next');}}
-        if(id==='patterns'){for(let round=0;round<6;round++){const q=C.pattern(l,await page.evaluate(()=>LearningApp.seed),round);await act('answer',q.answer);if(round<5)await act('next');}}
+        if(id==='shadow'){for(let round=0;round<6;round++){const q=C.detective(l,await page.evaluate(()=>LearningApp.seed),round);await act('answer',q.target.id);if(round<5)await page.waitForFunction(n=>LearningApp.model.round===n,round+1,{timeout:1300});}}
+        if(id==='patterns'){for(let round=0;round<6;round++){const q=C.pattern(l,await page.evaluate(()=>LearningApp.seed),round);await act('answer',q.answer);if(round<5)await page.waitForFunction(n=>LearningApp.model.round===n,round+1,{timeout:1300});}}
         if(id==='memory'){const a=0,b=m.cards.findIndex(x=>x.pair!==m.cards[0].pair);await act('flip',a);await act('flip',b);await page.waitForFunction(()=>LearningApp.model.open.length===0);for(const pair of [...new Set(m.cards.map(x=>x.pair))])for(let i=0;i<m.cards.length;i++)if(m.cards[i].pair===pair)await act('flip',i);}
-        if(id==='bridge'){await act('test');await idle();assert(!(await model()).result.ok);for(let i=0;i<m.map.n;i++)await act('deck',i);for(const i of m.map.foundations)await act('support',i);await act('test');await idle();assert((await model()).result.ok);}
+        if(id==='bridge'){await act('test');await idle();assert(!(await model()).result.ok);for(let i=0;i<m.map.n;i++)await act('deck',i);for(const i of m.map.foundations)await act('support',i);await act('test');await idle();}
         if(id==='rhythm'){
           if(l===0){await act('mode','free');for(let empty=0;empty<2;empty++){await act('record');await act('record');assert(!await page.evaluate(()=>LearningApp.transient.recording));}await act('record');await act('pad',0);await page.waitForTimeout(90);await act('pad',1);await act('pad',2);await act('record');assert.equal((await model()).recording.length,3);assert((await model()).recording[1].time>(await model()).recording[0].time);await page.reload();assert.equal((await model()).recording.length,3);await act('play');await idle();await act('mode','learn');}
           if(l===0){
@@ -66,26 +66,25 @@ test('all ten learning games complete all three difficulty levels through their 
           }
           await act('listen');await idle();for(const pad of m.sequence)await act('pad',pad);
         }
-        assert(await page.locator('#success').isVisible(),`${id} level ${l} completes`);
-        if(l===2&&['robot','bridge'].includes(id)){await act(id==='robot'?'run':'test');await idle();assert(await page.locator('#success').isVisible(),'replaying the same successful animation finishes cleanly');}
-        if(l===0){await page.locator('#undo').tap();assert(await page.locator('#success').isHidden());await page.reload();assert(await page.locator('#success').isHidden());
-          // Redo the final action through the actual interface.
-          if(id==='pipes'){const now=await model(),i=now.cells.findIndex((v,i)=>now.solution[i]&&v!==now.solution[i]);await act('rotate',i);}
-          if(id==='tangram')await act('place',6);
-          if(id==='market')await act('checkout');if(id==='robot'){await act('run');await idle();}if(id==='bento')await act('check');
-          if(id==='shadow')await act('answer',C.detective(l,await page.evaluate(()=>LearningApp.seed),5).target.id);
-          if(id==='patterns')await act('answer',C.pattern(l,await page.evaluate(()=>LearningApp.seed),5).answer);
-          if(id==='memory'){const now=await model(),last=now.cards.findIndex((_,i)=>!now.matched.includes(i)&&!now.open.includes(i));await act('flip',last);}
-          if(id==='bridge'){await act('test');await idle();}if(id==='rhythm')await act('pad',m.sequence.at(-1));
+        const hasSix=['pipes','bridge','memory','rhythm','tangram','market','robot'].includes(id);
+        if(l<2||hasSix){
+          await page.waitForFunction(n=>LearningApp.level===n,l+1,{timeout:1800});
+          assert(await page.locator('#success').isHidden());
+          assert.equal(await page.locator('.ux-next').count(),0);
+          const after=await model();
+          await page.reload();
+          assert.equal(await page.evaluate(()=>LearningApp.level),l+1);
+          assert.deepEqual(await model(),after);
+        }else{
           assert(await page.locator('#success').isVisible());
+          assert(!await page.evaluate(()=>GameUX.transitioning()));
         }
-        if(l<2)await (await uxControl(page,'#next')).tap();
       }
       await page.screenshot({path:path.join(os.tmpdir(),`learning-${id}.png`),fullPage:true});
       for(const size of [{width:820,height:1180},{width:390,height:844}]){await page.setViewportSize(size);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${id} has no horizontal overflow`);}
       await (await uxControl(page,'#restart')).tap();assert(await page.locator('#success').isHidden());
       const clean=await model();
-      if(id==='pipes')await act('rotate',0);else if(id==='tangram')await act('rotate');else if(id==='market')await act('add',clean.list[0].id);else if(id==='robot')await act('command','left');else if(id==='bento')await act('add','apple');else if(id==='shadow'){const q=C.detective(2,await page.evaluate(()=>LearningApp.seed),0);await act('answer',q.target.id);}else if(id==='patterns'){const q=C.pattern(2,await page.evaluate(()=>LearningApp.seed),0);await act('answer',q.answer);}else if(id==='memory')await act('flip',0);else if(id==='bridge')await act('deck',0);else await act('pad',clean.sequence[0]);
+      if(id==='pipes')await act('rotate',0);else if(id==='tangram')await act('rotate');else if(id==='market')await act('add',clean.list[0].id);else if(id==='robot')await act('command','left');else if(id==='bento')await act('add','apple');else if(id==='shadow'){const q=C.detective(2,await page.evaluate(()=>LearningApp.seed),0);await act('answer',q.options.find(x=>x.id!==q.target.id).id);}else if(id==='patterns'){const q=C.pattern(2,await page.evaluate(()=>LearningApp.seed),0);await act('answer',q.options.find(x=>x!==q.answer));}else if(id==='memory')await act('flip',0);else if(id==='bridge')await act('deck',0);else await act('pad',clean.sequence[0]);
       const unfinished=await model();await (await uxControl(page,'#restart')).tap();assert(await page.locator('#dialog').evaluate(e=>e.open));await page.locator('#cancel').tap();assert.deepEqual(await model(),unfinished);await (await uxControl(page,'#restart')).tap();await page.locator('#confirm').tap();assert(await page.locator('#success').isHidden());
       await page.evaluate(id=>localStorage.setItem('childgame.learning.'+id+'.v1','{"level":99,"seed":"bad","actions":[null]}'),id);await page.reload();assert.equal(await page.evaluate(()=>LearningApp.level),0);
       assert.deepEqual(errors,[]);

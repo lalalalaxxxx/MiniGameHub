@@ -88,8 +88,8 @@
     $('apply').hidden = m === 'lab' || r.won || !r.mixed;
     $('apply').disabled = !r.mixed || done;
     $('apply').textContent = m === 'detective' ? '🔍 验证我的配方' : m === 'town' ? '✦ 给选中的物件上色' : '✦ 用这个颜色';
-    $('next').hidden = !r.won;
-    $('next').textContent = r.level === C.modes[m].count - 1 ? '完成啦！再玩一遍 ↻' : { shop: '下一位小客人 →', town: '去下一个小镇 →', detective: '下一个颜色谜题 →', shades: '下一个调色挑战 →' }[m];
+    $('next').hidden = !r.won || r.level !== C.modes[m].count - 1;
+    $('next').textContent = '完成啦！再玩一遍 ↻';
     $('feedback').textContent = message || defaultMessage();
     $('feedback').classList.toggle('success', r.won || r.mixed && C.matches(state));
     $('book-count').textContent = Object.keys(state.book).length;
@@ -100,7 +100,7 @@
   }
   function changeMode(mode) {
     if (!Object.hasOwn(C.modes, mode)) return;
-    cancelDrag(); GameUX.cancelNext(); stopVoice(); state.mode = mode; message = ''; render(); save(); speak(narration());
+    cancelDrag(); GameUX.cancelNext(); stopVoice(); state.mode = mode; C.next(state); message = ''; render(); save(); speak(narration());
   }
   function add(color) {
     if (document.hidden || document.querySelector('dialog[open]')) return;
@@ -133,18 +133,11 @@
       C.selectPatch(state,nextPatch);
       message='上色成功！已选好下一件物品。';
     }
-    render(); save(); audio.effect('finish'); speak('success');
-    if (round().won && round().level < C.modes[state.mode].count - 1) {
-      const mode = state.mode, level = round().level;
-      const advance = () => {
-        // A slow load or a long narration must finish before moving to the next task.
-        if (state.sound && !voice.paused && !voice.ended) queue(1000);
-        else next();
-      };
-      const queue = delay => GameUX.queueNext({ next: advance, valid: () => !document.hidden && state.mode === mode && round().level === level && round().won,
-        host: $('transition'), button: $('next'), delay, text: '欣赏一下，马上开始新任务…' });
-      queue(6500);
-    }
+    // Commit the next assignment together with the completed one. Only a
+    // finished campaign has a result screen or a congratulatory recording.
+    const advanced=C.next(state);
+    render(); save(); audio.effect(advanced?'collect':'finish');
+    speak(round().won?'success':narration());
   }
   function collection() {
     $('collection').innerHTML = Object.entries(C.colors).map(([id, color]) => {
@@ -240,5 +233,6 @@
   document.addEventListener('visibilitychange', () => { document.body.classList.toggle('sleeping', document.hidden); if (document.hidden) suspend(); });
   window.addEventListener('pagehide', suspend); window.addEventListener('blur', suspend); window.addEventListener('resize', cancelDrag);
   window.ColorGame = { snapshot: () => JSON.parse(JSON.stringify(state)) };
+  if(C.next(state))save();
   render();
 })();

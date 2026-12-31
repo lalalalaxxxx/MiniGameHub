@@ -1,4 +1,5 @@
 'use strict';
+const {pauseAfterWin}=require('./helpers/extra-transition.cjs');
 const {uxControl}=require('./helpers/game-ux.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {setup}=require('./helpers/extra-browser.cjs'),{zumaTurn,slingTurn,bomberTurn}=require('./helpers/extra-arcade.js');
@@ -7,6 +8,7 @@ for(const id of ['zumapath','slingblocks','bombergarden','tankguard'])test('Extr
  const h=await setup(),{page,install,snap}=h,G=require('../assets/js/extras/'+id+'.js');
  try{
   await install(G.create(0,37));await (await uxControl(page,'#resume')).tap();
+  await pauseAfterWin(page);
   if(id==='zumapath'){
    for(let i=0;i<65&&(await snap()).phase==='playing';i++){
     const s=await snap(),turn=zumaTurn(G,s);if(!turn){await page.waitForTimeout(700);continue;}

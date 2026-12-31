@@ -5,50 +5,35 @@
   let menu, more, menuHooks = null, fallbackResume = null, pending = null, timer = 0;
   const editable = target => target instanceof Element && target.closest('input,textarea,[contenteditable="true"]');
   const notify = () => window.dispatchEvent(new Event('gameux:menu'));
+  // Let the winning tap finish before replacing its board. A held finger,
+  // e.g. a virtual joystick, must never carry over into the next round.
   function cancelNext() {
-    clearTimeout(timer); timer = 0;
-    if (pending) {
-      pending.banner.remove();
-      pending.button?.removeAttribute('data-ux-auto');
-      pending = null;
-    }
+    clearTimeout(timer);
+    timer = 0;
+    const previous = pending;
+    pending = null;
+    previous?.onCancel?.();
   }
   function advance() {
     timer = 0;
     if (!pending) return;
-    if (document.hidden || menu?.open || document.querySelector('dialog[open]') || !pending.valid()) { cancelNext(); return; }
-    if (pointers.size) { pending.waiting = true; return; }
-    const next = pending.next;
-    cancelNext(); next();
+    if (document.hidden || menu?.open || document.querySelector('dialog[open]') || !pending.valid()) {
+      cancelNext();
+      return;
+    }
+    if (pointers.size) return;
+    const {next} = pending;
+    pending = null;
+    next();
   }
-  function queueNext({ next, valid = () => true, button, host, delay = 3000, text = '完成啦，马上进入下一关…' }) {
+  function queueNext({next, valid = () => true, onCancel}) {
     cancelNext();
-    if (document.hidden || menu?.open || !valid()) return;
-    const banner = document.createElement('div'); banner.className = 'ux-next'; banner.setAttribute('role', 'status');
-    banner.style.setProperty('--ux-wait',delay+'ms');
-    const label = document.createElement('span');
-    label.textContent = (button?.textContent?.trim() || (text.includes('题') ? '下一题' : '下一关')) + '  ›';
-    label.setAttribute('role','button');
-    label.setAttribute('aria-label',text + ' 点按立即前往');
-    label.tabIndex=0;
-    const now=()=>{
-      if(pending?.banner!==banner) return;
-      clearTimeout(timer);
-      advance();
-    };
-    label.onclick=now;
-    label.onkeydown=e=>{
-      if(e.code==='Enter'||e.code==='Space'){
-        e.preventDefault();
-        e.stopPropagation();
-        if(!e.repeat) now();
-      }
-    };
-    const stay = document.createElement('button'); stay.type = 'button'; stay.textContent = '留在这里'; stay.onclick = cancelNext;
-    banner.append(label, stay); (host || button?.parentElement || document.querySelector('main')).append(banner);
-    button?.setAttribute('data-ux-auto', 'true');
-    pending = { next, valid, banner, button, waiting: false };
-    timer = setTimeout(advance, delay);
+    if (document.hidden || menu?.open || !valid()) {
+      onCancel?.();
+      return;
+    }
+    pending = {next, valid, onCancel};
+    timer = setTimeout(advance, 100);
   }
   function closeMenu() {
     if (!menu?.open) return;
@@ -78,11 +63,12 @@
     isMenuOpen: () => !!menu?.open,
     transitioning: () => !!pending,
   };
-  document.addEventListener('pointerdown', e => pointers.add(e.pointerId), { passive: true });
+  document.addEventListener('pointerdown', e => pointers.add(e.pointerId), { capture:true, passive:true });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) document.addEventListener(type, e => {
+    if (type === 'lostpointercapture' && e.buttons) return;
     pointers.delete(e.pointerId);
-    if (!pointers.size && pending?.waiting) { pending.waiting = false; timer = setTimeout(advance, 250); }
-  }, { passive: true });
+    if (!pointers.size && pending && !timer) timer = setTimeout(advance, 0);
+  }, { capture:true, passive:true });
   // Keep pointer events (including joystick + jump) intact. Cancel only native
   // selection/zoom gestures; scrolling inside the tools dialog remains available.
   for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, e => e.preventDefault(), { passive: false });
@@ -97,6 +83,8 @@
   const suspend = () => { pointers.clear(); cancelNext(); fallbackResume = null; closeMenu(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
   window.addEventListener('blur', suspend); window.addEventListener('pagehide', suspend);
+  // Chapter pages already have their own pause menu and navigation.
+  if (document.currentScript?.hasAttribute('data-transitions-only')) return;
   document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.add('game-ux');
     more = document.createElement('button'); more.id = 'game-more'; more.type = 'button'; more.className = 'ux-more';

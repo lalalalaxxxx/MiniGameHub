@@ -318,7 +318,7 @@
   $('help').onclick = help;
   $('undo').hidden = !!rules.live || !!rules.noUndo;
   $('undo').onclick = () => {
-    if (!history.length) return;
+    if (!active || !history.length) return;
     state = history.pop();
     clear();
     effects = [];
@@ -420,7 +420,19 @@
       storage.put('wins', wins);
     }
     save();
-    result();
+    if (state.phase !== 'won' || wins.length === 8) {
+      result();
+      return;
+    }
+    const completed = state;
+    stop();
+    GameUX.queueNext({
+      valid: () => state === completed && !active && !dialog.open,
+      next: () => start(nextLevel(completed.l)),
+      onCancel: () => {
+        if (state === completed && !active && !dialog.open) result();
+      },
+    });
   }
   function loop(now) {
     frame = 0;

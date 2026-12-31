@@ -42,11 +42,16 @@
     $('notes').setAttribute('aria-pressed',String(pencil));$('notes').textContent=pencil?'✎ 草稿开':'✎ 草稿关';
     $('symbols').setAttribute('aria-pressed',String(state.symbols));$('symbols').textContent=state.symbols?'图形辅助开':'图形辅助关';
     $('undo').disabled=!history.length;$('erase').disabled=selected<0||!!state.givens[selected]||(!state.values[selected]&&!state.notes[selected].length);
-    $('hint').textContent=pendingHint?'填入这个提示':'给我一点提示';$('success').hidden=!complete();
+    $('hint').textContent=pendingHint?'填入这个提示':'给我一点提示';
     if(focusBoard&&selected>=0)$('board').querySelector(`[data-cell="${selected}"]`).focus({preventScroll:true});
   }
   function select(i){selected=i;pendingHint=null;render();}
-  function change(fn){GameUX.cancelNext();history.push({at:selected,values:state.values.slice(),notes:state.notes.map(a=>a.slice())});if(history.length>100)history.shift();fn();pendingHint=null;checked=false;save();render();if(complete()){Stamps.earn();say('完成啦！你让每个数字都找到了自己的位置。');audio.effect('finish',{volume:.3});const won=state;GameUX.queueNext({button:$('next'),host:$('success'),valid:()=>state===won&&complete(),next:()=>newPuzzle(state.mode),text:'全部正确，马上准备下一题…'});}else audio.effect('move',{volume:.2});}
+  function change(fn){GameUX.cancelNext();history.push({at:selected,values:state.values.slice(),notes:state.notes.map(a=>a.slice())});if(history.length>100)history.shift();fn();pendingHint=null;checked=false;save();render();if(complete()){Stamps.earn();say('完成啦！你让每个数字都找到了自己的位置。');audio.effect('finish',{volume:.3});advanceCompleted();}else audio.effect('move',{volume:.2});}
+  function advanceCompleted(){
+    if(!complete()||document.hidden||GameUX.isMenuOpen()||$('dialog').open||GameUX.transitioning())return;
+    const won=state;
+    GameUX.queueNext({valid:()=>state===won&&complete(),next:()=>newPuzzle(state.mode)});
+  }
   function put(value,asHint=false){
     if(selected<0){say('先点棋盘上的一个空格吧。');return;}if(state.givens[selected]){say('深色数字是题目线索，请选择一个空格。');return;}
     if(pencil&&!asHint){if(state.values[selected]){say('这个格已经有数字，擦除后才能记草稿。');return;}change(()=>{const notes=state.notes[selected];state.notes[selected]=notes.includes(value)?notes.filter(v=>v!==value):[...notes,value].sort();});say('草稿只是记下可能的数字，再点一次可以取消。');return;}
@@ -59,7 +64,7 @@
     });
     if(!complete())say(conflicts().size?'有重复的数字啦。看看标着 ! 的格子，它们不能在同一行、列或小宫重复。':'浅色数字在同行、同列或同一宫出现过。');
   }
-  function newPuzzle(mode){GameUX.cancelNext();const showSymbols=state.symbols;state=fresh(mode);state.symbols=showSymbols;state.values=state.givens.slice();state.notes=state.values.map(()=>[]);history=[];selected=-1;pencil=false;checked=false;pendingHint=null;save();render();say('新题准备好了，先从空格最少的一行开始吧。');}
+  function newPuzzle(mode){GameUX.cancelNext();const showSymbols=state.symbols;state=fresh(mode);state.symbols=showSymbols;state.values=state.givens.slice();state.notes=state.values.map(()=>[]);history=[];selected=state.values.indexOf(0);pencil=false;checked=false;pendingHint=null;save();render();say('新题准备好了，先从空格最少的一行开始吧。');}
   function showDialog(title,text,action){dialogAction=action;$('dialog-title').textContent=title;$('dialog-text').textContent=text;$('cancel').hidden=!action;$('confirm').textContent=action?'换一道题':'我知道啦';$('dialog').showModal();(action?$('cancel'):$('confirm')).focus();}
   function requestNew(mode){if(!complete()&&state.values.some((v,i)=>v!==state.givens[i])||state.notes.some(a=>a.length))showDialog('换一道题吗？','当前题目的进度会被替换。也可以继续完成这一题。',()=>newPuzzle(mode));else newPuzzle(mode);}
   $('board').onclick=e=>{const b=e.target.closest('[data-cell]');if(!b)return;const i=Number(b.dataset.cell);if(pendingHint?.index===i)put(pendingHint.value,true);else select(i);};
@@ -85,5 +90,10 @@
   $('sound').onclick=()=>{soundOn=audio.toggle();if(soundOn)audio.unlock(true);try{localStorage.setItem('childgame.sound',soundOn?'on':'off');}catch(_){}audio.sync();};
   document.addEventListener('keydown',e=>{if($('dialog').open||e.ctrlKey||e.metaKey||e.altKey)return;const n=size();if(/^[1-8]$/.test(e.key)&&Number(e.key)<=n){e.preventDefault();put(Number(e.key));}else if(['Backspace','Delete'].includes(e.key)){e.preventDefault();if(!$('erase').disabled)$('erase').click();}else if(e.key.toLowerCase()==='n')$('notes').click();else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-n,ArrowDown:n}[e.key];select(selected<0?0:Math.max(0,Math.min(n*n-1,selected+delta)));$('board').querySelector(`[data-cell="${selected}"]`).focus();}});
   if(!complete())selected=state.values.indexOf(0);
-  render();save();
+  document.addEventListener('visibilitychange',advanceCompleted);
+  window.addEventListener('focus',advanceCompleted);
+  window.addEventListener('pageshow',advanceCompleted);
+  window.addEventListener('gameux:menu',advanceCompleted);
+  $('dialog').addEventListener('close',advanceCompleted);
+  render();save();advanceCompleted();
 })();

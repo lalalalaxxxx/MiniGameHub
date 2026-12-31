@@ -44,7 +44,8 @@ test('lobby, touch, joystick, pause, resume and first level reward', { timeout: 
     assert.equal(await p.locator('.card').count(), 3);
     assert.equal((await read(p)).run.mode, 'pick');
     await p.locator('.card').first().tap();
-    await p.locator('[data-do=go]').tap();
+    await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).run?.room===2,key);
+    assert.equal(await p.locator('[data-do=go]').count(),0);
     await p.locator('#pause').tap();
     const saved = await read(p);
     assert.equal(saved.run.room, 2);
@@ -89,9 +90,16 @@ test('root URL, chapter choices, equipment, multiple tabs and victory', { timeou
       await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [key, save]);
       await p.reload();
       await p.locator('#start').tap();
-      await p.waitForSelector('[data-do=again]', { timeout: 8000 });
+      const last = zone === C.chapters.length - 1;
+      if (last) await p.waitForSelector('[data-do=again]', { timeout: 8000 });
+      else {
+        await p.waitForFunction(([k,z]) => JSON.parse(localStorage.getItem(k)).run?.zone === z + 1,[key,zone],{timeout:8000});
+        await p.locator('#pause').tap();
+        assert.equal(await p.locator('[data-do=again]').count(),0);
+      }
       save = await read(p);
-      assert.equal(save.run, null);
+      if (last) assert.equal(save.run, null);
+      else assert.equal(save.run.room, 1);
       assert.equal(save.best[zone], 10);
     }
     await p.locator('[data-do=again]').tap();

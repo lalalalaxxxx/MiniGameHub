@@ -43,8 +43,13 @@ test('Sudoku touch, notes, hints, checking, undo, modes, save and layouts',{time
     await (await uxControl(page,'[data-mode="challenge"]')).tap();await page.locator('#confirm').tap();s=await saved();assert.equal(s.mode,'challenge');
     // Complete the puzzle through explanation-first hints, not test-only mutations.
     const blanks=s.values.filter(v=>!v).length;for(let j=0;j<blanks;j++){await (await uxControl(page,'#hint')).tap();await (await uxControl(page,'#hint')).tap();}
-    assert(await page.locator('#success').isVisible());assert.deepEqual((await saved()).values,s.solution);await page.locator('#undo').tap();assert(await page.locator('#success').isHidden());
-    await (await uxControl(page,'#restart')).tap();await page.locator('#confirm').tap();assert.equal((await saved()).mode,'challenge');
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('childgame.sudoku.v1')).values.includes(0),null,{timeout:1500});
+    const next=await saved();
+    assert.deepEqual(next.values,next.givens);
+    assert.equal(next.mode,'challenge');assert.equal(next.symbols,s.symbols);
+    assert(await page.locator('#success').isHidden());assert.equal(await page.locator('.ux-next').count(),0);
+    assert(await page.locator('#undo').isDisabled());
+    await (await uxControl(page,'#restart')).tap();assert.equal((await saved()).mode,'challenge');
     for(const viewport of [{width:1180,height:820},{width:820,height:1180},{width:390,height:844}]){await page.setViewportSize(viewport);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const bounds=await cell(0).boundingBox();assert(bounds.width>=44);assert(await page.locator('#game-more').isVisible());await page.locator('#game-more').tap();assert(await page.locator('#rules').isVisible());await page.locator('#game-tools-close').tap();}
     await page.setViewportSize({width:1180,height:820});await page.screenshot({path:path.join(os.tmpdir(),'sudoku-preview.png'),fullPage:true});
     await page.evaluate(()=>localStorage.setItem('childgame.sudoku.v1','{"version":1,"mode":"__proto__"}'));await page.reload();assert.equal((await saved()).mode,'first');
