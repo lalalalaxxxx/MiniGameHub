@@ -7,3 +7,27 @@ button,a{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulat
 @media(orientation:landscape) and (max-height:650px){.book-header{min-height:58px}.themes{margin-bottom:7px}.themes button{min-height:34px;padding:5px 18px}.workspace{grid-template-columns:minmax(0,1fr) 240px;gap:10px}.drawer{padding:10px}.drawer-heading{display:none}.categories button{min-height:30px}.pages{padding-top:8px}.pages button{min-height:34px}.character-bar{padding:4px 8px}.small-buttons button{min-height:32px;font-size:11px;padding:5px 8px}.tools{min-height:48px}.examples{padding-top:5px;margin-top:5px}.item{min-height:78px}.item svg{height:48px}#save-status{display:none}.scene-note{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 .selected-clothing{filter:drop-shadow(0 0 3px #fffdf7) drop-shadow(0 0 2px var(--accent))}
+
+
+body[data-theme=autumn]{--accent:#ac4a30;--soft:#ffe2b4}
+.book-header .eyebrow,.drawer-heading .eyebrow{display:none}
+.scene-note{background:#fffdf3d9;border:1px solid #ffffff;border-radius:18px;padding:5px 11px;color:#705437}
+.book{background:linear-gradient(90deg,var(--soft) 0 8px,#fffaf0 8px 14px,#fffdf7 14px)}
+.pages button{color:#755e4e}
+.pages button[aria-pressed=true]{border-bottom:3px solid var(--accent)}
+.character-bar .small-buttons button[aria-pressed=true],.categories button[aria-pressed=true]{color:white;background:var(--accent)}
+.drawer .item{background:radial-gradient(circle at 50% 34%,#fff,#f9edd7);border-color:#f9ebce;box-shadow:0 3px 0 #dfc5a8}
+.drawer .item[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.item svg{filter:drop-shadow(0 2px 0 #86503330)}
+#actor{filter:drop-shadow(0 6px 2px #9d5b4933)}
+#night{pointer-events:none}
+@media(max-width:600px){
+  .themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .themes button{font-size:12px;padding:5px 0;border-radius:12px}
+  .examples>div{flex:1}.examples button{padding:3px}
+}
+@media(max-width:365px){
+  .themes button{font-size:11px}
+  .examples>span{display:none}
+  .categories button{padding:4px 7px}
+}

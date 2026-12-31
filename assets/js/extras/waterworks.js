@@ -21,7 +21,12 @@
     {"source":29,"tank":20,"route":[[29,5],[14,13],[14,19],[32,26],[32,33],[20,42]],"rocks":[[20,15,28,3],[0,28,26,3],[36,21,6,10]]},
     {"source":8,"tank":36,"route":[[8,5],[24,15],[24,21],[9,27],[9,32],[36,42]],"rocks":[[0,17,18,2],[15,29,33,2],[33,11,6,12]]},
     {"source":39,"tank":10,"route":[[39,5],[23,13],[23,19],[35,24],[35,29],[10,42]],"rocks":[[29,15,19,2],[0,26,29,2],[9,12,6,8]]},
-    {"source":12,"tank":14,"route":[[12,5],[29,12],[29,16],[16,22],[16,26],[30,31],[30,35],[14,42]],"rocks":[[0,14,23,1],[22,23,26,2],[0,32,24,2]]}
+    {"source":12,"tank":14,"route":[[12,5],[29,12],[29,16],[16,22],[16,26],[30,31],[30,35],[14,42]],"rocks":[[0,14,23,1],[22,23,26,2],[0,32,24,2]]},
+    {source:36,tank:33,route:[[36,5],[18,12],[18,16],[29,22],[29,26],[16,31],[16,35],[33,42]],rocks:[[25,14,23,1],[0,23,25,2],[23,32,25,2]]},
+    {source:11,tank:26,route:[[11,5],[30,15],[30,21],[13,28],[13,33],[26,42]],rocks:[[0,17,24,3],[20,30,28,3],[38,19,7,15]]},
+    {source:33,tank:8,route:[[33,5],[17,15],[17,21],[32,27],[32,32],[8,42]],rocks:[[23,17,25,2],[0,29,26,2],[3,11,6,12]]},
+    {source:14,tank:21,route:[[14,5],[29,13],[29,19],[11,26],[11,33],[21,42]],rocks:[[0,15,23,3],[17,28,31,3],[37,14,6,10]]},
+    {source:7,tank:10,route:[[7,5],[25,12],[25,16],[12,22],[12,26],[26,31],[26,35],[10,42]],rocks:[[0,14,19,1],[18,23,30,2],[0,32,20,2],[36,12,8,19]]}
   ];
   function create(level = 0, seed = 1) {
     level = clamp(Math.floor(level), 0, LEVELS.length - 1); seed >>>= 0; const cfg = LEVELS[level];
@@ -40,6 +45,8 @@
   }
   function act(s, type, p = {}) {
     if (s.phase !== 'playing') return { ok: false, events: [] };
+    if(type==='pointerup'&&p.start&&s.emitted<s.total&&Math.hypot(p.x-p.start.x,p.y-p.start.y)<12&&
+       Math.abs(p.x-point(s.source,0).x)<54&&p.y>=Y-16&&p.y<=Y+74)type='water';
     if (type === 'water') { s.open = !s.open; s.begun = true; s.moves++; return { ok: true, events: [{ type: 'drop', ...point(s.source, 3), color: '#65d2ff', count: 8 }] }; }
     if (type !== 'pointerup' && type !== 'dig') return { ok: false, events: [] };
     const path = Array.isArray(p.path) && p.path.length ? p.path.slice(0, 600) : [p.start || p, p];
@@ -82,24 +89,60 @@
   function round(c, x, y, w, h, r, fill) { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
   function paintSoil(c, s) {
     for (let y = 8; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const kind = s.soil[at(x, y)]; if (!kind) continue; c.fillStyle = kind === 2 ? ((x + y) % 3 ? '#819397' : '#9ba9ac') : ((x * 13 + y * 7) % 11 < 3 ? '#c49a6e' : '#b98c62'); c.fillRect(X + x * CELL, Y + y * CELL, CELL + .2, CELL + .2); if (kind === 2 && x % 3 === 0 && y % 2 === 0) { c.strokeStyle = '#b2bfc0'; c.lineWidth = 1; c.beginPath(); c.moveTo(X + x * CELL + 2, Y + y * CELL + 3); c.lineTo(X + x * CELL + 10, Y + y * CELL + 7); c.stroke(); } }
+    if(root.Extra3D){
+      // Edge shading belongs to the dirt layer, invalidated only by digging.
+      for(let y=8;y<ROWS;y++)for(let x=0;x<COLS;x++){
+        const tile=s.soil[at(x,y)],u=X+x*CELL,v=Y+y*CELL;
+        if(!tile)continue;
+        if(s.soil[at(x,y-1)]!==tile){c.fillStyle=tile===2?'#d3e6ea':'#ffc778';c.fillRect(u,v,CELL+1,3);}
+        if(s.soil[at(x,y+1)]!==tile){c.fillStyle=tile===2?'#48596c':'#8d5531';c.fillRect(u,v+CELL-4,CELL+1,4);}
+        if(tile===1&&(17*x+53*y)%8===0){c.fillStyle='#87543988';c.beginPath();c.ellipse(u+6,v+6,4,2,x,0,7);c.fill();}
+      }
+    }
     c.strokeStyle = '#759b53'; c.lineWidth = 8; c.beginPath(); for (let x = 0; x < COLS; x++) if (s.soil[at(x, 8)]) { c.moveTo(X + x * CELL, Y + 8 * CELL); c.lineTo(X + (x + 1) * CELL, Y + 8 * CELL); } c.stroke();
   }
   function drawSoil(c, s) {
     const doc = c.canvas && c.canvas.ownerDocument;
     if (!doc) { paintSoil(c, s); return; }
     let cache = terrainCache.get(s);
-    if (!cache || cache.dug !== s.dug) { const canvas = cache ? cache.canvas : doc.createElement('canvas'); canvas.width = 720; canvas.height = 800; const cc = canvas.getContext('2d'); paintSoil(cc, s); cache = { dug: s.dug, canvas }; terrainCache.set(s, cache); }
+    if (!cache || cache.dug !== s.dug || cache.withModels !== !!root.Extra3D) { const canvas = cache ? cache.canvas : doc.createElement('canvas'); canvas.width = 720; canvas.height = 800; const cc = canvas.getContext('2d'); paintSoil(cc, s); cache = { dug: s.dug, withModels: !!root.Extra3D, canvas }; terrainCache.set(s, cache); }
     c.drawImage(cache.canvas, 0, 0);
   }
-  function drawDuck(c, x, y, got, t) { c.save(); c.translate(x, y + Math.sin(t * 3) * 2); c.fillStyle = got ? '#fff3a8' : '#ffd75b'; c.beginPath(); c.ellipse(0, 5, 19, 13, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(10, -8, 11, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ff994a'; c.beginPath(); c.moveTo(18, -10); c.lineTo(30, -6); c.lineTo(18, -3); c.fill(); c.fillStyle = '#4b402a'; c.beginPath(); c.arc(13, -11, 2, 0, Math.PI * 2); c.fill(); if (got) { c.fillStyle = '#fff'; c.font = 'bold 18px sans-serif'; c.fillText('✓', -8, 11); } c.restore(); }
+  function drawDuck(c, x, y, got, t) {
+    if(root.Extra3D){
+      const A=root.Extra3D;
+      A.shadow(c,x,y+16,28,9);
+      A.model(c,'duck'+got,x,y+Math.sin(t*3)*2,72,62,[-.22,.19],m=>{
+        const color=got?'#fff8b2':'#ffcd19';
+        m.ball(-2,6,0,21,13,15,color);m.ball(7,-7,0,13,13,12,color);
+        m.ball(-10,5,12,11,8,6,'#ffad22');m.ball(19,-6,1,8,3,9,'#fd6815');
+        m.ball(9,-10,11,2.5,2.5,2,'#3b2f4a');m.ball(8,-11,13,1,1,1,'#ffffff');
+        m.ball(-19,-1,1,5,10,6,color,[0,0,-.5]);
+      });
+      if(got){c.fillStyle='#11384d';c.font='bold 18px sans-serif';c.fillText('✓',x-8,y+13);}
+      return;
+    } c.save(); c.translate(x, y + Math.sin(t * 3) * 2); c.fillStyle = got ? '#fff3a8' : '#ffd75b'; c.beginPath(); c.ellipse(0, 5, 19, 13, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(10, -8, 11, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ff994a'; c.beginPath(); c.moveTo(18, -10); c.lineTo(30, -6); c.lineTo(18, -3); c.fill(); c.fillStyle = '#4b402a'; c.beginPath(); c.arc(13, -11, 2, 0, Math.PI * 2); c.fill(); if (got) { c.fillStyle = '#fff'; c.font = 'bold 18px sans-serif'; c.fillText('✓', -8, 11); } c.restore(); }
   function draw(c, s, view = {}) {
     const time = view.reduced ? 0 : view.time || s.t;
-    c.fillStyle = '#e8f7fc'; c.fillRect(0, 0, 720, 800);
+    const sky=c.createLinearGradient(0,0,0,320);sky.addColorStop(0,'#60cef1');sky.addColorStop(1,'#bde9d9');
+    c.fillStyle=sky; c.fillRect(0, 0, 720, 800);
     round(c, 28, 20, 664, 106, 25, '#fff'); c.fillStyle = '#246882'; c.font = 'bold 24px sans-serif'; c.textAlign = 'left'; c.fillText('挖开泥土，让清水流进水箱', 51, 56);
     c.font = '18px sans-serif'; c.fillStyle = '#65848c'; c.fillText(`剩余水滴 ${s.total - s.emitted}     已收集 ${s.collected} / ${s.goal}`, 52, 93);
-    const sx = point(s.source, 0).x; round(c, sx - 46, Y - 13, 92, 95, 15, '#78c5df'); round(c, sx - 36, Y - 7, 72, 78, 10, '#9ae7ff');
+    const sx = point(s.source, 0).x;
+    if(root.Extra3D){
+      const A=root.Extra3D;
+      A.model(c,'valve'+s.open,sx,Y+32,132,109,[-.2,.15],m=>{
+        m.box(0,0,0,82,72,62,s.open?'#10887c':'#1588c6',13);
+        m.box(0,29,0,100,14,74,'#2a6174',5);
+        m.box(0,-34,0,97,15,73,'#b8f3ed',5);
+      });
+    }else{round(c, sx - 46, Y - 13, 92, 95, 15, '#78c5df'); round(c, sx - 36, Y - 7, 72, 78, 10, '#9ae7ff');}
     round(c, X - 6, Y + 7 * CELL, 636, ROWS * CELL - 7 * CELL + 8, 16, '#8e674e');
     drawSoil(c, s);
+    if(view.hint?.targets){
+      c.save();c.strokeStyle='#79f4ff';c.lineWidth=9;c.lineCap='round';c.setLineDash([7,16]);
+      c.beginPath();for(const p of view.hint.targets)c.lineTo(p.x,p.y);c.stroke();c.restore();
+    }
     const tx = point(s.tank, 0).x, ty = Y + ROWS * CELL;
     round(c, tx - 63, ty - 12, 126, 65, 15, '#72b6d1'); round(c, tx - 51, ty - 8, 102, 48, 9, '#e2faff');
     const fill = Math.min(1, s.collected / s.goal); round(c, tx - 48, ty + 37 - fill * 43, 96, Math.max(3, fill * 43), 5, '#48bbeb'); c.fillStyle = '#31758d'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.fillText('清水水箱', tx, ty + 58);
@@ -108,9 +151,9 @@
     c.fillStyle = '#5cd0ff'; c.strokeStyle = '#b3edff'; c.lineWidth = 1;
     c.beginPath(); for (const d of s.drops) { const p = point(d.px + (d.x - d.px) * alpha, d.py + (d.y - d.py) * alpha); c.moveTo(p.x + 5.5, p.y); c.arc(p.x, p.y, 5.5, 0, Math.PI * 2); } c.fill(); c.stroke();
     if (view.pointer && view.pointer.path) { c.save(); c.strokeStyle = '#fff5caaa'; c.lineWidth = 45; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); view.pointer.path.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke(); c.restore(); }
-    c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText(s.open ? '流动中' : s.begun ? '已关水' : '准备开水', sx, Y + 31);
+    c.fillStyle = '#fff'; c.font = 'bold 22px sans-serif'; c.textAlign = 'center'; c.fillText(s.emitted>=s.total?'已放完':s.open?'关水':'开水', sx, Y + 45);
   }
-  function hud(s) { return { scoreLabel: '清水积分', score: s.score, statLabel: '小鸭子', stat: `${s.ducks.filter(d => d.got).length} / 3`, goal: `引导 ${s.goal} 滴清水到水箱`, progress: Math.min(1, s.collected / s.goal), message: s.begun ? '继续挖通积水下方，水滴会绕着坡道流。' : '先挖通道再开水；一次划过可挖出弯曲路线。' }; }
+  function hud(s) { return { scoreLabel: '清水积分', score: s.score, statLabel: '小鸭子', stat: `${s.ducks.filter(d => d.got).length} / 3`, goal: `引导 ${s.goal} 滴清水到水箱`, progress: Math.min(1, s.collected / s.goal), message: s.begun ? '继续挖通积水下方，水滴会绕着坡道流。' : '划出水道，点蓝色水阀开水。提示可查看推荐路线。' }; }
   function controls(s) { return [{ id: 'water', label: s.open ? '关水' : s.begun ? '继续开水' : '开水', active: s.open, disabled: s.emitted >= s.total }]; }
   function validate(s) {
     const nat = (v, max) => Number.isInteger(v) && v >= 0 && v <= max, finite = (v, max) => Number.isFinite(v) && v >= 0 && v <= max;

@@ -21,12 +21,29 @@
     const next = pending.next;
     cancelNext(); next();
   }
-  function queueNext({ next, valid = () => true, button, host, delay = 3600, text = '完成啦，马上进入下一关…' }) {
+  function queueNext({ next, valid = () => true, button, host, delay = 3000, text = '完成啦，马上进入下一关…' }) {
     cancelNext();
     if (document.hidden || menu?.open || !valid()) return;
     const banner = document.createElement('div'); banner.className = 'ux-next'; banner.setAttribute('role', 'status');
     banner.style.setProperty('--ux-wait',delay+'ms');
-    const label = document.createElement('span'); label.textContent = text;
+    const label = document.createElement('span');
+    label.textContent = (button?.textContent?.trim() || (text.includes('题') ? '下一题' : '下一关')) + '  ›';
+    label.setAttribute('role','button');
+    label.setAttribute('aria-label',text + ' 点按立即前往');
+    label.tabIndex=0;
+    const now=()=>{
+      if(pending?.banner!==banner) return;
+      clearTimeout(timer);
+      advance();
+    };
+    label.onclick=now;
+    label.onkeydown=e=>{
+      if(e.code==='Enter'||e.code==='Space'){
+        e.preventDefault();
+        e.stopPropagation();
+        if(!e.repeat) now();
+      }
+    };
     const stay = document.createElement('button'); stay.type = 'button'; stay.textContent = '留在这里'; stay.onclick = cancelNext;
     banner.append(label, stay); (host || button?.parentElement || document.querySelector('main')).append(banner);
     button?.setAttribute('data-ux-auto', 'true');
@@ -41,7 +58,9 @@
   }
   function openMenu() {
     cancelNext();
-    menu.showModal(); more.setAttribute('aria-expanded', 'true'); document.body.classList.add('ux-tools-open');
+    menu.showModal();
+    menu.scrollTop=0;
+    more.setAttribute('aria-expanded', 'true'); document.body.classList.add('ux-tools-open');
     if (menuHooks) menuHooks.suspend?.();
     else {
       // Legacy action games have no puzzle tools that need to stay enabled.
@@ -90,7 +109,12 @@
       const link = document.createElement('a');
       link.className = 'ux-chapter';
       link.href = '../../assets/chapters/play.html?id=' + game;
-      link.textContent = '✦　挑战新篇章　·　8 关　›';
+      let progress='';
+      try {
+        const wins=JSON.parse(localStorage.getItem('childgame.chapter.'+game+'.wins'));
+        if(Array.isArray(wins)) progress=new Set(wins.filter(n=>Number.isInteger(n)&&n>0&&n<=8)).size;
+      } catch {}
+      link.textContent = progress ? '✦　继续新篇章　·　'+progress+' / 8　›' : '✦　挑战新篇章　·　8 关　›';
       list.before(link);
     }
     if (sound) sound.before(more); else (document.querySelector('header') || document.body).append(more);
@@ -110,6 +134,14 @@
     document.getElementById('game-tools-close').onclick = closeMenu;
     menu.addEventListener('cancel', e => { e.preventDefault(); closeMenu(); });
     menu.addEventListener('click', e => { if (e.target.closest('button')?.id !== 'game-tools-close' && e.target.closest('button')) closeMenu(); }, true);
+    let outside=false;
+    const backdrop=e=>{
+      if(e.target!==menu) return false;
+      const r=menu.getBoundingClientRect();
+      return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
+    };
+    menu.addEventListener('pointerdown',e=>{outside=backdrop(e);});
+    menu.addEventListener('click',e=>{if(outside&&backdrop(e))closeMenu();outside=false;});
     menu.addEventListener('change', closeMenu);
     window.dispatchEvent(new Event('resize'));
   }, { once: true });

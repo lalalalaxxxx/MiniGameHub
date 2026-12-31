@@ -14,7 +14,13 @@
     [8,12,15,16,18,19,23,25,29,30,32,33,36,40],
     [9,10,11,18,25,24,23,30,37,38,39]
   ];
-  coverPatterns.push(...islands);
+  coverPatterns.push(...islands,
+    [8,9,10,11,12,16,18,24,30,32,36,37,38,39,40],
+    [10,17,22,23,24,25,26,31,38],
+    [8,10,12,15,17,19,22,24,26,29,31,33,36,38,40],
+    [8,9,11,12,15,19,22,26,30,32,38],
+    [7,8,9,10,16,22,23,24,25,26,32,38,39,40,41],
+    [8,9,10,11,12,15,19,22,24,26,29,33,36,37,38,39,40]);
   lockPatterns.push(...islands);
   // Each row is an authored step: moves, palette, colour goals, obstacle pattern,
   // rescue columns, and (from later levels) reinforced obstacle cells.
@@ -43,7 +49,13 @@
       ['樱桃花灯',31,5,[[0,30],[3,24]],8,[1,2,4,5]],
       ['巧克力瀑布',31,5,[[1,32],[4,26]],9,[2,4],[8,16,24,32,40]],
       ['棉花糖云朵',32,5,[[3,34],[2,24]],11,[1,3,5],[10,24,38]],
-      ['糖果嘉年华',33,5,[[1,32],[0,30]],10,[0,3,6],[8,12,23,25,36,40]]
+      ['糖果嘉年华',33,5,[[1,32],[0,30]],10,[0,3,6],[8,12,23,25,36,40]],
+      ['沙漏糖坊',28,4,[[1,30],[2,26]],12,[],[10,24,38]],
+      ['柠檬十字星',30,5,[[0,26],[3,28]],13,[1,5],[17,22,26,31]],
+      ['夹心华夫格',31,4,[[2,36],[3,30]],14,[0,2,4,6],[10,17,24,31,38]],
+      ['心形糖盒',33,5,[[0,32],[4,28]],15,[2,3,4],[8,12,38]],
+      ['汽水滑道',33,5,[[2,34],[1,30]],16,[0,6],[8,16,24,32,40]],
+      ['蜜糖王冠',35,5,[[3,32],[0,34],[4,18]],17,[1,3,5],[8,12,24,36,40]]
     ],
     gemquest:[
       ['发现宝藏',19,4,[[0,15]],0,[3]],
@@ -315,6 +327,6 @@
     if(raw.phase!==expected||runs(raw.board).length||expected==='playing'&&!hint(raw))return fallback();
     return clone(raw);
   }
-  const api={N,SIZE,IDS,SPECIALS,clone,neighbors,level,levels,fresh,restore,play,tick,hint,shuffle,group,runs,goalsMet};
+  const api={N,SIZE,IDS,SPECIALS,clone,neighbors,validPair,level,levels,fresh,restore,play,tick,hint,shuffle,group,runs,goalsMet};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MatchCore=api;
 })(typeof window!=='undefined'?window:globalThis);

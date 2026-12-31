@@ -2,6 +2,7 @@ const state = {
   games: [],
   category: "全部",
   query: "",
+  models: false,
   fair: location.hash === "#fair",
 };
 
@@ -33,7 +34,7 @@ function readRecents() {
 }
 function renderRecent() {
   const games = recents.map(id => state.games.find(game => game.id === id)).filter(Boolean);
-  recentEl.hidden = state.fair || !games.length || !!state.query || state.category !== "全部";
+  recentEl.hidden = state.models || state.fair || !games.length || !!state.query || state.category !== "全部";
   recentList.innerHTML = games.map(game => {
     const chapter = recentChapters.includes(game.id) && ChapterCatalog.chapters[game.id];
     const href = chapter ? "assets/chapters/play.html?id=" + encodeURIComponent(game.id) : game.entry;
@@ -56,12 +57,13 @@ function collection() {
 }
 
 function renderFilters() {
-  const games = collection();
+  const games = collection().filter(g=>!state.models || g.tags?.includes("3D"));
   fairEl.setAttribute("aria-pressed", String(state.fair));
+  document.querySelector('#models').setAttribute('aria-pressed',String(state.models));
   filtersEl.classList.toggle("fair-filters", state.fair);
   const fair = state.games.filter(game => game.collection === "fair");
   fairEl.textContent = state.fair ? "‹ 返回全部游戏" : `★ 游园会 · ${fair.length} 款`;
-  document.querySelector("#fair-summary").textContent = `${new Set(fair.map(game => game.category)).size} 个类别，每款 6 关`;
+  document.querySelector("#fair-summary").textContent = `${new Set(fair.map(game => game.category)).size} 个类别，每款 12 关`;
   const categories = ["全部", ...new Set(games.map((game) => game.category).filter(Boolean))];
   filtersEl.innerHTML = categories.map((category) => {
     const on = category === state.category;
@@ -99,7 +101,7 @@ function refreshChapters() {
   const stars = ids.reduce((sum, id) => sum + ChapterCatalog.read(id).length, 0);
   document.querySelector('.hero .lead').textContent = stars
     ? '新篇章　★ ' + stars + ' / ' + total + ' 关'
-    : ids.length + ' 款游戏新增篇章，共 ' + total + ' 关';
+    : state.games.length+' 款游戏　·　'+total+' 关篇章挑战';
   for (const el of gridEl.querySelectorAll('[data-stars]')) el.textContent = progress(el.dataset.stars);
 }
 function cardHtml(game) {
@@ -113,7 +115,8 @@ function cardHtml(game) {
   return `<article class="game-tile">
     <a class="card" data-game="${escapeHtml(game.id)}" href="${escapeHtml(game.entry)}">
       <span class="cover">
-        <img src="${escapeHtml(game.cover || "")}" alt="">
+        <img src="${escapeHtml(game.cover || "")}" alt="" decoding="async">
+        ${game.tags?.includes("3D") ? '<span class="model-badge">3D</span>' : ""}
       </span>
       <span class="card-body">
         <span class="card-top">
@@ -121,7 +124,7 @@ function cardHtml(game) {
           <span class="pill">${escapeHtml(game.category || "游戏")}</span>
         </span>
         <p>${escapeHtml(game.blurb || "")}</p>
-        <span class="play">${chapter ? "经典模式" : "开始玩"}　›</span>
+        <span class="play">${chapter ? "经典模式" : "开始玩"} ›</span>
       </span>
     </a>${launch}</article>`;
 }
@@ -132,7 +135,7 @@ function visibleGames() {
     const categoryOk = state.category === "全部" || game.category === state.category;
     const chapter = ChapterCatalog.chapters[game.id];
     const haystack = `${game.title} ${game.blurb || ""} ${game.category} ${(game.tags || []).join(" ")} ${aliases[game.id] || ""} ${game.id} ${chapter?.title || ""}`.toLowerCase();
-    return categoryOk && (!query || query.split(/\s+/).every(word => haystack.includes(word)));
+    return (!state.models || game.tags?.includes("3D")) && categoryOk && (!query || query.split(/\s+/).every(word => haystack.includes(word)));
   });
 }
 
@@ -141,7 +144,8 @@ function renderGrid() {
   countEl.textContent = `${list.length} 个游戏`;
   document.querySelector("#library-title").textContent = state.query ? "搜索结果" : state.category === "全部" ? "全部游戏" : state.category === "学习" ? "学习乐园 · 幼儿园 / 二年级" : `${state.category}游戏`;
   if (state.fair && !state.query && state.category === "全部") document.querySelector("#library-title").textContent = "游园会";
-  resetEl.hidden = !state.query && state.category === "全部" && !state.fair;
+  if(state.models && !state.query && state.category==="全部")document.querySelector('#library-title').textContent='3D 游戏';
+  resetEl.hidden = !state.query && state.category === "全部" && !state.fair && !state.models;
   renderRecent();
   emptyEl.hidden = list.length !== 0;
   gridEl.innerHTML = list.map(cardHtml).join("");
@@ -192,11 +196,14 @@ async function init() {
     state.query = searchEl.value.trim();
     renderGrid();
   });
-  function selectCollection(fair) {
+  function selectCollection(fair,models=false) {
+    state.models=models;
+    filtersEl.scrollLeft=0;
     state.fair = fair; state.category = "全部"; state.query = ""; searchEl.value = "";
     history.replaceState(null, "", location.pathname + location.search + (fair ? "#fair" : ""));
     renderFilters(); renderGrid();
   }
+  document.querySelector('#models').onclick=()=>selectCollection(false,!state.models);
   fairEl.addEventListener("click", () => selectCollection(!state.fair));
   resetEl.addEventListener("click", () => {
     selectCollection(false); searchEl.focus();

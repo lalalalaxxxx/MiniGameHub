@@ -290,6 +290,7 @@
     s.room++;
     s.mode = 'play';
     s.age = 0;
+    s.clean = true;
     s.enemies = [];
     s.shots = [];
     s.warnings = [];
@@ -597,6 +598,7 @@
       emit('shield', p);
       return;
     }
+    s.clean = false;
     p.hp = max(
       0,
       p.hp -
@@ -1021,7 +1023,8 @@
       s.mode = s.room === 10 ? 'won' : 'clear';
       const camp = s.room === 5 || (s.zone >= 3 && s.room === 9);
       p.hp = min(p.max, p.hp + (camp ? 29 : 1) + (s.weapon === 0 ? 5 : 0));
-      s.gems += 3;
+      // Absorbing a hit with a shield preserves the no-damage bonus.
+      s.gems += s.clean ? 5 : 3;
       emit('clear', p);
     }
     if (s.xp >= s.goal && s.mode !== 'won') {

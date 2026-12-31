@@ -1,3 +1,4 @@
+@import url("../../assets/css/arcade-phone.css");
 .stage {
   flex: 1;
   min-height: 0;
@@ -65,6 +66,9 @@
   width: 100%;
   aspect-ratio: 1;
   margin-top: 3px;
+  cursor: pointer;
+  border-radius: 12px;
+  background: #eff4fc;
 }
 
 .side-card p {
@@ -178,4 +182,9 @@
   .controls {
     grid-template-rows: repeat(2, 50px);
   }
+}
+[data-legacy="tetris"] .board-shell {border-radius:12px;box-shadow:0 0 0 4px #fff,0 8px 24px #38477a42}
+[data-legacy="tetris"] #next[aria-disabled="false"] {outline:2px dashed #9bb3dc;outline-offset:-2px}
+@media (max-width:699px) {
+  body.legacy-touch[data-legacy="tetris"] .board-shell {width:min(61vw,calc((100dvh - 277px)*.5))}
 }

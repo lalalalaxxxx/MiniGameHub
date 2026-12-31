@@ -10,9 +10,17 @@
     ['海风吹',6,6,8,'tide',145],['蹦蹦床',6,6,9,'bounce',145],['向心花园',6,6,9,'center',145],
     ['小小瀑布',8,6,8,'rain',155],['小鱼回家',8,6,8,'center',155],['两岸灯火',8,6,8,'split',155],
     ['猫咪跳舞',8,6,10,'bounce',150],['潮起潮落',8,6,10,'tide',150],['春天的雨',8,6,10,'rain',150],
-    ['抱抱派对',8,6,12,'center',145],['星星河岸',8,6,12,'split',145],['风车小镇',8,6,12,'spiral',145]
+    ['抱抱派对',8,6,12,'center',145],['星星河岸',8,6,12,'split',145],['风车小镇',8,6,12,'spiral',145],
+    ['水草摇摇',8,6,10,'weave',138],['月下喷泉',8,6,10,'rise',138],
+    ['风铃摇摆',8,6,11,'pendulum',138],['跳跃溪流',8,6,11,'rapids',135],
+    ['松果花环',8,6,12,'wreath',135],['星际动物园',8,6,12,'carousel',130]
   ];
-  const flows={none:'原地不动',down:'向下掉落',left:'向左靠拢',right:'向右靠拢',up:'向上升起',center:'每行向中间靠拢',split:'每行向两边分开',rain:'每列交替向下、向上',bounce:'上下轮换',tide:'左右轮换',spiral:'向中间、下、两边、上轮换',cycle:'下、左、上、右轮流移动'};
+  const cycles={cycle:['down','left','up','right'],bounce:['up','down'],tide:['left','right'],
+    spiral:['center','down','split','up'],pendulum:['weave','left','weave','right'],
+    rapids:['rise','rain','weave'],wreath:['center','rise','split','rain'],
+    carousel:['rain','weave','center','rise','split','down']};
+  const flows={weave:'每行交错左右移',rise:'每列交错上下移',pendulum:'交错、左、交错、右',
+    rapids:'上下交错、反向、左右交错',wreath:'聚拢、交错、分开、反向',carousel:'六种方向循环',none:'原地不动',down:'向下掉落',left:'向左靠拢',right:'向右靠拢',up:'向上升起',center:'每行向中间靠拢',split:'每行向两边分开',rain:'每列交替向下、向上',bounce:'上下轮换',tide:'左右轮换',spiral:'向中间、下、两边、上轮换',cycle:'下、左、上、右轮流移动'};
   function level(index=0){const [name,cols,rows,pets,flow,seconds]=definitions[int(index,0,definitions.length-1)?index:0];return{name,cols,rows,pets,flow,seconds,maxSeconds:seconds+20,hints:3,shuffles:3};}
   const levels=()=>definitions.map((_,i)=>level(i));
   function random(s,n){s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;return Math.floor(s.rng/4294967296*n);}
@@ -76,12 +84,12 @@
   }
   function shift(s,flow){
     if(flow==='none')return;
-    const vertical=flow==='rain'||flow==='up'||flow==='down',end=flow==='down'||flow==='right';
+    const vertical=flow==='rain'||flow==='rise'||flow==='up'||flow==='down',end=flow==='down'||flow==='right';
     const lines=vertical?s.cols:s.rows,length=vertical?s.rows:s.cols;
     for(let line=0;line<lines;line++){
       const indexes=Array.from({length},(_,p)=>vertical?p*s.cols+line:line*s.cols+p),tiles=indexes.map(i=>s.board[i]).filter(Boolean);
       const gap=length-tiles.length;
-      const offset=flow==='center'?Math.floor(gap/2):end||flow==='rain'&&line%2===0?gap:0;
+      const offset=flow==='center'?Math.floor(gap/2):end||flow==='rain'&&line%2===0||(flow==='rise'||flow==='weave')&&line%2===1?gap:0;
       indexes.forEach(i=>s.board[i]=null);
       tiles.forEach((tile,p)=>{
         const rightHalf=flow==='split'&&p>=Math.ceil(tiles.length/2);
@@ -98,7 +106,7 @@
     const cfg=level(s.level),bonus=s.timeLeft===null?0:Math.min(cfg.maxSeconds-s.timeLeft,2+.25*Math.min(4,s.combo-1));
     if(s.timeLeft!==null)s.timeLeft+=bonus;
     const frames=[{kind:'link',board:before,path,removed},{kind:'clear',board:before,path,removed}];
-    const cycle={cycle:['down','left','up','right'],bounce:['up','down'],tide:['left','right'],spiral:['center','down','split','up']}[cfg.flow];
+    const cycle=cycles[cfg.flow];
     const flow=cycle?cycle[(s.pairs-1)%cycle.length]:cfg.flow;
     const unshifted=clone(s.board);shift(s,flow);
     if(s.board.some((t,i)=>t?.uid!==unshifted[i]?.uid))frames.push({kind:'shift',board:clone(s.board)});
@@ -131,6 +139,10 @@
     const phase=!tiles.length?'won':raw.timeLeft===0?'lost':'playing';
     if(raw.phase!==phase||phase==='playing'&&!hint(raw))return fallback();return clone(raw);
   }
-  const api={clone,level,levels,flows,point,route,hint,fresh,restore,play,useHint,shuffle,tick,shift};
+  function nextFlow(s){
+    const flow=level(s.level).flow, cycle=cycles[flow];
+    return cycle?cycle[s.pairs%cycle.length]:flow;
+  }
+  const api={clone,level,levels,flows,nextFlow,point,route,hint,fresh,restore,play,useHint,shuffle,tick,shift};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PetLinkCore=api;
 })(typeof window!=='undefined'?window:globalThis);

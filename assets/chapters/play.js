@@ -18,6 +18,13 @@
   if (id === 'sudoku') await load('../../games/sudoku/engine.js');
   await load(chapter.file + '.js');
   if (chapter.file === 'field' && V.rules[id].extra) await load('../js/extras/' + id + '.js');
+  if (['world', 'puzzles'].includes(chapter.file) && !['pvz', 'sudoku', 'colorsort', 'tangram'].includes(id)) {
+    try {
+      V.toy = (await import('./toys.js')).makeToys(V.ctx);
+    } catch {
+      V.toy = null; // The original illustrated pieces are always available.
+    }
+  }
   const rules = V.rules[id],
     canvas = $('scene'),
     c = canvas.getContext('2d', { alpha: false }),
@@ -32,6 +39,9 @@
         } catch {
           return null;
         }
+      },
+      remove(name) {
+        try {localStorage.removeItem(prefix+'.'+name);}catch {available=false;}
       },
       put(name, value) {
         try {
@@ -79,6 +89,8 @@
   function save() {
     if (!state) return;
     const stage = state.phase === 'won' && wins.length < 8 ? nextLevel(state.l) : state.l;
+    // Only the active level occupies the original save slot. Park a previous
+    // round on a deliberate level change so a return trip never erases it.
     storage.put('save', { version: 1, stage, run: state.phase === 'play' ? state : null });
     checkpoint = state.t;
   }
@@ -167,8 +179,28 @@
     paint(0);
     save();
   }
+  function resumeLevel(l,run) {
+    const kind=x=>Array.isArray(x)?'array':typeof x;
+    let saved=run?.id===id && run.l===l && run.phase==='play' && Number.isFinite(run.t) && run.t>=0 ? run : null;
+    if(saved && Object.entries(V.fresh(id,l)).some(([k,v])=>v!=null&&(saved[k]==null||kind(v)!==kind(saved[k]))))saved=null;
+    try {setLevel(l,saved);}
+    catch(error) {
+      if(!saved)throw error;
+      saved=null;
+      setLevel(l);
+    }
+    // Remove the parked copy only after the regular save succeeds.
+    if(available) storage.remove('parked.'+l);
+    return !!saved;
+  }
   function start(l) {
-    setLevel(l);
+    const old=state;
+    const changing=l!==old.l;
+    if(changing && available && old.phase==='play' && (old.moves||old.t>1)){
+      storage.put('parked.'+old.l,old);
+      if(!available){confirmLevel(l);return;}
+    }
+    resumeLevel(l,changing ? storage.get('parked.'+l) : null);
     play();
     audio.effect('start');
   }
@@ -187,13 +219,13 @@
     modal(
       'map',
       '选择关卡',
-      '已通关 ' + wins.length + ' / 8　 ·　 可自由选择关卡',
+      '已通关 ' + wins.length + ' / 8　 ·　 '+(available?'带 ▶ 的关卡可以续玩':'本机存储不可用'),
       [['返回', backToPlay]],
       V.range(8, (i) => {
         const l = i + 1,
           done = wins.includes(l);
         return [
-          (done ? '★ ' : '') + String(l).padStart(2, '0'),
+          (l!==state.l && storage.get('parked.'+l)?.phase==='play' ? '▶ ' : done ? '★ ' : '') + String(l).padStart(2, '0'),
           () => {
             if (l === state.l && state.phase === 'play') play();
             else confirmLevel(l);
@@ -204,7 +236,7 @@
     );
   }
   function confirmLevel(l) {
-    if (state.phase !== 'play' || (!state.moves && state.t < 1)) {
+    if (state.phase !== 'play' || (!state.moves && state.t < 1) || (available && l!==state.l)) {
       start(l);
       return;
     }
@@ -268,7 +300,7 @@
         ['选关', map],
         ['重玩', () => start(s.l), won ? '' : 'primary'],
         ...(won && wins.length < 8
-          ? [['下一关', () => start(nextLevel(s.l)), 'primary']]
+          ? [['去第 '+nextLevel(s.l)+' 关', () => start(nextLevel(s.l)), 'primary']]
           : won
             ? [['回大厅', () => $('home').click(), 'primary']]
             : []),
@@ -306,6 +338,12 @@
     c.drawImage(back, 0, 0);
     c.save();
     rules.draw(s, drag);
+    if (drag?.drop && Math.hypot(drag.x - drag.a, drag.y - drag.b) > 30) {
+      c.setLineDash([8, 12]);
+      V.L(drag.a, drag.b, drag.x, drag.y, '#fffbc1c4', 5);
+      c.setLineDash([]);
+      V.O(drag.x, drag.y, 26, '#ffffff2e', V.gold, 4);
+    }
     c.restore();
     effects = effects.filter((e) => (e.age += dt) < 0.55);
     for (const e of effects) {
@@ -342,7 +380,11 @@
       track.dataset.stage = s.l + '-' + wins.join(',');
       track.replaceChildren(
         ...V.range(8, (i) => {
-          const el = document.createElement('span');
+          const el = document.createElement('button');
+          el.type='button';
+          el.setAttribute('aria-label','第 '+(i+1)+' 关'+(wins.includes(i+1)?'，已通过':''));
+          el.setAttribute('aria-pressed',String(i+1===s.l));
+          el.onclick=()=>{if(active && i+1!==state.l){stop();confirmLevel(i+1);}};
           el.className = wins.includes(i + 1) ? 'complete' : i + 1 === s.l ? 'here' : '';
           el.textContent = wins.includes(i + 1) ? '★' : i + 1;
           return el;
@@ -414,6 +456,7 @@
       return;
     }
     wake();
+    return ok;
   }
   function locate(e) {
     let b = canvas.getBoundingClientRect();
@@ -428,7 +471,10 @@
     canvas.setPointerCapture(e.pointerId);
     const [x, y] = locate(e);
     drag = { x, y, a: x, b: y, id: e.pointerId };
-    act('tap', x, y);
+    // Resolve swipes on release, so touching an adjacent tile cannot also move.
+    if (!rules.swipe && !rules.aim && act('tap', x, y) && rules.drop && drag)
+      drag.drop = rules.drop(state, x, y);
+    wake();
   };
   canvas.onpointermove = (e) => {
     if (drag?.id === e.pointerId) {
@@ -467,8 +513,14 @@
       if (drag?.id === e.pointerId) {
         let d = drag;
         drag = null;
-        if (type === 'pointerup') act('up', ...locate(e), d.a, d.b);
-        else act('cancel');
+        if (type === 'pointerup') {
+          const [x, y] = locate(e);
+          const dx = x - d.a, dy = y - d.b, moved = Math.hypot(dx, dy) > 30;
+          if (rules.swipe && moved)
+            act('key', Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'L' : 'R') : (dy < 0 ? 'U' : 'D'));
+          else if (rules.swipe || rules.aim || (moved && d.drop && d.drop(x, y))) act('tap', x, y);
+          else act('up', x, y, d.a, d.b);
+        } else act('cancel');
       }
       release(e.pointerId);
     });
@@ -514,30 +566,7 @@
   back.width = back.height = 720;
   const data = storage.get('save');
   let l = Number.isInteger(data?.stage) && data.stage >= 1 && data.stage <= 8 ? data.stage : 1;
-  let saved =
-    data?.version === 1 &&
-    data.run?.id === id &&
-    data.run.l === l &&
-    data.run.phase === 'play' &&
-    Number.isFinite(data.run.t)
-      ? data.run
-      : null;
-  if (saved) {
-    const model = V.fresh(id, l);
-    const kind = (x) => (Array.isArray(x) ? 'array' : typeof x);
-    if (
-      Object.entries(model).some(([k, v]) => v != null && (saved[k] == null || kind(v) !== kind(saved[k]))) ||
-      saved.t < 0
-    )
-      saved = null;
-  }
-  try {
-    setLevel(l, saved);
-  } catch (e) {
-    if (!saved) throw e;
-    saved = null;
-    setLevel(l);
-  }
+  const saved = resumeLevel(l, (data?.version===1 && data.run) || storage.get('parked.'+l));
   intro(!!saved && (state.moves > 0 || state.t > 1));
   window.ChapterGame = { snapshot: () => copy(state), status: () => shown, won: () => wins.slice() };
 })().catch((e) => {

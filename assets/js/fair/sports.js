@@ -250,7 +250,7 @@
       { x, y: 180 + random(s, 66) },
     ].map((b) => ({ ...b, vx: 0, vy: 0 }));
     s.rolling = false;
-    s.note = '点得越远，力度越大';
+    s.note = '按住瞄准，松手击球。越远越用力';
   }
   add('cushion', {
     moving: (s) => s.rolling,

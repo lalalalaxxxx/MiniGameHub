@@ -215,6 +215,7 @@
         s.note = s.busy[i] ? '客人还没退房' : '床位不够';
         return;
       }
+      s.note = '安排好第 ' + (s.n+1) + ' 队客人了';
       s.busy[i] = g.days;
       s.busy = s.busy.map((n) => Math.max(0, n - 1));
       score(s);

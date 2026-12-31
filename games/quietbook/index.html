@@ -22,6 +22,7 @@
     <button type="button" data-theme="garden">🌱 植物守卫</button>
     <button type="button" data-theme="fairy">♡ 萌系精灵</button>
     <button type="button" data-theme="snow">❄ 冰雪公主</button>
+    <button type="button" data-theme="autumn">🍁 枫叶森林</button>
   </nav>
   <main class="workspace">
     <section class="book" aria-label="我的生活场景">
@@ -36,7 +37,7 @@
             <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1.5" fill="#806a56" opacity=".09"/></pattern>
             <filter id="paper-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="6" stdDeviation="3" flood-color="#6b5543" flood-opacity=".14"/></filter>
           </defs>
-          <g id="backdrop"></g><g id="actor"></g><g id="stickers"></g><g id="night"></g><g id="drag-layer" pointer-events="none"></g>
+          <g id="backdrop"></g><g id="reflection" pointer-events="none" aria-hidden="true"></g><g id="actor"></g><g id="stickers"></g><g id="night"></g><g id="drag-layer" pointer-events="none"></g>
         </svg>
         <span class="scene-note" id="scene-note">今天想穿什么呢？</span>
       </div>
@@ -49,11 +50,11 @@
       <div class="drawer-heading"><div><span class="eyebrow">PICK & PLAY</span><h2>贴纸小抽屉</h2></div><span id="item-count"></span></div>
       <div id="categories" class="categories" aria-label="贴纸分类"></div>
       <div id="tray" class="tray"></div>
-      <div class="examples"><span>试试这样玩</span><div><button type="button" data-preset="day">去出门</button><button type="button" data-preset="picnic">吃点心</button><button type="button" data-preset="night">说晚安</button></div></div>
+      <div class="examples"><span>试试这样玩</span><div><button type="button" data-preset="day">去郊游</button><button type="button" data-preset="picnic">吃点心</button><button type="button" data-preset="night">说晚安</button></div></div>
     </aside>
   </main>
   <footer class="tools">
-    <p id="hint" role="status">点衣服直接换装；其他贴纸可以拖放，或先点贴纸再点场景。</p>
+    <p id="hint" role="status">点衣服换装，其他贴纸可以拖放，也可以先点贴纸再点场景。</p>
     <div class="tool-buttons"><button type="button" id="undo" disabled>↶ 撤销</button><button type="button" id="remove" disabled>收回选中</button><button type="button" id="clear">清空本页</button></div>
     <span id="save-status">搭配会自动保存</span>
   </footer>

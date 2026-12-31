@@ -52,6 +52,7 @@
     if ((j === 22 && s.board[j] < 0) || s.board.every((v) => v <= 0)) lose(s, '红队先夺旗了');
   }
   add('den', {
+    targets: s => s.sel < 0 ? [] : moves(s, s.sel),
     init(s) {
       s.board = range(25, () => 0);
       s.sel = -1;
@@ -80,7 +81,7 @@
               s.board[j] * s.l +
               Math.floor(j / 5) * 3 -
               Math.abs((j % 5) - 2) +
-              random(s, 9 - s.l);
+              random(s, Math.max(1,9 - s.l));
             options.push({ k, j, priority });
           }
       });
@@ -141,7 +142,12 @@
   add('fourfall', {
     init(s) {
       s.board = range(42, () => 0);
-      s.note = '粉色先手';
+      s.note = '你是粉色，先连成四个';
+      if (s.l > 6) {
+        const opening = [[2,3,4,3],[3,3,1,2,1,2],[4,1,4,4,1,2],[0,3,3,3,1,2],[1,2,4,2,2,3,3,4],[5,3,2,3,3,5,2,1]][s.l-7];
+        opening.forEach((col,k) => {s.board[drops(s).find(i => i%7===col)] = 1+k%2;});
+        return;
+      }
       if (s.l % 2 === 0) s.board[38] = 2;
     },
     tap(s, x) {
@@ -158,7 +164,7 @@
           (atk >= 4 ? 1000 : atk * 6) +
           (def >= 4 ? 65 * s.l : def * 3) -
           Math.abs((i % 7) - 3) +
-          random(s, 38 - 6 * s.l)
+          random(s, Math.max(1,38 - 6 * s.l))
         );
       }
       let [j] = a.map((i) => [i, rate(i)]).sort((a, b) => b[1] - a[1])[0];
@@ -298,6 +304,7 @@
     return opts;
   }
   add('leapfrog', {
+    targets: s => jumps(s,false).filter(([i]) => i === s.sel).map(v => v[2]),
     init(s) {
       s.goal = 3 + s.l;
       s.sel = -1;

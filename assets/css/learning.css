@@ -18,3 +18,138 @@
 
 .memory .memory-grid:has(>:last-child:nth-child(6)){grid-template-columns:repeat(3,1fr);max-width:min(440px,65vh)}
 @media(min-width:700px){.memory .memory-grid:has(>:last-child:nth-child(6)){max-width:min(440px,calc((100dvh - 200px)*1.38))}}
+
+
+/* Each toy sits in its own illustrated play area. */
+[data-screen=learning] header .eyebrow{display:none}
+[data-screen=learning] .top-controls{align-items:center}
+[data-screen=learning] #level-label{font-weight:700;font-size:14px;letter-spacing:.02em}
+[data-screen=learning] .learning-levels.ux-tool-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-screen=learning] .stage h2{font-size:19px}
+[data-screen=learning] .activity .side{background:#fffdf7}
+[data-screen=learning] .activity .side h2{color:#334954}
+[data-screen=learning] .activity .side .note{color:#4e686b}
+[data-screen=learning] .activity .primary{box-shadow:0 4px 0 #22435426}
+[data-screen=learning] .activity .row{margin-top:12px}
+[data-screen=learning] .activity :is(.primary,.choices button,.piece-tray button){border-radius:13px}
+[data-screen=learning] .activity .choices button:not(.primary):enabled{box-shadow:0 3px 0 #51555a11}
+.bunny-land,.bridge-land{position:relative;border-radius:18px;overflow:hidden;isolation:isolate}
+.bunny-land .miniature,.bridge-land .miniature{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bunny-land{background:radial-gradient(ellipse at 42% 53%,#d4f8fd 36%,transparent 59%),radial-gradient(ellipse at 50% 78%,#38b1be 28%,transparent 56%),repeating-radial-gradient(ellipse at 47% 48%,#e4fbff65 0 2px,transparent 3px 27px),linear-gradient(#6ecae7,#aff3e2);aspect-ratio:5.97/5.21;display:grid;place-items:center;cursor:pointer;width:min(100%,calc((var(--screen-height,780px) - 225px)*1.14));margin:auto}
+body[data-screen=learning] .bunny-land .robot-grid{width:83%;position:absolute;max-width:none}
+.bunny-land.modeled .robot-grid{visibility:hidden}
+.bunny-land .robot-cell{min-width:0;min-height:0;font-size:clamp(15px,4vw,34px)}
+.robot .program{gap:5px;align-items:center;background:#eaf3f7}
+.robot .program button{font-size:17px;min-width:38px;min-height:38px;padding:5px;color:#264d6e}
+.robot .program .running{background:#ffe165;border-color:#ed9838}
+.robot .choices button{color:#105a79;background:linear-gradient(#fffeff,#d7f2fb);border-color:#b9dce9}
+.robot [data-action=run]{flex:1;background:#087f80;border-color:#0b6d74}
+@media(min-width:700px){.robot .choices [data-action=command]:last-child:nth-child(3){grid-column:1/-1}}
+.bridge-land{background:radial-gradient(ellipse 11% 5% at 23% 14%,#fffd 0 85%,transparent 89%),radial-gradient(ellipse 7% 5% at 31% 16%,#fffd 0 85%,transparent 89%),radial-gradient(ellipse 8% 5% at 59% 11%,#fffe 0 85%,transparent 89%),radial-gradient(circle at 76% 15%,#fff6a5 0 6%,transparent 6.3%),linear-gradient(#9adbff,#f3ffdf 60%);max-width:min(100%,calc((var(--screen-height,770px) - 216px)*1.58));margin:auto}
+body[data-screen=learning] .bridge-land svg.scene{height:auto;max-height:none;min-height:0;aspect-ratio:600/380;position:relative;z-index:1}
+.bridge-land.modeled .flat-art{opacity:0}
+.bridge-land .sweep .flat-art,.bridge-land .sweep .empty-spot{opacity:1;fill:#ffd557}
+.bridge-land [data-action=deck]{touch-action:none}
+.bridge-land [data-action]:focus-visible{outline:3px solid #ad283b}
+.bridge .materials{display:flex;gap:8px;flex-wrap:wrap}
+.bridge .materials span{border-radius:12px;padding:11px 12px;background:#fff0c6;color:#68412c}
+.bridge .materials span:last-child{background:#d5f3fa;color:#224759}
+.bridge [data-action=test]{background:#087f80;border-color:#08666c}
+@media(max-width:699px){
+  body[data-screen=learning]{padding-inline:9px}
+  [data-screen=learning] header{min-height:64px}
+  [data-screen=learning] .top-controls{margin-bottom:9px;justify-content:space-between}
+  [data-screen=learning] .activity{gap:9px}
+  [data-screen=learning] .stage,[data-screen=learning] .side{padding:12px}
+  [data-screen=learning] .activity h2{font-size:17px;margin-bottom:7px}
+  [data-screen=learning] .robot .choices{grid-template-columns:repeat(2,1fr)}
+  [data-screen=learning] .activity .note{margin:8px 0}
+  [data-screen=learning] footer{margin-top:8px}
+  .bridge-land{width:100%}
+}
+
+
+
+/* Garden, workshop, market, theatre */
+[data-screen=learning] .pipes .pipe-grid{gap:3px;background:#549677;box-shadow:inset 0 -5px #317b67,0 5px 0 #dedaba;padding:8px 10px 12px}
+[data-screen=learning] .pipe-grid button{background:linear-gradient(150deg,#d6ed98,#b7da78);box-shadow:inset 0 -3px #93bd6e}
+[data-screen=learning] .pipe-grid .rock{opacity:1;background:#90bf75}
+[data-screen=learning] .pipe-grid .plant{border-right:5px solid #1e7840}
+[data-screen=learning] .pipe-grid .source{border-left:5px solid #267bdc}
+.tap-in,.bloom{position:absolute;top:0;z-index:1;background:#fffde9;border-radius:50%;display:grid;place-items:center;width:33%;aspect-ratio:1;font-size:clamp(12px,2vw,20px);pointer-events:none}
+.tap-in{left:0}.bloom{right:0}
+.garden-row{margin:7px 0;padding:8px 12px;color:#435e34;background:#eef7db;border-radius:13px}
+.tangram .slot{filter:drop-shadow(0 4px 0 #4f664729)}
+.tangram .slot:is(:hover,:focus-visible) polygon{stroke:#157d79;stroke-width:4}
+.tangram .piece-tray button[aria-pressed=true]{color:#59432b;background:#fff1b7;border-color:#df9b37;box-shadow:0 3px #ebbb63}
+.tangram .piece-tray polygon{filter:drop-shadow(0 6px 1px #523d4737)}
+.market .shelves{gap:13px 7px!important;padding:13px 10px 17px;border-radius:15px;background:#e4af73;box-shadow:inset 0 -5px 0 #a56c41}
+.market .shelves .choice{min-width:0;background:linear-gradient(#fffcf5,#ffebc0);border-color:#97592e39;box-shadow:0 4px #bf8346!important}
+.market .shelves .choice.stocked{outline:3px solid #53906a;outline-offset:-3px}
+.market .task.packed{color:#246741}
+.market .task.packed::after{content:"✓";font-size:17px;color:#128054}
+.market .task.over{color:#a92f22}
+.market .tray{border-style:solid;background:repeating-linear-gradient(110deg,#f8e7cc 0 8px,#fff3db 8px 18px);border-color:#cd9058}
+.market [data-action=coin]{border-radius:50px;color:#70421c;border:3px double #bc732f;background:linear-gradient(#fff49f,#ffd167);box-shadow:0 3px #b66a2a}
+.market .spotlight{padding:8px 20px;text-align:center;background:#305366;color:#fffbe5;margin-bottom:10px}
+.market .spotlight .counter{color:#abffdb}
+.memory .pair-bed{background:#f1f5dc;border-radius:16px;padding:10px;font-size:22px}
+.memory .number-pair{font-size:clamp(17px,3vw,30px)}
+.memory .memory-grid.large-grid .memory-card{padding:3px;min-height:0}
+.memory .memory-card.revealed:disabled{opacity:1}
+.memory .memory-card .dots{gap:1px}
+.memory .memory-card .petal{font-size:clamp(17px,3vw,25px)}
+.rhythm .drum{background:radial-gradient(circle at 40% 28%,#fffa,transparent 64%),var(--drum-ink);border:6px solid #fff4cc;box-shadow:0 7px 0 var(--rim),0 9px 0 #0001;line-height:1.7;font-weight:bold}
+.rhythm .drum[data-value="0"]{--drum-ink:#ff967e;--rim:#bb533c}
+.rhythm .drum[data-value="1"]{--drum-ink:#94df7c;--rim:#42814d}
+.rhythm .drum[data-value="2"]{--drum-ink:#6ad8f2;--rim:#2c7da0}
+.rhythm .drum[data-value="3"]{--drum-ink:#ce9fe9;--rim:#8d56a8}
+.rhythm .drum.lit,.rhythm .drum:active{background:#fff4a7;box-shadow:0 2px 0 var(--rim),0 0 0 6px #ffc64b;transform:translateY(4px)}
+.rhythm .beats .lit{background:#ffae10;outline:3px solid #ffe4a6}
+.rhythm .beats .done{background:#28918e}
+@media(max-width:699px){
+  .market .shelves .choice{padding:4px 0}
+  .market .art,.market .tray .art{width:43px;height:43px}
+  .market .shelves .label{font-size:11px}
+  .market .tray{padding:6px;min-height:74px;gap:4px}
+  .market .task{display:inline-flex;gap:4px;width:50%;font-size:13px;padding:4px}
+  .market .task .art{width:29px;height:29px}
+  .market .task strong{margin-left:0}
+  .memory .memory-card .art{width:min(55px,90%);height:auto;aspect-ratio:1}
+  .memory .memory-card .dots{font-size:17px}
+  .rhythm .beats{gap:5px}.rhythm .beats span{width:16px;height:16px}
+  .tangram .piece-tray{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tangram .piece-tray button{padding:3px;min-height:56px}
+  .tangram .piece-tray svg{height:40px}
+}
+
+@media(max-width:699px){
+  [data-screen=learning] header{min-height:55px}
+  [data-screen=learning] .top-controls{margin-bottom:6px}
+  [data-screen=learning] .activity{gap:8px}
+  [data-screen=learning] :is(.stage,.side){padding:10px}
+  [data-screen=learning] .activity h2{font-size:17px;margin:0 0 7px}
+  [data-screen=learning] .activity .row{margin-top:7px}
+  [data-screen=learning] .activity .side p{margin:6px 0;line-height:1.45}
+  [data-screen=learning] .activity .wide{margin-top:6px}
+  [data-screen=learning] .robot .choices{grid-template-columns:repeat(4,1fr);gap:5px}
+  [data-screen=learning] .robot .choices:has(>:last-child:nth-child(3)){grid-template-columns:repeat(3,1fr)}
+  [data-screen=learning] .robot .choices button{padding-inline:1px;font-size:13px;grid-column:auto}
+  [data-screen=learning] .robot .program{padding:5px;min-height:48px}
+  [data-screen=learning] .rhythm .beats{margin:14px 0 6px}
+  [data-screen=learning] .rhythm .drums{width:min(100%,max(190px,100dvh - 438px));margin:auto}
+  [data-screen=learning] .robot .bunny-land{width:min(100%,max(234px,100dvh - 360px))}
+  [data-screen=learning] .tangram svg.scene{max-height:clamp(192px,calc(100dvh - 370px),385px)}
+}
+@media(max-width:699px) and (max-height:719px){
+  [data-screen=learning] .rhythm .side h2{display:none}
+  [data-screen=learning] .rhythm .drum{font-size:16px;line-height:1.25;padding:4px}
+  [data-screen=learning] .rhythm .side p{font-size:13px}
+  [data-screen=learning] .robot .side{display:grid;grid-template-columns:auto 1fr;gap:5px;align-items:center}
+  [data-screen=learning] .robot .side h2{font-size:13px;margin:0}
+  [data-screen=learning] .robot .side p.note{grid-area:1/2;font-size:12px;margin:0;text-align:right}
+  [data-screen=learning] .robot .side :is(.program,.choices,.row){grid-column:1/-1;margin:0}
+  [data-screen=learning] .robot .program{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+  [data-screen=learning] .robot .program button{min-width:0;padding-inline:1px}
+  [data-screen=learning] .robot .program .note{grid-column:1/-1}
+}

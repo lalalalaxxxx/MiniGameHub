@@ -45,7 +45,7 @@ test('fair collection filters six groups without losing the original library', a
     await p.locator('#fair').tap();
     await p.locator('.card').first().waitFor();
     assert.equal(await p.locator('.card').count(), games.length);
-    assert.equal(await p.locator('#fair-summary').textContent(), '6 个类别，每款 6 关');
+    assert.equal(await p.locator('#fair-summary').textContent(), '6 个类别，每款 12 关');
     assert.equal(await p.locator('#filters .chip').count(), 7);
     for (let category of new Set(games.map((g) => g.category))) {
       await p.locator('[data-category="' + category + '"]').tap();

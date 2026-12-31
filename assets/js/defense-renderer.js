@@ -11,7 +11,16 @@ window.createDefenseRenderer = function (svg, garden) {
   range.setAttribute('fill', '#fff2'); range.setAttribute('stroke', '#5a7a6a66');
   range.setAttribute('stroke-width', '3'); range.setAttribute('stroke-dasharray', '8 8');
   svg.append(range);
-  let towers = [], hadEffects = false;
+  let towers = [], hadEffects = false, models, latest;
+  if(!garden) import('./castle.js').then(({castle})=>{
+    const refresh=()=>{if(latest) models?.(...latest);};
+    models=castle(document.getElementById('cells'),refresh);
+    refresh();
+  }).catch(error=>{
+    models=null;
+    svg.parentElement.classList.remove('has-models');
+    console.warn('3D castle unavailable',error);
+  });
   const colors = ['#a8d55c', '#ee9dcc', '#99e7fc'];
   const attr = (el, name, value) => { const next = String(value); if (el.getAttribute(name) !== next) el.setAttribute(name, next); };
   const group = markup => { const el = document.createElementNS(ns, 'g'); el.innerHTML = markup; svg.append(el); return el; };
@@ -48,6 +57,8 @@ window.createDefenseRenderer = function (svg, garden) {
     ctx.globalAlpha = 1;
   }
   function draw(s, fx, selected, reduced) {
+    latest=[s,fx,selected,reduced];
+    models?.(...latest);
     for (const {el, cell} of towers) {
       const f = String(FX.frame(fx, cell, reduced));
       if (el.dataset.frame !== f) { el.dataset.frame = f; el.style.backgroundPosition = `${Number(f) * 100 / 9}% 0`; }

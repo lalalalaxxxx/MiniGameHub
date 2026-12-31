@@ -3,7 +3,7 @@
 window.createAquarium = function ({state, paused, eat}) {
   const animals=new Map(), pellets=[], parts=new WeakMap();
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  let tank,last=0,serial=0,eaten=0,width=0,height=0,raf=0;
+  let swim,tank,last=0,serial=0,eaten=0,width=0,height=0,raf=0;
   const artwork=new Map();
   const resize=new ResizeObserver(entries=>{
     for(const entry of entries)if(entry.target===tank){
@@ -47,6 +47,10 @@ window.createAquarium = function ({state, paused, eat}) {
         parts.set(a,{tail:a.el.querySelector('.animal-tail'),fin:a.el.querySelector('.animal-fin'),body:a.el.querySelector('.animal-body')});}paint(a);
     }
     for(const p of pellets){tank.append(p.el);}
+    swim=null;
+    import('./miniatures.js').then(art=>{
+      if(next.isConnected&&next===tank)swim=art.aquarium(tank,animals);
+    }).catch(()=>next.classList.remove('modeled'));
     if(paused())suspend();else wake();
   }
   function feed(x=50,y=40){
@@ -84,6 +88,7 @@ window.createAquarium = function ({state, paused, eat}) {
         }
         paint(a);
       }
+      swim?.();
     }
     if(active())raf=requestAnimationFrame(tick);
   }

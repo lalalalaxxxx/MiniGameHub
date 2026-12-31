@@ -291,10 +291,11 @@
       if (i === 0) s.food += 4;
       if (i === 1) s.wood += 4;
       if (i === 2) {
-        if (s.tent >= 2) return;
+        if (s.tent >= 2) {s.note='帐篷已完成，补给食物或木柴吧';return;}
         s.tent++;
       }
       s.wood -= s.rain.includes(s.n) ? 2 : 1;
+      s.note = s.wood < 2 ? '该捡柴了' : s.food <= 1 ? '要补充食物了' : '还要坚持 ' + (s.goal - s.n - 1) + ' 晚';
       s.food--;
       if (s.wood < 0 || s.food < 0) return lose(s, s.wood < 0 ? '木柴不够了' : '食物不够了');
       if (s.n === s.goal - 1 && s.tent < 2) return lose(s, '帐篷还没搭好');

@@ -41,7 +41,12 @@
     });
   }
   let scene,sheet;
+  const animal=(...args)=>ArcadeModels.animal(...args);
   const stamp=(c,k,x,y,r)=>{
+    if(id==='critterdrop') {
+      Arcade3D.paint(c,animal(k),x,y,r);
+      return;
+    }
     c.drawImage(sheet,k*216,0,216,216,x-r,y-r,2*r,2*r);
   };
   function friend(b,scale=1) {
@@ -52,7 +57,11 @@
     ctx.scale(scale,scale);
     ctx.fillStyle=space?'#140d4650':'#1935512b';
     ctx.beginPath();ctx.ellipse(0,r*.24,r*.94,r*.86,0,0,Math.PI*2);ctx.fill();
-    stamp(ctx,b.k,0,0,size);
+    if(id==='critterdrop') {
+      const yaw=reduced.matches?0:Math.round(b.angle*5);
+      const tilt=reduced.matches?0:Math.max(-1,Math.min(2,Math.round(b.vy/310)));
+      Arcade3D.paint(ctx,animal(b.k,yaw,tilt),0,0,size);
+    } else stamp(ctx,b.k,0,0,size);
     ctx.restore();
   }
   function album() {
@@ -129,6 +138,15 @@
       ctx.stroke();ctx.setLineDash([]);
       if(path.length>3){
         const [x,y]=path[path.length-1];
+        if(id==='critterdrop'){
+          const target=s.balls.find(ball=>ball.k===b.k && Math.hypot(ball.x-x,ball.y-y)<2*r+12);
+          if(target) {
+            ctx.strokeStyle='#ffffe1';
+            ctx.lineWidth=3;
+            ctx.beginPath();ctx.arc(target.x,target.y,r+3,0,2*Math.PI);ctx.stroke();
+            ctx.strokeStyle='#1f8b66';
+          }
+        }
         ctx.lineWidth=2;ctx.globalAlpha*=.5;
         ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
         ctx.globalAlpha*=2;
@@ -256,11 +274,17 @@
   function target(e) {
     const box=canvas.getBoundingClientRect();
     aim=C.aim(s,(e.clientX-box.left)*w/box.width,(e.clientY-box.top)*h/box.height);
+    if(id==='critterdrop'&&e.pointerType==='touch'){
+      // Snap only to an exposed match directly below the fingertip.
+      const candidate=s.balls.find(p=>p.k===s.next&&Math.abs(aim-p.x)<=7);
+      if(candidate&&!s.balls.some(p=>p.y<candidate.y&&Math.abs(p.x-candidate.x)<C.radius(s,p.k)+C.radius(s,s.next)))aim=candidate.x;
+    }
     paint();
   }
   canvas.onpointerdown=e=>{
     if(!ready||pause()||pointer!==null||e.button!==0||s.over)return;
     pointer=e.pointerId;
+    audio.unlock();
     canvas.setPointerCapture(pointer);
     target(e);
   };
@@ -310,7 +334,7 @@
   new ResizeObserver(resize).observe($('play'));
   window.addEventListener('resize',resize);
   window.MergeGame={snapshot:()=>clone(s),active:()=>!!frame};
-  Promise.all([load('scene.svg',w*2,h*2),load('friends.svg',9*216,216)]).then(images=>{
+  Promise.all([load('scene.svg',w*2,h*2),id==='critterdrop'?null:load('friends.svg',9*216,216)]).then(images=>{
     [scene,sheet]=images;
     ready=true;hud();resize();
     if(s.over)result();else wake();

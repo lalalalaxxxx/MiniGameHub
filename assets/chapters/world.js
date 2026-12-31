@@ -104,7 +104,7 @@
         ['1', garden ? '铃花 3' : '箭塔 3', s.pick === 0],
         ['2', garden ? '冰兰 4' : '冰塔 4', s.pick === 1],
         ['3', garden ? '紫菊 5' : '雷塔 5', s.pick === 2],
-        ['A', s.go ? '迎战中' : '出发'],
+        ...(s.go ? [] : [['A', '出发']]),
       ],
       init(s) {
         let n = 2 + Math.floor((s.l - 1) / 2);
@@ -126,7 +126,7 @@
         });
       },
       key(s, k) {
-        if (k === 'A') s.go = true;
+        if (k === 'A' && !s.go) s.go = true;
         else if (['1', '2', '3'].includes(k)) s.pick = +k - 1;
         else return false;
       },
@@ -256,7 +256,7 @@
             for (let k = 0; k < 6; k++)
               O(x + Math.sin((k * tau) / 6) * 19, y - 6 + Math.cos((k * tau) / 6) * 19, 14, c, ink, 2);
             pet(x, y - 6, 20, white, 3);
-          } else {
+          } else if (!Voyage.toy?.('tower', x, y - 7, 37, c)) {
             tile(x, y, 62, 54, ink);
             O(x, y - 6, 24, c, white, 3);
             L(x, y - 7, x + 16, y - 22, ink, 12);
@@ -466,7 +466,8 @@
     return best;
   }
   add('fourfall', {
-    guide: '你执金色先行，点一列落子。横、竖或斜线最先连成四颗就赢。',
+    aim: true,
+    guide: '你执金色先行。按住预览落点，松手落子。横、竖或斜线最先连成四颗就赢。',
     hint(s) {
       let i = winning(s.board, 1)[0] ?? winning(s.board, 2)[0];
       return i === undefined ? '从中间发展，争取同时留下两处连四机会。' : '留意第 ' + (1 + (i % 7)) + ' 列！';
@@ -508,15 +509,19 @@
       if (line(s.board, i)) lose(s, '红方先连成四颗。');
       else if (s.board.every(Boolean)) lose(s, '平局，再来一盘。');
     },
-    draw(s) {
+    draw(s, drag) {
       s.goal = s.wait > 0 ? '红方思考中' : '我方落子　 ·　 先连四颗';
       base(s, s.goal, '金色是我方　 ·　 红色是对手');
       B(40, 84, 640, 554, 28, '#29577e', blue, 5);
+      const column = drag && !(s.wait > 0) ? rack.hit(drag.x, 135) : -1;
+      const preview = column < 0 ? -1 : land(s.board, column);
       rack.each((i, x, y) => {
         let k = s.board[i];
         O(x, y, 39, ink);
         if (k) bead(x, y, 36, k === 1 ? gold : coral, k === 1 ? '★' : '◆');
         if (s.last === i) O(x, y, 39, null, white, 4);
+        if (preview === i) O(x, y, 34, '#ffd46577', gold, 4);
+        else if (i < preview && i % 7 === column) O(x, y, 5, gold);
       });
     },
   });
@@ -549,8 +554,9 @@
     if (k > 0) s.wait = 0.38;
   }
   add('den', {
+    drop: s => s.sel >= 0 && ((x, y) => !(s.board[arena.hit(x, y)] > 0)),
     guide:
-      '我方绿色，点选动物再点亮格。每回合走一格，强者吃弱者或同级，只有鼠能以小胜大吃象。抢到顶端的旗帜。',
+      '我方绿色，拖动物到亮格或分两次点。每回合走一格，强者吃弱者或同级，只有鼠能以小胜大吃象。抢到顶端的旗帜。',
     tip: '象不能吃鼠。利用石头挡路，一边防守，一边从另一侧突袭。',
     init(s) {
       s.board = Array(42).fill(0);
@@ -687,11 +693,12 @@
       tile(360, 145, 550, 80, white, '木材 ' + s.wood + '　　　食物 ' + s.food + '　　　营地 ' + s.camps, 29);
       grid(2, 2, 214, 425).each((i, x, y) => {
         tile(x, y, 201, 190, colors[i + 1]);
-        T(['采木', '采果', '煮饭', '扎营'][i], x, y - 46, 42, ink);
+        const icon = Voyage.toy?.(['pine', 'berries', 'stew', 'tent'][i], x, y - 48, 34);
+        T(['采木', '采果', '煮饭', '扎营'][i], x, y + (icon ? 18 : -46), 36, ink);
         T(
           ['木材 +' + (s.weather[s.day] ? 2 : 4), '食物 +2', '木 −1　食 +4', '木 −3　食 −1'][i],
           x,
-          y + 36,
+          y + (icon ? 62 : 36),
           25,
           ink,
           195,
@@ -700,7 +707,8 @@
     },
   });
   add('mooninn', {
-    guide: '先选旅客，再点空房入住。房间颜色匹配每晚多赚 2 枚星币，退房时结算。拨到次日会换一批客人。',
+    drop: (s, x, y) => y >= 389 && y < 614 && s.line[grid(4, 1, 159, 504).hit(x, 504)] && ((x, y) => y < 366),
+    guide: '拖旅客到空房，或依次点选旅客和房间。房间颜色匹配每晚多赚 2 枚星币，退房时结算。拨到次日会换一批客人。',
     buttons: [['A', '次日']],
     tip: '最后一晚只安排住一晚的客人。优先照顾能及时退房的旅客。',
     init(s) {
@@ -742,13 +750,18 @@
       base(
         s,
         '第 ' + Math.min(s.day, s.days) + ' / ' + s.days + ' 晚　 ·　 ' + s.goal,
-        '同色房每晚 +2　 ·　 离店才结账',
+        '空房显示总房费　·　同色每晚 +2　·　离店结账',
       );
       grid(s.rooms.length, 1, 615 / s.rooms.length, 222).each((i, x, y) => {
         let r = s.rooms[i];
         tile(x, y, 574 / s.rooms.length, 206, colors[r.k]);
         T('0' + (i + 1), x, 154, 28, ink);
         if (r.guest) pet(x, y, 39, colors[r.guest.k], r.guest.k);
+        const quote = s.line[s.sel];
+        if (!r.guest && quote) {
+          const bonus = r.k === quote.k ? 2 : 0;
+          T('★ ' + ((quote.rate + bonus) * quote.stay), x, y, 32, ink);
+        }
         T(r.guest ? '剩 ' + r.guest.left + ' 晚' : '空房', x, y + 60, 28, ink);
       });
       T('候客厅　 /　 每晚报价', 360, 370, 25);

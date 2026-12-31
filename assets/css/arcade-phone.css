@@ -1,0 +1,14 @@
+/* Keep the score bar and controls reachable in portrait play. */
+@media (max-width:699px) {
+  body.game-ux .topbar {display:flex;flex-wrap:nowrap;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;gap:5px}
+  body.game-ux .topbar h1 {flex:1 1 auto;font-size:clamp(16px,4.6vw,22px);white-space:nowrap}
+  body.game-ux .topbar .back {font-size:13px;padding:0 9px}
+  body.game-ux .scores {gap:5px;flex:none}
+  body.game-ux .score {display:grid;justify-items:center;align-content:center;gap:0;min-width:46px;border-radius:14px;min-height:43px;font-size:10px;padding:3px 6px}
+  body.game-ux .score strong {font-size:16px;font-variant-numeric:tabular-nums}
+  body.game-ux .topbar #game-more {min-width:48px;padding:6px 8px}
+  body.game-ux .touch-controls .touch-primary {padding:4px;font-size:16px;white-space:nowrap}
+}
+@media (max-width:370px) {
+  body.game-ux .topbar .score:last-child {display:none}
+}

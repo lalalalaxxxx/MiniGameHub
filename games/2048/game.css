@@ -1,3 +1,4 @@
+@import url("../../assets/css/arcade-phone.css");
 .stage {
   flex: 1;
   min-height: 0;
@@ -23,8 +24,9 @@
   position: relative;
   padding: var(--gap);
   border-radius: 28px;
-  background: #f0dff8;
-  box-shadow: 0 14px 32px rgba(168, 120, 180, 0.16);
+  background: linear-gradient(160deg,#527896,#375570);
+  box-shadow: inset 0 2px 1px #96bbcc,0 6px 0 #264765,0 15px 28px #31466b40;
+  perspective: 950px;
   touch-action: none;
 }
 
@@ -55,7 +57,8 @@
   min-width: 0;
   min-height: 0;
   border-radius: clamp(10px, 2vw, 16px);
-  background: rgba(255, 255, 255, 0.52);
+  background: #19375554;
+  box-shadow: inset 0 3px 7px #14264545,0 1px #ffffff4a;
 }
 
 .tile {
@@ -68,13 +71,16 @@
   display: grid;
   place-items: center;
   border-radius: clamp(10px, 2vw, 16px);
-  color: #5c3d6e;
+  color: #223852;
+  box-shadow: inset 0 3px 0 #ffffff5c,inset 0 -5px 0 #4630493b,0 3px 4px #14213a6b;
+  background-image: linear-gradient(155deg,#fff4,transparent 70%);
+  transform-style: preserve-3d;
   font-weight: 800;
   font-size: clamp(22px, 5.5vw, 48px);
   line-height: 1;
   transition:
-    top 150ms cubic-bezier(.2, .85, .3, 1),
-    left 150ms cubic-bezier(.2, .85, .3, 1);
+    top 118ms cubic-bezier(.2, .85, .3, 1),
+    left 118ms cubic-bezier(.2, .85, .3, 1);
   will-change: top, left;
 }
 
@@ -83,26 +89,30 @@
 
 .tile.dense { font-size: clamp(16px, 4vw, 32px); }
 
-.v2 { background: #fff; }
-.v4 { background: #ffe8f4; }
-.v8 { background: #ffd0e6; }
-.v16 { background: #ffb7d8; }
-.v32 { background: #e7d9ff; }
-.v64 { background: #d4c2ff; }
-.v128 { background: #c7b0ff; }
-.v256 { background: #ffd0b0; }
-.v512 { background: #ffb087; }
-.v1024 { background: #8ee0c6; }
-.v2048 { background: #ff8eb8; color: #fff; }
-.vsuper { background: #9b7cf0; color: #fff; }
+.v2 { background-color: #fff9e3; }
+.v4 { background-color: #a8f0e1; }
+.v8 { background-color: #6edccc; }
+.v16 { background-color: #ffe198; }
+.v32 { background-color: #ffb573; }
+.v64 { background-color: #fe8978; }
+.v128 { background-color: #f892be; }
+.v256 { background-color: #cfabff; }
+.v512 { background-color: #9cb8fb; }
+.v1024 { background-color: #2b75b6; color: white; }
+.v2048 { background-color: #ffd536; }
+.vsuper { background-color: #5c38ae; color: white; }
+.tile-layer {transform-style:preserve-3d}
+.stage .pad {grid-template-columns:repeat(4,54px);grid-template-rows:48px}
+.stage .pad button {grid-area:auto;font-size:24px;border-radius:14px}
+.stage .pad .left {order:-1}
 
 @keyframes spawn {
-  from { opacity: 0; transform: scale(.35); }
+  from { opacity: 0; transform: rotateY(70deg) scale(.45); }
   to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes merge {
-  50% { transform: scale(1.13); }
+  50% { transform: translateZ(42px) rotateX(18deg) scale(1.08); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -113,4 +123,16 @@
   .tile.merge {
     animation-duration: 1ms;
   }
+}
+body.game-ux .actions {align-items:center;gap:12px;padding:4px 12px 10px}
+body.game-ux .actions .hint {font-size:14px}
+body.game-ux #undo {min-height:44px;padding:0 12px;font-size:14px}
+@media (max-width:699px) and (orientation:portrait) {
+  body.game-ux .stage {padding-inline:10px}
+  body.game-ux .fit {align-items:start}
+  body.game-ux .board {margin-top:clamp(0px,calc((100cqh - 100cqw)*.29),100px)}
+  body.game-ux .topbar h1 {font-size:22px}
+  body.game-ux .actions {flex-wrap:nowrap;gap:8px}
+  body.game-ux #undo {flex:none}
+  body.game-ux .actions .hint {font-size:13px}
 }

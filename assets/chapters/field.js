@@ -43,13 +43,44 @@
     base,
     ctx,
   } = Voyage;
-  const arrows = [
-      ['L', '←'],
-      ['U', '↑'],
-      ['D', '↓'],
-      ['R', '→'],
-    ],
-    dir = (k) => 'RDLU'.indexOf(k);
+  // The campaign loader runs this file before registering each extra. Only
+  // request the chase camera once the selected game's API is available.
+  const models = typeof window === 'object'
+    ? import('../js/extra-3d.js').catch(() => null)
+    : null;
+  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let layersReady = false;
+  function prepareModels(id) {
+    if (!models || layersReady) return;
+    layersReady = true;
+    models.then(async (loaded) => {
+      if (!loaded) return;
+      if (id === 'buildracer') {
+        await import('../js/extra-racer.js').catch(() => null);
+        return;
+      }
+      // A chapter displays only one board at a time. Keep its static plate
+      // separately from changing characters, shots, previews and effects.
+      const plate = document.createElement('canvas');
+      plate.width = 1080;
+      plate.height = 1200;
+      const layer = plate.getContext('2d');
+      let last;
+      globalThis.ExtraRender = {
+        layer(c, key, paint) {
+          if (key !== last) {
+            layer.save();
+            layer.setTransform(1.5, 0, 0, 1.5, 0, 0);
+            paint(layer);
+            layer.restore();
+            last = key;
+          }
+          c.drawImage(plate, 0, 0, 720, 800);
+          return true;
+        },
+      };
+    });
+  }
 
   // Alternate maps share the physics and renderer of the corresponding classic game.
   Voyage.courses = {
@@ -249,15 +280,15 @@
     })),
   };
   const training = {
-    fireice: '按住左右移动，跳过异色池和绿池。一位伙伴踩住左边机关，另一位到达右边拉杆后再换人。',
-    buildracer: '点零件，再点车架网格。安装车轮和引擎，点出发。长按加速或刹车调整车身。',
-    waterworks: '按住划开泥土，让水向下流入水箱。经过小鸭能得到奖励，点开水开始放水。',
-    slingblocks: '从弹丸向左下方拉，松手发射。击倒积木救出小怪。飞行中可以点爆破。',
-    zumapath: '按住瞄准，松开发射。三个同色相邻会消除。清空珠链，别让它进入洞口。',
-    tripletown: '点空地放置建筑。三个相同的建筑相邻会升级，连锁合并达到积分目标。',
-    tankguard: '按住方向键移动，长按发射。拦截敌人的子弹，守住基地。',
-    bombergarden: '按住方向移动。放下泡泡后绕到墙后面，避开十字水花，抓住小怪。',
-    mushroomwar: '先点蓝岛再点目标派兵，优先占领守军少的岛。消灭所有粉色据点和援军。',
+    fireice: '按住左右走，点空处跳跃，点伙伴换人。踩机关开门，再让另一位伙伴拉下对岸的拉杆。',
+    buildracer: '点样车就能组装，也可以选零件自己搭。点出发，长按加速或刹车调整车速。',
+    waterworks: '划开泥土，把蓝色水阀和水箱连起来。点阀门放水，顺路收集小鸭。',
+    slingblocks: '向左下拉弹丸，松手推倒积木，救出小怪。飞行时再点一下就能爆破。',
+    zumapath: '按住瞄准，松开发射。三个同色相邻就会消除。点青蛙下方的备用珠换色。',
+    tripletown: '按住空地预览合并，松手放下。相邻三座相同建筑会升级。点暂存格交换。',
+    tankguard: '点画面转向开炮，或按住发射连射。方向键移动，红箭头指向来敌。',
+    bombergarden: '滑动或按方向移动。点自己放泡泡，跑到拐角躲开亮起的十字水花。',
+    mushroomwar: '从蓝岛拖向目标岛，松手派兵。对照两边兵力，先夺取守军少的岛。',
   };
   function customize(s, a) {
     const n = s.l;
@@ -344,6 +375,10 @@
     boost: '加速',
     brake: '刹车',
     'part-erase': '拆除',
+    'part-frame': '车框',
+    'part-wheel': '轮子',
+    'part-motor': '引擎',
+    'part-rocket': '火箭',
     start: '出发',
   };
   function game(s) {
@@ -355,29 +390,46 @@
       .find((b) => (controller[b.id] || b.id) === k);
   }
   function outcome(s, events = []) {
-    for (let e of events)
-      if (Number.isFinite(e.x) && Number.isFinite(e.y))
-        fx(s, e.x * 0.9 + 36, e.y * 0.9, e.color || gold, e.type);
     const a = s.a;
+    for (let e of events) {
+      if (!Number.isFinite(e.x) || !Number.isFinite(e.y)) continue;
+      let {x, y} = e;
+      if (a.car && game(s).project) {
+        const wx = e.type === 'collect' ? x + Math.max(0, a.car.x - 220)
+          : e.type === 'hit' ? x + a.car.x - 180 : a.car.x;
+        ({x, y} = game(s).project(a, wx, y));
+      }
+      fx(s, x * 0.9 + 36, y * 0.9, e.color || gold, e.type);
+    }
     if (a.phase === 'won') win(s, '挑战完成！积分 ' + Math.floor(a.score));
     if (a.phase === 'lost') lose(s, a.note || '再试试另一种方法。');
   }
   function act(s, k, p) {
     let result = game(s).act(s.a, k, p);
     outcome(s, result.events);
-    if (!result.ok && s.a.note) note(s, s.a.note);
+    if ((!result.ok || (s.id === 'buildracer' && k === 'start' && !s.a.car)) && s.a.note)
+      note(s, s.a.note);
     return result.ok;
   }
   function pos(x, y) {
     return { x: clamp((x - 36) / 0.9, 0, 720), y: y / 0.9 };
   }
+  const routes = new WeakMap();
   for (const [id, guide] of Object.entries(training))
     add(id, {
       extra: true,
       guide,
       live: id !== 'tripletown',
-      hint: (s) => game(s).hint(s.a)?.text,
+      hint(s) {
+        const hint = game(s).hint(s.a);
+        if (id === 'waterworks') {
+          // Temporary guidance should not be serialized with a level.
+          routes.set(s.a, { hint, until: s.t + 6 });
+        }
+        return hint?.text;
+      },
       init(s) {
+        prepareModels(id);
         s.a = game(s).create(Voyage.courses[id] ? s.l - 1 : 1 + Math.floor((s.l - 1) * 1.65), s.rng);
         customize(s, s.a);
       },
@@ -388,6 +440,7 @@
       buttons(s) {
         return game(s)
           .controls(s.a)
+          .filter((b) => !['store', 'swap', 'water'].includes(b.id) && !(b.disabled && b.id === 'slow'))
           .map((b) => [
             controller[b.id] || b.id,
             labels[b.id] || b.label.replace('泡泡 ', '泡').replace('护盾 ', '盾').replace('能量爆破', '爆破'),
@@ -427,7 +480,10 @@
         let g = game(s),
           a = s.a,
           h = g.hud(a);
-        s.goal = h.statLabel + ' ' + h.stat + '　·　' + h.goal;
+        s.goal = id === 'tripletown' ? '小镇积分 ' + a.score + ' / ' + a.goal
+          : id === 'buildracer' && !a.car ? '已装 ' + h.stat + ' 件 · 轮子 ' + a.parts.filter(p => p === 'wheel').length + ' / 3'
+          : id === 'buildracer' && a.car ? '行进 ' + h.stat + ' · 沿山坡冲过终点旗'
+          : h.statLabel + ' ' + h.stat + '　·　' + h.goal;
         transform(36, 0, 0, 0.9, () => {
           let pointer = drag
             ? {
@@ -437,13 +493,34 @@
                 ...pos(drag.x, drag.y),
               }
             : null;
-          g.draw(ctx(), a, { time: s.t, dt: 0, chapterLevel: s.l, reduced: false, pointer, hint: null });
+          const route = routes.get(a);
+          g.draw(ctx(), a, {
+            time: s.t, dt: 0, chapterLevel: s.l, reduced: !!reduced?.matches, pointer,
+            hint: route && s.t < route.until ? route.hint : null,
+          });
           if (id === 'waterworks' && drag)
             s.trace.slice(1).forEach((p, i) => L(s.trace[i].x, s.trace[i].y, p.x, p.y, '#fef8ae99', 21));
         });
       },
     });
 
+  function orb(x, y, radius, color) {
+    const art = globalThis.Extra3D;
+    if (!art) return bead(x, y, radius, color);
+    art.model(ctx(), 'field-orb-' + color, x, y, 70, 70, [],
+      m => m.ball(0, 0, 0, 32, 32, 32, color), radius / 32);
+  }
+  function marble(x, y, radius, k, friend = false) {
+    const color = colors[k];
+    orb(x, y, radius, color);
+    if (friend) {
+      if (globalThis.Extra3D) Extra3D.animal(ctx(), x, y, '#fff4d0', 'bear', 2, radius / 30);
+      else pet(x, y, radius * .76, color, 1);
+    } else {
+      T(['♥', '◆', '★', '✚', '●'][k], x, y + 1, radius * .8, '#132e50b8');
+    }
+    O(x, y, radius, null, friend ? '#fff2a5' : '#eaffff85', friend ? 3 : 1.5);
+  }
   const roof = grid(9, 9, 60, 345);
   function group(s, start, floating = false) {
     let out = [start];
@@ -464,7 +541,19 @@
   function launch(s, x, y) {
     if (!s.shot) s.angle = clamp(Math.atan2(x - 360, 640 - y), -1.19, 1.19);
   }
-  function stick(s, b) {
+  function fly(s, b, d) {
+    b.x += b.vx * d;
+    b.y += b.vy * d;
+    if (b.x < 120 || b.x > 600) {
+      b.x = clamp(b.x, 120, 600);
+      b.vx *= -1;
+    }
+    return b.y <= 105 || s.board.some((k, i) => k >= 0 && dist(b.x, b.y, ...roof.at(i)) < 55);
+  }
+  function shot(s) {
+    return { x: 360, y: 640, k: s.ball, vx: Math.sin(s.angle) * 800, vy: -Math.cos(s.angle) * 800 };
+  }
+  function seat(s, b) {
     let i = -1,
       best = Infinity;
     roof.each((j, x, y) => {
@@ -475,6 +564,10 @@
         best = r;
       }
     });
+    return i;
+  }
+  function stick(s, b) {
+    const i = seat(s, b);
     if (i < 0) return lose(s, '泡泡已经堆满了。');
     s.board[i] = b.k;
     let cluster = group(s, i);
@@ -496,9 +589,8 @@
     s.next = ammo(s);
   }
   add('bubblepop', {
-    guide: '按住瞄准，松手射出彩球。横竖三颗同色相连会消除，断开的部分会掉落。让所有动物落下。',
+    guide: '按住看反弹路线，松手发射。横竖三颗同色相连会消除。解救所有小熊，点右下角换球。',
     tip: '沿侧壁反弹可以绕过前面的球。试试交换下一颗的颜色。',
-    buttons: [['A', '交换颜色']],
     init(s) {
       s.board = Array(81).fill(-1);
       s.friends = [];
@@ -520,51 +612,62 @@
     },
     tap: launch,
     move: launch,
-    up(s, x, y) {
+    up(s, x, y, a = x, b = y) {
       if (s.shot) return false;
+      if (x > 490 && y > 618 && dist(x, y, a, b) < 25) {
+        s.angle = 0;
+        return this.key(s, 'A');
+      }
       launch(s, x, y);
-      s.shot = { x: 360, y: 640, k: s.ball, vx: Math.sin(s.angle) * 800, vy: -Math.cos(s.angle) * 800 };
+      s.shot = shot(s);
       s.left--;
     },
     moving: (s) => !!s.shot,
     step(s, d) {
-      let b = s.shot;
-      if (!b) return;
-      b.x += b.vx * d;
-      b.y += b.vy * d;
-      if (b.x < 120 || b.x > 600) {
-        b.x = clamp(b.x, 120, 600);
-        b.vx *= -1;
-      }
-      if (b.y <= 105 || s.board.some((k, i) => k >= 0 && dist(b.x, b.y, ...roof.at(i)) < 55)) stick(s, b);
+      if (s.shot && fly(s, s.shot, d)) stick(s, s.shot);
     },
     draw(s) {
       s.goal = '解救伙伴 ' + s.friends.filter((i) => s.board[i] < 0).length + ' / ' + s.friends.length;
       base(s, s.goal + '　 ·　 还剩 ' + s.left + ' 球');
-      B(89, 73, 542, 550, 17, '#0b314670', '#93d7ef', 5);
+      B(89, 77, 542, 540, 18, grad(77, 540, '#091841ef', '#2655858c'), '#7cddff', 5);
+      for (let i = 0; i < 9; i++) {
+        const x = 120 + i * 60;
+        B(x - 29, 82, 58, 530, 15, i % 2 ? '#b6f4ff08' : '#b6f4ff13');
+        B(x - 25, 84, 50, 5, 3, '#8cc6ff70');
+      }
       roof.each((i, x, y) => {
-        let k = s.board[i];
-        if (k >= 0) {
-          bead(x, y, 29, colors[k]);
-          if (s.friends.includes(i)) pet(x, y, 23, colors[k], 1);
-        }
+        const k = s.board[i];
+        if (k >= 0) marble(x, y, 28, k, s.friends.includes(i));
       });
+      B(287, 633, 146, 50, 24, '#13244388', '#9fcffea0');
       if (!s.shot) {
-        for (let j = 1; j < 20; j++) {
-          let x = 360 + Math.sin(s.angle) * j * 20;
-          O(x < 120 ? 240 - x : x > 600 ? 1200 - x : x, 640 - Math.cos(s.angle) * j * 20, 4, white);
+        // Reuse the real wall/collision rules and mark the actual landing cell.
+        const b = shot(s);
+        for (let j = 0; j < 180; j++) {
+          if (fly(s, b, 1 / 90)) break;
+          if (j % 3 === 1) O(b.x, b.y, 4, '#f4ffffee');
         }
-        bead(360, 648, 34, colors[s.ball]);
-      } else bead(s.shot.x, s.shot.y, 30, colors[s.shot.k]);
-      bead(548, 665, 23, colors[s.next]);
-      T('下一颗', 625, 665, 25);
+        const i = seat(s, b);
+        if (i >= 0) {
+          const [x, y] = roof.at(i);
+          const board = s.board.slice();
+          board[i] = s.ball;
+          const linked = group({board}, i);
+          O(x, y, 27, colors[s.ball] + '74', white, 3);
+          if (linked.length >= 3) for (let j of linked) O(...roof.at(j), 29, null, gold, 4);
+        }
+        marble(360, 648, 34, s.ball);
+      } else marble(s.shot.x, s.shot.y, 28, s.shot.k);
+      B(500, 627, 180, 65, 31, '#11315fdd', '#8baaea', 2);
+      marble(539, 659, 25, s.next);
+      T('换球', 615, 660, 27);
     },
   });
   function paddle(s, x) {
     s.x = clamp(x, 104, 616);
   }
   add('brickball', {
-    guide: '拖动挡板或按左右键移动，点发球。碰到挡板边缘可以改变反弹角度，打碎所有晶石。',
+    guide: '拖动挡板，松手发球。碰到挡板边缘可以改变球路，打碎所有晶石。',
     live: true,
     buttons: [
       ['L', '←'],
@@ -589,6 +692,11 @@
     },
     tap: paddle,
     move: paddle,
+    up(s, x) {
+      if (s.ball) return false;
+      paddle(s, x);
+      return this.key(s, 'A');
+    },
     key(s, k) {
       if (k === 'A' && !s.ball) s.ball = { x: s.x, y: 591, vx: 0.39 * s.v, vy: -0.92 * s.v };
       else return false;
@@ -639,27 +747,52 @@
     },
     draw(s) {
       s.goal = '晶石 ' + s.bricks.length + '　 ·　 ♥ ' + s.hp;
-      base(s, s.goal, s.ball ? '接住反弹的球' : '准备好后，点发球');
+      base(s, s.goal, s.ball ? '拖动接球  ·  击中蓝晶石会减速' : '移动挡板，松手发球');
       B(40, 85, 640, 550, 16, '#0a245582', blue, 5);
-      for (let b of s.bricks)
-        tile(b.x, b.y, 72, 31, b.hp === 2 ? gold : [mint, blue, violet][b.k], b.hp === 2 ? 'Ⅱ' : '', 21);
-      tile(s.x, 623, 149, 22, gold);
-      let b = s.ball || { x: s.x, y: 595 };
+      const art = globalThis.Extra3D;
+      for (let i = 0; i < 8; i++)
+        B(51 + i * 78, 96, 72, 530, 16, i % 2 ? '#95edff0b' : '#95edff17');
+      for (const b of s.bricks) {
+        const color = b.hp === 2 ? gold : [mint, blue, violet][b.k];
+        const label = b.hp === 2 ? 'Ⅱ' : b.k === 1 ? '❄' : '';
+        if (art) {
+          art.model(ctx(), 'brick-' + color, b.x, b.y, 77, 41, [-.27], m => {
+            m.box(0, 0, 0, 72, 29, 24, color, 6);
+            m.box(0, -8, 12, 54, 3, 1, '#f3ffff', 1);
+          });
+          if (label) T(label, b.x, b.y + 3, 21, ink);
+        } else tile(b.x, b.y, 72, 31, color, label, 21);
+      }
+      const b = s.ball || { x: s.x, y: 592 };
+      if (s.ball) {
+        for (let i = 1; i <= 6; i++)
+          O(b.x - b.vx * i * .014, b.y - b.vy * i * .014, 10 - i, '#aee6ff62');
+      } else {
+        for (let i = 1; i < 8; i++) {
+          const x = b.x + i * .39 * 27;
+          O(x > 666 ? 1332 - x : x, b.y - i * .92 * 27, 4, white);
+        }
+      }
+      if (art) {
+        art.model(ctx(), 'paddle', s.x, 623, 166, 48, [-.4], m => {
+          m.box(0, 0, 0, 150, 23, 34, '#eff6fb', 8);
+          for (let i of [-1, 1]) m.box(i * 60, 0, 0, 31, 26, 36, coral, 8);
+          m.box(0, 0, 16, 83, 12, 6, '#3874af', 3);
+          for (let i of [-1, 0, 1]) m.box(i * 12, 0, 20, 6, 8, 2, gold, 1);
+        });
+      } else tile(s.x, 623, 149, 22, gold);
       glow(b.x, b.y, 31, '#ffedb68a');
-      bead(b.x, b.y, 12, white);
+      orb(b.x, b.y, 12, white);
     },
   });
   function hook(s) {
     return [360 + Math.sin(s.angle) * s.len, 113 + Math.cos(s.angle) * s.len];
   }
   add('goldminer', {
-    guide: '矿爪会来回摆动，点画面或按空格放钩。每次出钩消耗一次机会，抓到所需价值即可收工。',
+    guide: '虚线指向能抓住的矿石。点画面放钩，累计到目标价值就能收工。',
     tip: '紫晶价值最高，灰石价值最低。钩到石头可以丢弃，节省收线时间。',
     live: true,
-    buttons: [
-      ['A', '放钩'],
-      ['B', '丢弃'],
-    ],
+    buttons: (s) => s.cargo ? [['B', '丢弃 ' + s.cargo.price]] : [],
     init(s) {
       Object.assign(s, {
         angle: 0,
@@ -721,19 +854,69 @@
       s.goal = '价值 ' + s.score + ' / ' + s.need;
       base(s, s.goal + '　 ·　 余 ' + s.left + ' 钩');
       B(30, 179, 660, 493, 26, grad(179, 493, '#84543f', '#291e3f'));
+      const art = globalThis.Extra3D;
       for (let i = 0; i < 65; i++)
         O(43 + ((i * 199) % 630), 192 + ((i * 111) % 452), 3 + (i % 7), '#fcc6891f');
+      for (let i = 0; i < 9; i++) {
+        B(33 + i * 73, 175, 70, 22, 6, '#a96844', '#663f40', 3);
+        O(49 + i * 73, 186, 4, '#452f46');
+      }
+      const [x, y] = hook(s);
+      if (!s.mode) {
+        const dx = Math.sin(s.angle), dy = Math.cos(s.angle);
+        const reach = Math.min(313 / (Math.abs(dx) || 1e-6), 542 / dy);
+        let mark;
+        // Sweep along the same ray as the hook and stop at the first ore.
+        for (let r = 60; r < reach; r += 3) {
+          const a = 360 + dx * r, b = 113 + dy * r;
+          mark = s.ores.find(o => dist(o.x, o.y, a, b) < o.r + 13);
+          if (mark) break;
+          if (!(r % 18)) O(a, b, 3, '#fffceaaf');
+        }
+        if (mark) {
+          const color = mark.k ? '#fff49a' : '#ff9d8e';
+          O(mark.x, mark.y, mark.r + 10, color + '41', color, 4);
+        }
+      }
       function ore(a, x, y) {
-        bead(x, y, a.r, ['#adbacf', gold, violet][a.k]);
+        const color = ['#adbacf', gold, violet][a.k];
+        if (art) {
+          art.shadow(ctx(), x + 5, y + a.r * .8, a.r * 1.2, a.r * .45);
+          art.model(ctx(), 'ore' + a.k, x, y, 95, 95, [-.19, .09, -.13], m => {
+            if (!a.k) {
+              m.box(0, 1, 0, 62, 61, 54, '#8995aa', 16, [.2, .2, .4]);
+              m.box(-14, 3, 4, 45, 60, 52, color, 16, [.4, -.2, .2]);
+            } else {
+              m.cylinder(0, 0, -7, 26, 20, a.k === 1 ? '#fba629' : '#9951eb', [], 1.3, 7);
+              m.cylinder(0, 0, 9, 34, 13, color, [], .68, 7);
+              m.cylinder(0, 0, 16, 22, 3, a.k === 1 ? '#ffe689' : '#debdff', [], 1, 7);
+            }
+          }, a.r / 35);
+          if (a.k) star(x + 18, y - 22, 8, white);
+        } else bead(x, y, a.r, color);
         T(a.price, x, y, 22, ink);
       }
       s.ores.forEach((a) => ore(a, a.x, a.y));
-      let [x, y] = hook(s);
-      if (!s.mode) L(x, y, x + Math.sin(s.angle) * 149, y + Math.cos(s.angle) * 149, '#ffffff4f', 3);
       L(360, 113, x, y, ink, 8);
       L(360, 113, x, y, gold, 3);
-      bead(360, 113, 23, coral);
-      for (let i of [-1, 1]) L(x, y, x + i * 19, y + 19, white, 8);
+      if (art) {
+        art.model(ctx(), 'spool', 360, 113, 142, 62, [-.14], m => {
+          m.box(0, 0, 0, 119, 29, 28, '#293a57', 9);
+          for (let i of [-1, 1]) m.cylinder(i * 44, 0, 16, 8, 9, '#74eaff');
+          m.cylinder(0, 0, 0, 26, 34, coral);
+          m.cylinder(0, 0, 20, 18, 9, '#fff0ac');
+          m.cylinder(0, 0, 27, 8, 7, '#9c5136', [], 1, 6);
+        });
+      } else bead(360, 113, 23, coral);
+      transform(x, y, -s.angle, 1, () => {
+        const spread = s.cargo ? 16 : 27;
+        for (const dir of [-1, 1]) {
+          L(0, -8, dir * spread, 8, white, 9);
+          L(dir * spread, 8, dir * (spread - 3), 22, '#7ec2e7', 9);
+          L(dir * (spread - 3), 22, dir * (spread - 13), 25, gold, 7);
+        }
+        orb(0, -8, 11, '#67ddfa');
+      });
       if (s.cargo) ore(s.cargo, x, y);
     },
   });
@@ -756,8 +939,8 @@
     return flight(s, p, t)[0];
   }
   add('ropefeast', {
-    guide: '划过绳子或点剪断，糖果会沿摆动方向飞出。留意风向，落入小怪嘴里就能过关。',
-    tip: '白点是剪断后最初一段轨迹。接近摆动两侧时，糖果水平速度较慢。',
+    guide: '点糖果或划过绳子剪断。参考白点和风向，落进小怪嘴里就能过关。',
+    tip: '虚线是剪断后的轨迹。小怪的耳朵亮起来时，立刻剪断就能接住。',
     live: true,
     buttons: [['A', '剪断']],
     init(s) {
@@ -809,16 +992,49 @@
         let a = (((i * 177 + s.t * s.wind) % 720) + 720) % 720;
         L(a, 152 + i * 16, a + Math.sign(s.wind) * 22, 152 + i * 16, '#ffffff54', 3);
       }
+      const art = globalThis.Extra3D;
+      const linedUp = !s.drop && Math.abs(landing(s, p) - s.target) < 68 - s.l * 2;
       if (!s.drop) {
-        L(360, 102, x, y, ink, 9);
-        L(360, 102, x, y, gold, 4);
-        for (let i = 1; i < 10; i++) O(...flight(s, p, i * 0.043), 4, white);
+        L(360, 102, x, y, '#6e3828', 10);
+        L(360, 102, x, y, gold, 6);
+        for (let i = 0; i < 20; i++) {
+          const [a, b] = flight(s, p, i * .041);
+          if (b > 547) break;
+          O(a, b, 5 - i * .09, linedUp ? gold : '#fffeeecc');
+        }
       }
-      bead(360, 102, 19, gold);
-      pet(s.target, 587, 78, mint, s.l % 3);
-      E(s.target, 613, 51, 21, ink);
+      orb(360, 102, 19, gold);
+      B(s.target - 87, 651, 174, 21, 11, '#13345ba3');
+      if (linedUp) glow(s.target, 550, 148, '#fff986f4');
+      if (art) {
+        art.model(ctx(), 'taster' + linedUp + (s.l % 3), s.target, 582, 194, 167, [-.06], m => {
+          const body = [mint, blue, violet][s.l % 3];
+          m.ball(0, 0, -4, 77, 67, 57, body);
+          for (const dir of [-1, 1]) {
+            m.ball(dir * 50, -55, -9, 19, 25, 18, linedUp ? gold : body, [0, 0, dir * .4]);
+            m.ball(dir * 29, -27, 42, 24, 25, 23, '#fff9e6');
+            m.ball(dir * 29, -33, 62, 10, 14, 9, ink);
+            m.ball(dir * 29 - 4, -39, 70, 4, 4, 3, white);
+            m.ball(dir * 54, 5, 38, 11, 5, 5, '#ff8c99');
+            m.ball(dir * 40, 58, 2, 24, 12, 19, body);
+          }
+        });
+      } else pet(s.target, 587, 78, mint, s.l % 3);
+      E(s.target, 613, 51, linedUp ? 28 : 21, ink);
       E(s.target, 621, 26, 10, pink);
-      bead(x, y, 31, coral, '✦');
+      if (art) {
+        transform(x, y, s.drop ? s.air * 5 : -.24 + (x - 360) * .003, 1, () => {
+          art.model(ctx(), 'wrapped', 0, 0, 128, 78, [-.1], m => {
+            m.ball(0, 0, 0, 34, 29, 30, coral);
+            for (const i of [-1, 1]) {
+              m.cylinder(i * 44, 0, 0, 6, 23, '#ffd45b', [0, i * Math.PI / 2], 3, 7);
+              m.ball(i * 32, 0, 0, 7, 12, 11, '#fb7986');
+            }
+            m.cylinder(0, 0, 28, 14, 8, '#fff0c9');
+          });
+          star(0, 2, 13, '#eb5470');
+        });
+      } else bead(x, y, 31, coral, '✦');
     },
   });
   const surface = (s, i) => 563 - i * 27;
@@ -826,10 +1042,9 @@
     return Math.sin(s.t * (1.36 + s.l * 0.1) + i * 2.08 + s.l) > 0.05;
   }
   add('snailquest', {
-    guide: '观察桥梁虚影。变绿后点按架桥，蜗牛会自动前进。错过可以等下一次亮起，红色时不要按。',
+    guide: '指针进入绿色区域，点画面架桥。蜗牛会自动前进，错过可以等下一次。',
     tip: '上方进度条的白点靠近右侧会变为绿色。看准时机再点。',
     live: true,
-    buttons: [['A', '架桥']],
     init(s) {
       s.n = 3 + s.l;
       s.hp = 3;
@@ -859,35 +1074,93 @@
       base(s, s.goal, '指针进入绿区时架桥');
       let yes = gateOpen(s, s.score),
         frac = s.score + (s.walk ? 1 - s.walk / 0.76 : 0);
+      const art = globalThis.Extra3D;
+      const ready = yes && !s.walk;
       B(119, 101, 482, 38, 18, ink);
-      B(375, 103, 222, 34, 16, mint);
-      bead(360 + 228 * Math.sin(s.t * (1.36 + s.l * 0.1) + s.score * 2.08 + s.l), 119, 19, gold);
-      T(s.walk ? '过桥中' : yes ? '现在架桥！' : '等待桥面亮起', 360, 185, 32, yes ? mint : white);
+      B(372, 103, 226, 34, 16, mint);
+      for (let i = 0; i < 13; i++)
+        L(145 + i * 36, 111, 145 + i * 36, 127, '#07558363', 3);
+      const turn = s.t * (1.36 + s.l * 0.1) + s.score * 2.08 + s.l;
+      orb(360 + 228 * Math.sin(turn), 119, 19, gold);
+      B(227, 157, 266, 53, 25, ready ? mint : '#1c355cc7');
+      T(s.walk ? '过桥中' : yes ? '点一下架桥！' : '等待桥面亮起', 360, 185, 28, ready ? ink : white);
+      // Stagger the cloud banks for parallax as each island scrolls past.
+      for (let i = 0; i < 7; i++) {
+        const x = ((i * 351 - frac * (31 + (i % 3) * 11) + 950) % 950) - 110;
+        const y = 260 + (i * 153) % 427;
+        for (let k = -1; k <= 1; k++)
+          E(x + k * 38, y - (k ? 0 : 10), 44, k ? 15 : 25, '#ddf8ff4d');
+      }
       for (let i = 0; i <= s.n; i++) {
         let x = 194 + (i - frac) * 253,
           y = surface(s, i) + frac * 27;
-        if (i < s.n)
-          L(
-            x + 37,
-            y,
-            x + 203,
-            y - 27,
-            i < s.score || (s.walk && i === s.score) ? gold : i === s.score && yes ? mint : '#ff786574',
-            19,
-          );
-        tile(x, y + 23, 112, 65, '#8a6147');
-        tile(x, y - 3, 135, 28, mint);
+        if (x < -284 || x > 812) continue;
+        if (i < s.n) {
+          const crossed = i < s.score || (s.walk && i === s.score);
+          const lit = i === s.score && yes;
+          if (crossed || lit) {
+            if (lit && !crossed) glow(x + 129, y - 20, 120, '#6bffbf73');
+            for (let height of [0, 9])
+              L(x + 42, y + height, x + 210, y + height - 27, '#513c3f', 7);
+            for (let t = 0; t < 8; t++) {
+              const a = x + 57 + 20 * t, b = y - 3 - t * 3.2;
+              const color = crossed ? '#ffcc6b' : mint;
+              if (art) {
+                art.model(ctx(), 'plank-' + color, a, b, 25, 49, [-.48, 0, -.16], m => {
+                  m.box(0, 0, 0, 18, 11, 50, color, 3);
+                  m.box(0, -6, 16, 5, 2, 5, '#885635', 1);
+                });
+              } else tile(a, b, 18, 27, color);
+            }
+          } else {
+            for (let k = 0; k < 8; k++)
+              B(x + 52 + k * 20, y - 7 - k * 3.2, 14, 12, 6, '#ffe1e388');
+          }
+        }
+        if (art) {
+          art.model(ctx(), 'isle' + (i % 2), x, y + 28, 160, 158, [-.32], m => {
+            m.cylinder(0, 15, 0, 56, 66, '#965b49', [Math.PI / 2], .64, 11);
+            m.cylinder(0, -13, 0, 62, 22, '#ffc477', [Math.PI / 2], .92, 16);
+            m.cylinder(0, -23, 0, 66, 17, '#78d489', [Math.PI / 2], 1, 20);
+            for (let k = -1; k < 2; k++) {
+              m.ball(k * 22, -9, 52, 15, 12, 8, '#5bb978');
+              m.ball(k * 22, -15, 62, 4, 4, 3, i % 2 ? gold : pink);
+            }
+          });
+        } else {
+          tile(x, y + 23, 112, 65, '#8a6147');
+          tile(x, y - 3, 135, 28, mint);
+        }
         if (i === s.n) {
           L(x, y - 10, x, y - 113, white, 6);
           P([x, y - 113, x + 68, y - 93, x, y - 72], coral);
+          star(x + 18, y - 94, 10);
         }
       }
-      let y = 525 - Math.sin((s.walk / 0.76) * Math.PI) * 24;
-      E(193, y + 13, 58, 18, gold);
-      bead(178, y - 12, 39, '#ffa37c', '◎');
+      const y = 525 - Math.sin((s.walk / 0.76) * Math.PI) * 24;
+      if (art) {
+        art.shadow(ctx(), 197, 561, 57, 15);
+        art.model(ctx(), 'snail', 193, y, 159, 132, [-.16, -.12], m => {
+          m.ball(1, 13, 0, 63, 18, 25, gold);
+          m.ball(42, 1, 0, 22, 28, 20, gold);
+          m.ball(-13, -13, 0, 43, 43, 30, '#ed725f');
+          m.cylinder(-13, -13, 23, 34, 11, '#ffb367', [], .94, 32);
+          for (let i of [-1, 1])
+            m.ball(44 + i * 11, 1, 17, 5, 3, 3, coral);
+        });
+        for (let i = 1; i < 55; i++) {
+          const a = i * .167, r = i * .49;
+          O(176 + r * Math.cos(a), y - 9 + r * Math.sin(a), 3.1, '#c3463d');
+        }
+        E(235, y + 5, 5, 3, '#7c4039');
+      } else {
+        E(193, y + 13, 58, 18, gold);
+        bead(178, y - 12, 39, '#ffa37c', '◎');
+      }
       for (let x of [219, 245]) {
-        L(232, y + 9, x, y - 26, gold, 7);
-        eye(x, y - 26, 10);
+        L(232, y - 8, x, y - 35, gold, 8);
+        orb(x, y - 35, 12, white);
+        eye(x + 3, y - 35, 7);
       }
     },
   });

@@ -23,9 +23,9 @@ test('the fair publishes only the eight selected games in six categories', () =>
 });
 // Keep testing the archived rules in the shared engines too.
 for (const id of Object.keys(A.games))
-  test(id + ' clears all six stages using legal touch input', () => {
+  test(id + ' clears all stages using legal touch input', () => {
     const failures = [];
-    for (let l = 1; l <= 6; l++) {
+    for (let l = 1; l <= (entries.some(g => g.id===id) ? 12 : 6); l++) {
       const s = A.fresh(id, l);
       assert.equal(s.phase, 'play');
       assert(s.goal > 0);

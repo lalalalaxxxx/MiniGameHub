@@ -70,6 +70,8 @@
     for(const key of ['theme','scene'])document.querySelectorAll(`button[data-${key}]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===state[key])));
     markup('backdrop',state.scene+':'+state.theme,()=>A.background(state.scene,state.theme));
     drawActor();
+    markup('reflection',JSON.stringify([state.scene,state.theme,state.actor,look()]),()=>state.scene==='wardrobe'?
+      `<g opacity=".65" transform="translate(891 178) scale(-.56 .65)">${A.character(state.theme,state.actor,look(),'stand',false)}</g>`:'' );
     drawStickers();
     markup('night',state.scene+':'+state.light,()=>state.scene==='home'&&!state.light?'<rect width="1000" height="650" fill="#253652" opacity=".28" pointer-events="none"/>':'');
     markup('characters',state.theme+':'+state.actor,()=>A.themes[state.theme].names.map((name,i)=>`<button type="button" data-actor="${i}" aria-pressed="${i===state.actor}">${name}</button>`).join(''));
@@ -81,7 +83,7 @@
     $('pose').hidden=$('light').hidden=state.scene!=='home';
     $('pose').textContent={stand:'坐一坐',sit:'躺下来',sleep:'站起来'}[state.pose];$('light').textContent=state.light?'关灯':'开灯';
     $('undo').disabled=!history.length;$('remove').disabled=!selected;
-    $('scene-note').textContent={wardrobe:'点衣服直接换装，也可以拖到角色身上',dining:'摆好餐盘，把食物送到嘴边',home:'摆玩具、盖被子，创造自己的小屋'}[state.scene];
+    $('scene-note').textContent={wardrobe:'点衣服直接换装，也可以拖到角色身上',dining:'选中食物后点角色喂食，也可以拖到嘴边',home:'摆玩具、盖被子，创造自己的小屋'}[state.scene];
   }
   function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform($('scene').getScreenCTM().inverse());}
   function actorPoint(p){return new DOMPoint(p.x,p.y).matrixTransform($('actor').getCTM().inverse().multiply($('scene').getCTM()));}
@@ -118,6 +120,14 @@
     if(d.moved){if(d.id)drop(d.id,{x:p.x+d.offset.x,y:p.y+d.offset.y},d.uid);return;}
     if(d.palette){choose(d.id);return;}
     if(picked){drop(picked,p);return;}
+    if(selected?.uid&&state.scene==='dining'&&d.target.closest('#actor')){
+      const item=room().find(x=>x.uid===selected.uid);
+      if(item&&['food','drink'].includes(A.catalog[item.id].type)){
+        drop(item.id,{x:266,y:281.5},item.uid);
+        if(room().includes(item)){selected={uid:item.uid};drawStickers();}
+        return;
+      }
+    }
     selected=d.uid?{uid:d.uid}:d.target.closest('[data-slot]')?{slot:d.target.closest('[data-slot]').dataset.slot}:null;render();
   });
   document.addEventListener('pointercancel',e=>{if(drag?.pointer===e.pointerId)cancel();});
@@ -134,7 +144,7 @@
     if(b.dataset.item&&e.detail===0)choose(b.dataset.item);
     if(b.dataset.preset){navigate(()=>{
       const preset=b.dataset.preset;
-      if(preset==='day'){state.scene='wardrobe';look().slots={top:A.themes[state.theme].tops[state.actor],hat:{garden:'leaf-hat',fairy:'heart-hat',snow:'ice-hat'}[state.theme],shoes:'shoes-0',accessory:'bag-pink'};}
+      if(preset==='day'){state.scene='wardrobe';look().slots={top:A.themes[state.theme].tops[state.actor],hat:{garden:'leaf-hat',fairy:'heart-hat',snow:'ice-hat',autumn:'maple-hat'}[state.theme],shoes:'shoes-0',accessory:'bag-pink'};}
       else{state.scene=preset==='picnic'?'dining':'home';const content=preset==='picnic'?[['plate-0',530,420],['plate-1',750,420],['cake',530,405],['apple',750,405],['drink-0',840,370]]:[['blanket-2',695,450],['teddy',560,480],['books',300,500]];state.rooms[state.scene]=content.map(([id,x,y],i)=>({uid:'preset-'+i,id,x,y,bites:3}));if(preset==='night'){state.pose='sleep';state.light=false;}}
       category=categories[state.scene][0];
     });hint('场景准备好啦，接下来由你自由搭配。');}

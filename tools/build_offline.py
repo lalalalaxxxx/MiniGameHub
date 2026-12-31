@@ -8,6 +8,10 @@ from build_retired import RETIRED, notices
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTENSIONS = {'.html', '.js', '.css', '.json', '.svg', '.png', '.jpg', '.webp', '.mp3', '.wav'}
+# Keep the old artwork in the repository, but skip superseded cover requests
+# during a full offline install. Bookmark pages use the current catalog cover.
+WEBP_COVERS = {g['id'] for g in json.loads((ROOT / 'games/manifest.json').read_text(encoding='utf-8'))
+               if g['cover'].endswith('.webp')}
 FAIR = json.loads((ROOT / 'tools/fair-catalog.json').read_text(encoding='utf-8'))
 UNUSED_FAIR_SCRIPTS = {group['key'] + '.js' for group in FAIR
                        if all(row[2] in RETIRED for row in group['games'])}
@@ -18,6 +22,8 @@ def publishable(path):
         return False
     # Local engine regression fixtures still use these game-specific sounds.
     relative = path.relative_to(ROOT).parts
+    if len(relative) == 3 and relative[0] == 'games' and relative[1] in WEBP_COVERS and relative[2] == 'cover.svg':
+        return False
     if relative[:3] == ('assets', 'js', 'fair'):
         return path.name not in UNUSED_FAIR_SCRIPTS
     # Academy narration shares a directory. Only the ek/eg question banks

@@ -98,6 +98,10 @@
     O(x - r * 0.32, y - r * 0.38, r * 0.32, white);
   }
   function bead(x, y, r, col, txt = '') {
+    if (Voyage.toy?.('bead', x, y, r, col)) {
+      if (txt !== '') T(txt, x, y + r * 0.04, r * 0.92, ink, 1.6 * r);
+      return;
+    }
     E(x, y + r * 0.48, r * 0.9, r * 0.67, '#08182f77');
     O(x, y, r, col);
     const g = c.createRadialGradient(x - r * 0.32, y - r * 0.45, 1, x, y, r);
@@ -109,6 +113,7 @@
     if (txt !== '') T(txt, x, y + r * 0.04, r * 0.92, ink, 1.6 * r);
   }
   function pet(x, y, r, col = gold, kind = 0) {
+    if (Voyage.toy?.(['bear', 'cat', 'rabbit', 'sheep', 'frog', 'wolf'][kind % 6], x, y, r, col)) return;
     transform(x, y, 0, r / 40, () => {
       const type = kind % 5;
       E(0, 21, 37, 23, '#08163849');
@@ -139,6 +144,7 @@
     });
   }
   function fish(x, y, r, col, dir = 1) {
+    if (Voyage.toy?.('fish', x, y, r, col, dir)) return;
     c.save();
     c.translate(x, y);
     c.scale((dir * r) / 40, r / 40);

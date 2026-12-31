@@ -26,7 +26,12 @@
     {"par":16,"bottles":[[4,0,2,1],[0,0,1,2],[3,2,3,4],[4,0,3,4],[1,3,1,2],[],[]]},
     {"par":16,"bottles":[[2,1,0,1],[0,1,3,4],[2,3,0,4],[2,2,4,3],[3,1,4,0],[],[]]},
     {"par":16,"bottles":[[0,3,1,3],[2,1,4,2],[3,0,2,3],[2,0,4,4],[1,4,1,0],[],[]]},
-    {"par":16,"bottles":[[2,4,3,2],[0,1,3,0],[1,3,1,4],[4,4,0,3],[2,1,2,0],[],[]]}
+    {"par":16,"bottles":[[2,4,3,2],[0,1,3,0],[1,3,1,4],[4,4,0,3],[2,1,2,0],[],[]]},
+    {"par":16,"bottles":[[0,1,2,3],[0,1,3,4],[1,3,4,4],[1,4,2,0],[2,0,2,3],[],[]]},
+    {"par":16,"bottles":[[0,1,0,2],[1,3,4,1],[0,2,4,4],[1,3,0,3],[2,3,2,4],[],[]]},
+    {"par":17,"bottles":[[3,0,4,3],[1,0,2,3],[1,3,0,1],[4,2,1,0],[2,4,2,4],[],[]]},
+    {"par":16,"bottles":[[0,3,1,3],[1,4,2,4],[2,0,1,4],[3,2,1,0],[2,3,0,4],[],[]]},
+    {"par":16,"bottles":[[1,4,4,2],[1,3,0,4],[1,0,3,0],[3,0,4,2],[3,2,2,1],[],[]]}
   ];
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
   const copy = bottles => bottles.map(b => b.slice());
@@ -145,13 +150,20 @@
   }
   function silhouette(c,h){c.beginPath();c.moveTo(-26,-h);c.lineTo(-26,-h+24);c.quadraticCurveTo(-48,-h+40,-48,-h+57);c.lineTo(-48,-18);c.quadraticCurveTo(-48,-3,-32,-3);c.lineTo(32,-3);c.quadraticCurveTo(48,-3,48,-18);c.lineTo(48,-h+57);c.quadraticCurveTo(48,-h+40,26,-h+24);c.lineTo(26,-h);c.closePath();}
   function drawBottle(c,s,i,layers,units,x,y,angle=0,selected=false,time=0){
-    const h=216,unit=39;c.save();c.translate(x,y);c.rotate(angle);
+    const h=216,unit=39;
+    if(root.Extra3D&&!angle)root.Extra3D.shadow(c,x+4,y-1,64,12);
+    c.save();c.translate(x,y);c.rotate(angle);
     silhouette(c,h);c.fillStyle='#ffffffc9';c.fill();c.save();c.clip();
     for(let j=0;j<layers.length;j++){
       const fraction=clamp(units-j,0,1);if(!fraction)continue;const top=-10-(j+fraction)*unit,color=layers[j];
       c.fillStyle=COLORS[color];c.fillRect(-47,top,94,fraction*unit+1);
-      c.fillStyle='#ffffff21';c.fillRect(-46,top,92,3);
-      if(fraction>.55){mark(c,color,-11,-10-(j+.5)*unit,6);c.fillStyle=INK[color];c.font='bold 14px sans-serif';c.textAlign='center';c.fillText(String(color+1),12,-5-(j+.5)*unit);}
+      c.fillStyle='#ffffff50';c.beginPath();c.ellipse(0,top+2,47,5,0,0,Math.PI*2);c.fill();
+      if(root.Extra3D){
+        const glass=c.createLinearGradient(-47,0,47,0);
+        for(const [k,value] of [[0,'#16375f45'],[.12,'#ffffff33'],[.32,'#ffffff05'],[.72,'#ffffff00'],[.93,'#26265735'],[1,'#ffeede4a']])glass.addColorStop(k,value);
+        c.fillStyle=glass;c.fillRect(-47,top,94,fraction*unit+2);
+      }
+      if(fraction>.55){mark(c,color,-11,-10-(j+.5)*unit,6);c.fillStyle=INK[color];c.font='bold 18px sans-serif';c.textAlign='center';c.fillText(String(color+1),12,-5-(j+.5)*unit);}
     }
     if(units>0){const yy=-10-units*unit;c.strokeStyle='#ffffff9c';c.lineWidth=3;c.beginPath();c.moveTo(-46,yy);c.quadraticCurveTo(0,yy+Math.sin(time*11)*2,46,yy);c.stroke();}
     c.restore();silhouette(c,h);c.strokeStyle=selected?'#e7ac50':'#9bb9bd';c.lineWidth=selected?4:3;c.stroke();
@@ -162,11 +174,12 @@
     if(complete(s.bottles[i])&&(!s.anim||s.anim.to!==i)){c.fillStyle='#6a9c76';c.font='bold 21px sans-serif';c.fillText('✓',g.x+34,g.y+26);}
   }
   function background(c,single=false){
-    c.fillStyle='#edf5ed';c.fillRect(0,0,720,800);c.fillStyle='#e2eee3';c.beginPath();c.ellipse(620,100,280,190,-.4,0,Math.PI*2);c.fill();
+    const bg=c.createLinearGradient(0,0,0,800);bg.addColorStop(0,'#ade2f1');bg.addColorStop(1,'#fcdebf');
+    c.fillStyle=bg;c.fillRect(0,0,720,800);c.fillStyle='#ccedf477';c.beginPath();c.ellipse(620,100,280,190,-.4,0,Math.PI*2);c.fill();
     round(c,26,22,668,106,24,'#fffdf5');c.fillStyle='#3e6365';c.font='bold 27px sans-serif';c.textAlign='left';c.fillText('把彩虹装进小瓶子',49,65);
     c.font='17px sans-serif';c.fillStyle='#78918b';c.fillText('同色接同色 · 空瓶来帮忙 · 一整段一起倒',49,101);
-    for(const y of single?[574]:[424,731]){round(c,31,y,658,12,6,'#cfddce');round(c,41,y,638,4,2,'#ffffff80');}
-    c.fillStyle='#78918b';c.font='17px sans-serif';c.textAlign='center';c.fillText('颜色 + 图案 + 数字，都能帮你分辨',360,781);
+    for(const y of single?[574]:[424,731]){round(c,31,y+4,658,17,7,'#b67455');round(c,31,y,658,12,6,'#f9b27c');round(c,41,y,638,4,2,'#fff5d9');}
+    c.fillStyle='#355760';c.font='bold 19px sans-serif';c.textAlign='center';c.fillText('选中一瓶，绿色标记指向可以倒入的瓶口',360,781);
   }
   const ease=u=>u*u*(3-2*u);
   function draw(c,s,view={}){
@@ -189,6 +202,11 @@
       const g=geometry(s,i);if(i===moving)continue;
       const selected=i===s.selected,lift=selected?(reduced?12:12*ease(clamp(s.selectionAge/LIFT_TIME,0,1))):0;
       let layers=s.bottles[i],units=layers.length;if(a&&i===a.to){layers=a.target.concat(Array(a.count).fill(a.color));units=a.target.length+a.count*flow;}
+      const from=moving>=0?moving:s.selected;
+      if(!a&&from>=0&&from!==i&&amount(s.bottles,from,i)){
+        c.fillStyle='#117153';c.beginPath();c.moveTo(g.x-13,g.y-243);c.lineTo(g.x+13,g.y-243);c.lineTo(g.x,g.y-226);c.fill();
+        c.strokeStyle='#1a9268';c.lineWidth=4;c.beginPath();c.roundRect(g.x-55,g.y-220,110,222,21);c.stroke();
+      }
       if(selected){c.fillStyle='#e7be682b';c.beginPath();c.ellipse(g.x,g.y+3,60,13,0,0,Math.PI*2);c.fill();}
       drawBottle(c,s,i,layers,units,g.x,g.y-lift,0,selected,time);
       if(s.spark?.id===i&&!reduced){const u=s.spark.t/.55;c.strokeStyle='#e9b64e';c.globalAlpha=1-u;c.lineWidth=3;for(let j=0;j<8;j++){const angle=j*Math.PI/4;c.beginPath();c.moveTo(g.x+Math.cos(angle)*(45+u*15),g.y-108+Math.sin(angle)*(72+u*15));c.lineTo(g.x+Math.cos(angle)*(58+u*32),g.y-108+Math.sin(angle)*(85+u*32));c.stroke();}c.globalAlpha=1;}

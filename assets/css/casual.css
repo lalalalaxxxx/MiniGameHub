@@ -5,3 +5,39 @@
 @media(min-width:681px){.action-row{display:contents}}
 @media(max-height:570px) and (max-width:680px){main{grid-template-rows:minmax(0,1fr) 150px}.side{grid-template-rows:36px 44px 44px}.stat:nth-child(2),.wide{display:none}.level-picker select,.stat:first-child{min-height:36px}.mechanisms{grid-row:2}#primary,#secondary{grid-row:2}.action-row{grid-row:3}.overlay .badge{display:none}.overlay{gap:8px}.overlay p{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.game-ux[data-game] .play-panel .overlay {
+  background:linear-gradient(170deg,#182d4560,#162c48d9 74%);
+  backdrop-filter:none;
+}
+body.game-ux[data-game] .intro h2 {margin-bottom:3px}
+body.game-ux[data-game] .side .actions button {font-size:14px}
+body.game-ux[data-game] #feedback {font-weight:700;color:#385363;font-size:13px}
+body.game-ux[data-game] .side .mechanisms button {font-size:14px}
+body.game-ux[data-game] .overlay h2 {font-size:clamp(18px,3vw,29px)}
+body.game-ux[data-game] .overlay .badge {font-size:30px}
+body.game-ux[data-game] .overlay .result-actions button {min-height:48px;padding:8px 20px}
+body.game-ux[data-game] .overlay .result-actions #retry {background:#fff1cf;box-shadow:0 3px #b5a783;font-size:14px}
+@media(min-width:681px) {
+  body.game-ux[data-game] .side .actions {grid-template-columns:1fr 1fr;gap:9px}
+  body.game-ux[data-game] .side #secondary {grid-column:1/-1}
+  body.game-ux[data-game] .side .actions button {min-height:48px}
+  body.game-ux[data-game] .side {justify-content:center}
+  body.game-ux[data-game] .side .actions {margin-top:5px}
+  body.game-ux[data-game] .side #best {display:block}
+}
+@media(max-height:580px) and (min-width:681px) {
+  body.game-ux[data-game] .side #best {display:none}
+  body.game-ux[data-game] .side #secondary {grid-column:auto}
+  body.game-ux[data-game] .side #primary {grid-column:1}
+  body.game-ux[data-game] .side .actions button {font-size:12px;min-height:44px}
+}
+@media(max-width:680px) {
+  body.game-ux[data-game] #feedback {font-size:11px}
+  body.game-ux[data-game] .side .actions button {font-size:13px}
+  body.game-ux[data-game] .side:has(#primary[hidden]):has(#secondary[hidden]):not(.has-mechanisms) .action-row {
+    grid-row:3/5;
+    align-items:center
+  }
+  body.game-ux[data-game] .side:has(#primary[hidden]) #secondary {grid-column:1/-1}
+  body.game-ux[data-game] .side:has(#secondary[hidden]) #primary {grid-column:1/-1}
+}

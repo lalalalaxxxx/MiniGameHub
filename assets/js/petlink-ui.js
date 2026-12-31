@@ -10,8 +10,13 @@
   let width=800,height=600,scale=1,cells=[],sprites=new Map(),particles=[],rings=[],fxPeak=0;
   const audio=createGameAudio({game:'petlink',music:false,isEnabled:()=>sound,isPlaying:()=>s.phase==='playing',isPaused:()=>paused||$('dialog').open});
   const text=(id,value)=>{const el=$(id);if(el.textContent!==String(value))el.textContent=value;};
-  const point=i=>({x:(i%s.cols+1.5)*100,y:(Math.floor(i/s.cols)+1.5)*100});
-  const pathPoint=p=>({x:(p.x+1.5)*100,y:(p.y+1.5)*100}),routes=new WeakMap(),background=document.createElement('canvas');
+  let portrait=false,routes=new WeakMap();
+  const background=document.createElement('canvas');
+  const pathPoint=({x,y})=>({
+    x:((portrait?y:x)+1.5)*100,y:((portrait?x:y)+1.5)*100
+  });
+  const point=i=>pathPoint({x:i%s.cols,y:Math.floor(i/s.cols)});
+  const columns=()=>portrait?s.rows:s.cols,rows=()=>portrait?s.cols:s.rows;
   const say=value=>text('feedback',value);
   function save(){try{localStorage.setItem(key,JSON.stringify(s));text('save-status','进度已保存 · 支持离线游玩');}catch{text('save-status','暂时无法保存，请先不要关闭页面');}}
   function record(){if(s.phase!=='won')return;const k=`${s.mode}:${s.level}`;progress[k]=Math.max(Number(progress[k])||0,s.score);try{localStorage.setItem(key+'.progress',JSON.stringify(progress));}catch{}}
@@ -31,19 +36,22 @@
   let earnedWin=false;
   function offerAdvance(){if(!earnedWin||busy||s.phase!=='won')return;earnedWin=false;if(s.level>=totalLevels-1)return;const won=s;GameUX.queueNext({button:$('next'),host:$('result'),valid:()=>s===won&&!paused,next:()=>{reset(s.level+1);if(paused)pause();}});}
   function status(){
-    const cfg=C.level(s.level);text('level-title',`${s.level+1} / ${totalLevels} · ${cfg.name}`);text('flow',C.flows[cfg.flow]);
-    text('level-note',cfg.flow==='none'?'最多两个拐角，也能从棋盘外围绕行。':`配对后${C.flows[cfg.flow]}，看看新的相遇路线。`);
+    const cfg=C.level(s.level);text('level-title',`${s.level+1} / ${totalLevels} · ${cfg.name}`);text('flow',C.flows[C.nextFlow(s)]);
+    text('level-note',cfg.flow==='none'?'可以点两下，也可以一笔拖到相同的小伙伴。':`配对后${C.flows[cfg.flow]}，看看新的相遇路线。`);
     text('pairs',`${s.pairs} / ${s.cols*s.rows/2}`);text('score',s.score);text('best',`最好 ${Number(progress[`${s.mode}:${s.level}`])||0}`);
-    text('combo',s.combo>1?`连消 ×${s.combo}`:'找到好朋友');text('hint',`提示 · ${s.hintsLeft}`);text('shuffle',`重排 · ${s.shufflesLeft}`);
+    text('combo',s.combo>1?`连消 ×${s.combo}`:'连线 ≤ 2 拐弯');text('hint',`提示 · ${s.hintsLeft}`);text('shuffle',`重排 · ${s.shufflesLeft}`);
     $('hint').disabled=busy||paused||s.phase!=='playing'||!s.hintsLeft;$('shuffle').disabled=busy||paused||s.phase!=='playing'||!s.shufflesLeft;
     $('undo').disabled=!history.length;$('result-undo').disabled=!history.length;
-    $('pause').disabled=s.phase!=='playing';text('pause',paused?(started?'▶ 继续':'▶ 开始'):'Ⅱ 暂停');
-    $('resume').hidden=!paused||s.phase!=='playing';$('resume').querySelector('strong').textContent=started?'小伙伴等你回来':'准备好了吗？';$('resume').querySelector('small').textContent=started?'点这里继续':'点这里开始';
+    $('pause').hidden=paused&&!started || s.phase!=='playing';
+    text('pause',paused?'继续':'暂停');
+    $('resume').hidden=!paused||s.phase!=='playing';
+    $('resume').querySelector('strong').textContent=started?'已暂停':'开始配对';
+    $('resume').setAttribute('aria-label',started?'继续游戏':'开始配对');
     const finished=!busy&&s.phase!=='playing';$('result').hidden=!finished;
     if(finished){text('result-title',s.phase==='won'?'都找到好朋友啦！':'再观察一次吧');text('result-text',s.phase==='won'?`完成 ${s.pairs} 对，获得 ${s.score} 分！`:`时间到了，已找到 ${s.pairs} 对。也可以选择「慢慢练习」。`);$('next').hidden=s.phase!=='won';text('next',s.level===totalLevels-1?'回到第一关':'下一关 →');}
     for(let i=0;i<cells.length;i++){
       const el=cells[i],tile=s.board[i];el.classList.toggle('empty',!tile);el.classList.toggle('selected',selected===i);el.classList.toggle('hinted',!!hinted?.pair.includes(i));
-      const label=`第${Math.floor(i/s.cols)+1}行第${i%s.cols+1}列 ${tile?A.names[tile.pet]:'空位'}`;
+      const label=`第${(portrait?i%s.cols:Math.floor(i/s.cols))+1}行第${(portrait?Math.floor(i/s.cols):i%s.cols)+1}列 ${tile?A.names[tile.pet]:'空位'}`;
       if(el.getAttribute('aria-label')!==label)el.setAttribute('aria-label',label);
       el.setAttribute('aria-pressed',String(selected===i));el.disabled=!tile||paused||busy||s.phase!=='playing';
     }
@@ -53,13 +61,34 @@
     clock();document.querySelector('.pet-clock').classList.toggle('urgent',s.timeLeft!==null&&s.timeLeft<=20);syncClock();offerAdvance();
   }
   function build(){
-    width=(s.cols+2)*100;height=(s.rows+2)*100;
+    const grid=$('cells');
+    cells=Array.from({length:s.board.length},(_,i)=>{const el=document.createElement('button');el.type='button';el.dataset.cell=i;el.tabIndex=i===0?0:-1;return el;});
+    grid.replaceChildren(...cells);
+    resize(true);
+  }
+  function arrange(){
+    routes=new WeakMap();
+    width=(columns()+2)*100;height=(rows()+2)*100;
     background.width=width;background.height=height;const g=background.getContext('2d');
-    g.strokeStyle='#ecf6dd30';g.lineWidth=2;g.setLineDash([5,12]);g.beginPath();g.roundRect(49,49,width-98,height-98,24);g.stroke();g.setLineDash([]);
+    const gardens=[['#327766','#1b4c4d'],['#466796','#313868'],['#79538d','#362950']];
+    const palette=gardens[Math.floor(s.level/10)],shade=g.createLinearGradient(0,0,width,height);
+    shade.addColorStop(0,palette[0]);shade.addColorStop(1,palette[1]);
+    g.fillStyle=shade;g.fillRect(0,0,width,height);
+    for(const x of [51,width-51])for(const y of [51,height-51]){
+      g.save();g.translate(x,y);g.rotate(x*y*.031);
+      for(let i=0;i<5;i++){
+        g.fillStyle='#baf6db41';g.beginPath();g.ellipse(0,-13,7,14,0,0,Math.PI*2);g.fill();
+        g.rotate(Math.PI*.4);
+      }
+      g.fillStyle='#ffe5879a';g.beginPath();g.arc(0,0,7,0,Math.PI*2);g.fill();g.restore();
+    }
+    g.strokeStyle='#ecf6dd44';g.lineWidth=2;g.setLineDash([5,12]);g.beginPath();g.roundRect(49,49,width-98,height-98,24);g.stroke();g.setLineDash([]);
     g.fillStyle='#d9edd214';for(let i=0;i<s.board.length;i++){const p=point(i);g.beginPath();g.roundRect(p.x-45,p.y-45,90,90,16);g.fill();}
-    const grid=$('cells');grid.style.left=`${100/width*100}%`;grid.style.top=`${100/height*100}%`;grid.style.width=`${s.cols*100/width*100}%`;grid.style.height=`${s.rows*100/height*100}%`;
-    grid.style.gridTemplateColumns=`repeat(${s.cols},minmax(0,1fr))`;grid.style.gridTemplateRows=`repeat(${s.rows},minmax(0,1fr))`;
-    cells=Array.from({length:s.board.length},(_,i)=>{const el=document.createElement('button');el.type='button';el.dataset.cell=i;el.tabIndex=i===0?0:-1;return el;});grid.replaceChildren(...cells);resize();
+    const grid=$('cells');
+    grid.style.inset=(10000/height)+'% '+(10000/width)+'%';
+    grid.style.gridAutoFlow=portrait?'column':'row';
+    grid.style.gridTemplateColumns='repeat('+columns()+',minmax(0,1fr))';
+    grid.style.gridTemplateRows='repeat('+rows()+',minmax(0,1fr))';
   }
   function sprite(pet){if(!sprites.has(pet))sprites.set(pet,A.sprite(pet));return sprites.get(pet);}
   function routeLine(path,progress=1,alpha=1,dashed=false){
@@ -82,6 +111,7 @@
       if(frame?.removed?.includes(i)){if(frame.kind==='link')zoom=1+Math.sin(u*Math.PI)*.09;else if(frame.kind==='clear'){zoom=u<.25?1+u*.5:Math.max(.01,1.125*(1-(u-.25)/.75));opacity=1-u;}}
       ctx.globalAlpha=opacity;ctx.save();ctx.translate(x,y);ctx.scale(zoom,zoom);ctx.drawImage(sprite(tile.pet),-46,-46,92,92);ctx.restore();ctx.globalAlpha=1;
     }
+    if(pointer?.path)routeLine(pointer.path,1,1,true);
     if(frame?.path)routeLine(frame.path,frame.kind==='link'?Math.min(1,u*1.3):1,frame.kind==='clear'?1-u:1);
     for(let i=rings.length-1;i>=0;i--){const r=rings[i],u=(now-r.start)/r.life;if(u>=1){rings.splice(i,1);continue;}ctx.globalAlpha=(1-u)*.8;ctx.strokeStyle=r.color;ctx.lineWidth=7*(1-u);ctx.beginPath();ctx.arc(r.x,r.y,18+u*65,0,Math.PI*2);ctx.stroke();}
     for(let i=particles.length-1;i>=0;i--){const p=particles[i],u=(now-p.start)/p.life;if(u>=1){particles.splice(i,1);continue;}const t=(now-p.start)/1000,x=p.x+p.vx*t,y=p.y+p.vy*t+150*t*t,r=p.size*(1-u*.6);ctx.globalAlpha=1-u;ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+r*1.6,y-r*1.6,x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.quadraticCurveTo(x-r*1.6,y-r*1.6,x,y-r);ctx.fill();}
@@ -95,7 +125,7 @@
   function requestDraw(){if(!raf&&!document.hidden)raf=requestAnimationFrame(tickDraw);}
   function nextFrame(now){
     if(!queue.length){active=null;busy=false;view=C.clone(s.board);status();if(s.phase!=='playing'){record();populate();audio.effect(s.phase==='won'?'finish':'over',{volume:.45});}return;}
-    const frame=queue.shift(),duration={link:220,clear:230,shift:290,shuffle:340}[frame.kind];
+    const frame=queue.shift(),duration={link:170,clear:180,shift:220,shuffle:300}[frame.kind];
     active={frame,start:now,duration,oldMap:new Map(view.flatMap((t,i)=>t?[[t.uid,i]]:[]))};
     if(frame.kind==='clear'){burst(frame,now);audio.effect(s.combo>2?'merge':'clear',{rate:1+Math.min(6,s.combo-1)*.05,volume:.53});}
     else if(frame.kind==='shift'||frame.kind==='shuffle')audio.effect('drop',{volume:.22});
@@ -121,13 +151,35 @@
   const grid=$('cells');
   grid.addEventListener('pointerdown',event=>{
     if(!event.isPrimary||pointer||event.button>0){event.preventDefault();return;}const el=event.target.closest('[data-cell]');if(!el||el.disabled)return;
-    pointer={id:event.pointerId,index:Number(el.dataset.cell),x:event.clientX,y:event.clientY};event.preventDefault();try{el.setPointerCapture(event.pointerId);}catch{}
+    pointer={id:event.pointerId,index:Number(el.dataset.cell),x:event.clientX,y:event.clientY,rect:grid.getBoundingClientRect()};event.preventDefault();try{el.setPointerCapture(event.pointerId);}catch{}
   });
-  grid.addEventListener('pointerup',event=>{if(!pointer||pointer.id!==event.pointerId)return;const p=pointer;pointer=null;event.preventDefault();if(Math.hypot(event.clientX-p.x,event.clientY-p.y)<15)select(p.index);});
-  for(const name of ['pointercancel','lostpointercapture'])grid.addEventListener(name,event=>{if(pointer?.id===event.pointerId)pointer=null;});
+  function draggedTo(p,e){
+    const x=Math.floor((e.clientX-p.rect.left)*columns()/p.rect.width);
+    const y=Math.floor((e.clientY-p.rect.top)*rows()/p.rect.height);
+    if(x<0||x>=columns()||y<0||y>=rows())return -1;
+    return portrait?x*s.cols+y:y*s.cols+x;
+  }
+  grid.addEventListener('pointermove',event=>{
+    if(!pointer||pointer.id!==event.pointerId)return;
+    const to=draggedTo(pointer,event);
+    if(pointer.to===to)return;
+    pointer.to=to;pointer.path=C.route(s,pointer.index,to);requestDraw();
+  });
+  grid.addEventListener('pointerup',event=>{
+    if(!pointer||pointer.id!==event.pointerId)return;
+    const p=pointer,to=draggedTo(pointer,event);pointer=null;event.preventDefault();
+    if(Math.hypot(event.clientX-p.x,event.clientY-p.y)<15)select(p.index);
+    else if(to>=0&&to!==p.index&&s.board[to]&&s.phase==='playing'&&!paused&&!busy){
+      selected=p.index;select(to);
+    }
+    requestDraw();
+  });
+  for(const name of ['pointercancel','lostpointercapture'])grid.addEventListener(name,event=>{
+    if(pointer?.id===event.pointerId){pointer=null;requestDraw();}
+  });
   grid.addEventListener('click',event=>{if(event.detail!==0)return;const el=event.target.closest('[data-cell]');if(el)select(Number(el.dataset.cell));});
   grid.addEventListener('keydown',event=>{
-    const el=event.target.closest('[data-cell]');if(!el)return;const i=Number(el.dataset.cell),step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-s.cols,ArrowDown:s.cols}[event.key];
+    const el=event.target.closest('[data-cell]');if(!el)return;const i=Number(el.dataset.cell),step=(portrait?{ArrowLeft:-s.cols,ArrowRight:s.cols,ArrowUp:-1,ArrowDown:1}:{ArrowLeft:-1,ArrowRight:1,ArrowUp:-s.cols,ArrowDown:s.cols})[event.key];
     if(step){event.preventDefault();let n=i+step;while(n>=0&&n<cells.length&&(Math.abs(step)===s.cols||Math.floor(n/s.cols)===Math.floor(i/s.cols))){if(!cells[n].disabled){cells.forEach((el,j)=>el.tabIndex=j===n?0:-1);cells[n].focus();break;}n+=step;}}
     if(event.key==='Escape'){selected=-1;hinted=null;status();requestDraw();}
   });
@@ -138,18 +190,30 @@
   $('hint').onclick=()=>{if(paused||busy)return;const found=C.useHint(s);if(found){hinted=found;selected=-1;save();status();draw();audio.effect('collect',{volume:.2});say('这两个小伙伴可以连接，看看亮起的路线。');}};
   $('shuffle').onclick=()=>{if(paused||busy)return;const before=C.clone(s),result=C.shuffle(s);if(result.ok){history.push(before);history=history.slice(-24);save();say('换好位置了，空位和剩余宠物都保留。');animate(result.frames);}};
   $('undo').onclick=()=>{if(!history.length)return;GameUX.cancelNext();earnedWin=false;pointer=null;finish();s=history.pop();selected=-1;hinted=null;lastClock=performance.now();save();finish();say('已回到上一步，换一条路线试试。');};
-  $('result-undo').onclick=()=>$('undo').onclick();$('retry').onclick=()=>reset();$('next').onclick=()=>reset((s.level+1)%totalLevels);
+  function launch(level){reset(level);if(paused)pause();}
+  $('result-undo').onclick=()=>$('undo').onclick();$('retry').onclick=()=>reset();$('next').onclick=()=>launch((s.level+1)%totalLevels);
   $('restart').onclick=()=>ask('重新开始这一关？','本关会重新排列，已经完成的关卡记录会保留。',()=>reset());
-  $('levels').onchange=event=>{const n=Number(event.target.value);event.target.value=s.level;if(n!==s.level)ask('切换关卡？','当前这一关会重新开始。',()=>reset(n));};
+  $('levels').onchange=event=>{const n=Number(event.target.value);event.target.value=s.level;if(n!==s.level && s.phase!=='playing'){launch(n);return;}if(n!==s.level)ask('切换关卡？','当前这一关会重新开始。',()=>reset(n));};
   $('mode').onchange=event=>{const mode=event.target.value;event.target.value=s.mode;if(mode!==s.mode)ask(mode==='practice'?'进入慢慢练习？':'进入计时挑战？','当前这一关会重新开始。慢慢练习没有时间限制。',()=>reset(s.level,mode));};
-  $('help').onclick=()=>ask('小伙伴怎么相遇？','先点一只宠物，再点另一只相同的宠物。连线不能穿过其他宠物，最多转弯 2 次，也可以绕过棋盘外围。\n\n计时挑战每配对成功一次加 2 秒，连续配对加时更多；时间条有上限。慢慢练习不限时。\n\n每关有 3 次提示、3 次重排。完全没有可消除的配对时，会免费自动重排。\n\n后面的关卡会在配对后向下、向左、向右或向上移动，留意棋盘上方的方向说明。离开页面会暂停，回来点「继续」即可。',null);
+  $('help').onclick=()=>ask('小伙伴怎么相遇？','点两只相同的宠物，或按住一只拖到另一只。连线不能穿过其他宠物，最多转弯 2 次，也可以绕过棋盘外围。\n\n计时挑战每配对成功一次加 2 秒，连续配对加时更多；时间条有上限。慢慢练习不限时。\n\n每关有 3 次提示、3 次重排。完全没有可消除的配对时，会免费自动重排。\n\n后面的关卡会在配对后向下、向左、向右或向上移动，留意棋盘上方的方向说明。离开页面会暂停，回来点「继续」即可。',null);
   $('cancel').onclick=()=>{pending=null;$('dialog').close();};$('confirm').onclick=()=>{const fn=pending;pending=null;$('dialog').close();fn?.();};$('dialog').addEventListener('cancel',()=>pending=null);$('dialog').addEventListener('close',()=>{lastClock=performance.now();syncClock();audio.sync();});
   $('sound').onclick=()=>{sound=audio.toggle();if(sound)audio.unlock(true);try{localStorage.setItem('childgame.sound',sound?'on':'off');}catch{}audio.sync();};
   function suspend(){pointer=null;if(s.phase==='playing')paused=true;finish();save();audio.sync();lastClock=performance.now();}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else{lastClock=performance.now();draw();}});window.addEventListener('pagehide',suspend);
   reduced.addEventListener('change',()=>{if(reduced.matches)finish();});
-  function resize(){
-    const r=document.querySelector('.board-stage').getBoundingClientRect(),size=Math.max(.001,Math.min(r.width/width,r.height/height)),wrap=document.querySelector('.board-wrap');
+  function resize(rebuild=false){
+    pointer=null;
+    const r=document.querySelector('.board-stage').getBoundingClientRect();
+    // Transpose static boards to enlarge touch targets on narrow screens.
+    // Stages with directional gravity keep their authored orientation.
+    const tall=r.height>r.width*1.08 && s.cols>s.rows && C.level(s.level).flow==='none';
+    if(rebuild===true || tall!==portrait){
+      portrait=tall;
+      particles.length=rings.length=0;
+      arrange();
+      if(rebuild!==true)status();
+    }
+    const size=Math.max(.001,Math.min(r.width/width,r.height/height)),wrap=document.querySelector('.board-wrap');
     wrap.style.width=`${width*size}px`;wrap.style.height=`${height*size}px`;
     const dpr=Math.min(2,devicePixelRatio||1),w=Math.max(1,Math.round(width*size*dpr)),h=Math.max(1,Math.round(height*size*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}scale=w/width;draw();
@@ -159,7 +223,7 @@
     clockTimer=0;const now=performance.now(),dt=Math.min(1,(now-lastClock)/1000);lastClock=now;
     if(paused||busy||document.hidden||$('dialog').open||s.phase!=='playing')return;
     const combo=s.combo;C.tick(s,dt);saveClock+=dt;if(s.timeLeft!==null){clock();document.querySelector('.pet-clock').classList.toggle('urgent',s.timeLeft<=20);}
-    if(combo!==s.combo)text('combo',s.combo>1?`连消 ×${s.combo}`:'找到好朋友');
+    if(combo!==s.combo)text('combo',s.combo>1?`连消 ×${s.combo}`:'连线 ≤ 2 拐弯');
     if(s.phase!=='playing'){save();finish();audio.effect('over',{volume:.35});}
     if(saveClock>=2||combo!==s.combo){save();saveClock=0;}syncClock();
   }

@@ -490,7 +490,11 @@ dialog:not([data-mode='start']) #inside {
     justify-content: space-between;
     gap: 3px;
   }
-  #route span {
+  #route button {
+    min-width:0;
+    min-height:32px;
+    padding:0;
+    cursor:pointer;
     width: 10.8%;
     aspect-ratio: 1;
     display: grid;

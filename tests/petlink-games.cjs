@@ -27,7 +27,7 @@ async function fit(page,label){
 test('Pet browser: touch, route animations, hint/shuffle/undo, saves, layouts and complete real campaigns',{timeout:180000},async()=>{
   const T=await setup(),{page,install,idle,pair,engine}=T;
   try{
-    const initial=C.fresh(0,37,'practice');await install(initial);assert.equal(await page.locator('#levels option').count(),24);
+    const initial=C.fresh(0,37,'practice');await install(initial);assert.equal(await page.locator('#levels option').count(),30);
     assert.equal(await page.locator('#cells button').count(),24);await page.evaluate(()=>window.originalPetCells=[...document.querySelectorAll('#cells button')]);
     await (await uxControl(page,'#hint')).tap();const hinted=C.clone(initial);C.useHint(hinted);assert.deepEqual(await page.evaluate(()=>PetLinkGame.snapshot()),hinted);assert.equal(await page.locator('.hinted').count(),2);
     const action=C.hint(hinted),expected=C.clone(hinted);assert(C.play(expected,...action.pair).ok);await pair(action.pair);
@@ -44,20 +44,20 @@ test('Pet browser: touch, route animations, hint/shuffle/undo, saves, layouts an
     await (await uxControl(page,'#help')).tap();assert(await page.locator('#dialog').evaluate(el=>el.open));await page.locator('#confirm').tap();
     await (await uxControl(page,'#levels')).selectOption('3');await page.locator('#cancel').tap();assert.equal(await page.locator('#levels').inputValue(),'0');
     await (await uxControl(page,'#levels')).selectOption('3');await page.locator('#confirm').tap();assert.equal((await page.evaluate(()=>PetLinkGame.snapshot())).level,3);
-    for(const index of [0,3,11,23]){
+    for(const index of [0,3,11,23,29]){
       await install(C.fresh(index,37,'practice'));
       for(const viewport of [{width:1024,height:650},{width:820,height:560},{width:768,height:1024},{width:390,height:844},{width:375,height:667}]){await page.setViewportSize(viewport);await fit(page,`level ${index} ${viewport.width}x${viewport.height}`);}
     }
     await page.setViewportSize({width:1024,height:650});await install(C.fresh(3,37,'practice'));
     await page.screenshot({path:path.join(os.tmpdir(),`petlink-${engine===webkit?'webkit':'chrome'}.png`)});
     await page.emulateMedia({reducedMotion:'reduce'});
-    for(const index of [0,3,11,23]){
+    for(const index of [0,3,11,23,29]){
       const state=C.fresh(index,37,'practice');await install(state);
       while(state.phase==='playing'){const hint=C.hint(state);assert(C.play(state,...hint.pair).ok);await pair(hint.pair);await idle();sameState(await page.evaluate(()=>PetLinkGame.snapshot()),state);}
       assert.equal(state.phase,'won');assert(await page.locator('#result').isVisible());assert.equal(await page.locator('#score').textContent(),String(state.score));
       await page.setViewportSize({width:375,height:667});
       const buttons=await page.locator('#result button:visible').all();for(const button of buttons){const r=await button.boundingBox();assert(r.y>=0&&r.y+r.height<=667);}
-      await page.reload();assert.deepEqual(await page.evaluate(()=>PetLinkGame.snapshot()),state);await (await uxControl(page,'#next')).tap();assert.equal((await page.evaluate(()=>PetLinkGame.snapshot())).level,(index+1)%24);await page.setViewportSize({width:1024,height:650});
+      await page.reload();assert.deepEqual(await page.evaluate(()=>PetLinkGame.snapshot()),state);await (await uxControl(page,'#next')).tap();assert.equal((await page.evaluate(()=>PetLinkGame.snapshot())).level,(index+1)%30);await page.setViewportSize({width:1024,height:650});
     }
     assert.deepEqual(T.errors,[]);assert.deepEqual(T.missing,[]);
   }finally{await T.close();}

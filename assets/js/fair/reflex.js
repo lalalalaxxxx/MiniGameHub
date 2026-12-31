@@ -42,8 +42,8 @@
       x: x ?? (dir < 0 ? 660 : -60),
       y: 70 + random(s, 455),
       dir,
-      v: 61 + random(s, 58) + s.l * 10,
-      bad: random(s, 10) < 2 + Math.floor(s.l / 2),
+      v: 61 + random(s, 58) + Math.min(s.l,8) * 10,
+      bad: random(s, 10) < 2 + Math.floor(Math.min(6,s.l) / 2),
     };
   }
   add('minnows', {
@@ -51,6 +51,7 @@
       s.x = s.tx = 300;
       s.y = s.ty = 300;
       s.goal = 4 + s.l;
+      if(s.l>6) s.lives = 4;
       s.school = range(7, (i) => spawn(s, i % 2 ? 104 : 508));
       s.note = '拖动金色小鱼';
     },
@@ -61,6 +62,7 @@
       s.x += (s.tx - s.x) * k;
       s.y += (s.ty - s.y) * k;
       s.school.forEach((b, i) => {
+        if (s.phase !== 'play') return;
         b.x += d * b.dir * b.v;
         if (dist(s.x, s.y, b.x, b.y) < (b.bad ? 61 : 49) + 2 * s.n) {
           if (b.bad) {
@@ -141,6 +143,7 @@
       s.high = 63;
       s.jumps = 0;
       s.goal = 4 + s.l;
+      if(s.l>6) s.lives = 4;
       s.note = '轻点起跳';
     },
     tap(s) {

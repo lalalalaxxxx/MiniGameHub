@@ -1,7 +1,7 @@
 /* Small Sudoku boards: every generated puzzle is solvable by singles alone. */
 (function(root){
   'use strict';
-  const modes={first:{size:4,clues:9,label:'4×4 入门'},easy:{size:6,clues:22,label:'6×6 练习'},challenge:{size:6,clues:18,label:'6×6 挑战'}};
+  const modes={first:{size:4,clues:9,label:'4×4 入门'},easy:{size:6,clues:22,label:'6×6 练习'},challenge:{size:6,clues:18,label:'6×6 挑战'},summit:{size:8,clues:32,label:'8×8 高手'}};
   const peerCache=new Map(),groupCache=new Map();
   function peers(index,n){const key=n*100+index;if(peerCache.has(key))return peerCache.get(key);const r=Math.floor(index/n),c=index%n,w=n/2,result=Object.freeze(Array.from({length:n*n},(_,i)=>i).filter(i=>i!==index&&(Math.floor(i/n)===r||i%n===c||(Math.floor(Math.floor(i/n)/2)===Math.floor(r/2)&&Math.floor((i%n)/w)===Math.floor(c/w)))));peerCache.set(key,result);return result;}
   function candidates(board,i,n){if(board[i])return [];let used=0;for(const p of peers(i,n))used|=1<<board[p];const result=[];for(let v=1;v<=n;v++)if(!(used&(1<<v)))result.push(v);return result;}

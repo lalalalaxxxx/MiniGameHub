@@ -602,7 +602,7 @@
         if (a === '*' && !s.got.includes(i)) star(x, y, u * 0.29, gold);
         if (a === 'E') tile(x, y, u * 0.7, u * 0.7, mint, '终');
         if (a === 'S') T('起', x, y, 28, white);
-        if (i === s.p) {
+        if (i === s.p && !Voyage.toy?.('robot', x, y, u * .43, blue)) {
           tile(x, y, u * 0.65, u * 0.52, blue);
           B(x - u * 0.24, y - u * 0.16, u * 0.48, u * 0.26, 9, ink);
           for (let d of [-1, 1]) O(x + d * u * 0.12, y - u * 0.03, 5, mint);
@@ -687,6 +687,7 @@
         O(x, 309, 5, ink);
       }
       const x = 57 + 605 * s.car;
+      if (Voyage.toy?.('car', x, 272, 49, coral)) return;
       tile(x, 270, 86, 30, coral);
       tile(x, 246, 48, 29, blue);
       for (let d of [-1, 1]) bead(x + d * 26, 284, 11, ink);
@@ -705,6 +706,7 @@
     g.each((i, x, y) => {
       pad(x, y, g.u, s.cells[i] === '#' ? '#15283c' : '#4ba18f');
       if (s.cells[i] === '#') {
+        if (Voyage.toy?.('rock', x, y, g.u * .46, '#54728e')) return;
         tile(x, y, g.u * 0.9, g.u * 0.83, '#445c73');
         L(x - 12, y - 7, x + 5, y - 11, '#768b94', 4);
       }
@@ -722,7 +724,7 @@
     ['...#...', '.X...X.', '..B.B..', '.#.S.#.', '..B.B..', '.X...X.', '...#...'],
   ];
   add('boxtrail', {
-    guide: '点箭头或相邻格移动，把所有蜂蜜箱推上花朵。一次只能推一箱，卡住了可以撤销。',
+    guide: '滑动、点箭头或相邻格移动，把所有蜂蜜箱推上花朵。一次只能推一箱，卡住了可以撤销。',
     buttons: arrows,
     tip: '先检查箱子背后有没有站立的位置，别把未归位的箱子推到角落。',
     init(s) {
@@ -730,6 +732,7 @@
       s.p = s.cells.indexOf('S');
       s.boxes = range(s.cells.length).filter((i) => s.cells[i] === 'B');
     },
+    swipe: true,
     tap: taps,
     key(s, k) {
       const d = dir(k);
@@ -761,7 +764,9 @@
             );
           O(x, y, g.u * 0.14, gold);
         }
-        if (s.boxes.includes(i))
+        if (s.boxes.includes(i) && Voyage.toy?.('crate', x, y, g.u * .42, s.cells[i] === 'X' ? mint : gold))
+          T(s.cells[i] === 'X' ? '✓' : '蜜', x, y - 4, g.u * .29, ink);
+        else if (s.boxes.includes(i))
           tile(
             x,
             y,
@@ -786,7 +791,7 @@
   }
   add('twinhike', {
     buttons: arrows,
-    guide: '左边的兔子跟着箭头走，右边的兔子左右相反。利用石头让一只停下，分别踩到同色圆环。',
+    guide: '滑动或点箭头移动左兔，右边的兔子左右相反。利用石头让一只停下，分别踩到同色圆环。',
     hint(s) {
       return (
         '石头可以用来调整间距。开局试试 ' +
@@ -827,6 +832,7 @@
       }
       throw Error('twins');
     },
+    swipe: true,
     tap: taps,
     key(s, k) {
       if (dir(k) < 0) return false;
@@ -856,7 +862,8 @@
     return a;
   }
   add('leapfrog', {
-    guide: '点一只青蛙，再点发光的空荷叶。只能横竖跳过一只青蛙，被跳过的离开，最后留一只。',
+    drop: s => s.focus >= 0 && ((x, y) => !s.frogs.includes(frogGrid(s).hit(x, y))),
+    guide: '拖青蛙到发光的荷叶，也可以分两次点。只能横竖跳过一只青蛙，被跳过的离开，最后留一只。',
     hint(s) {
       const a = jumps(s)[0];
       return a
@@ -922,7 +929,11 @@
     return !a.length || (a.length === 4 && a.every((x) => x === a[0]));
   }
   add('colorsort', {
-    guide: '先选瓶子，再选空瓶或顶层同色瓶。每次倒出连续的同色果汁，直到每瓶只剩一种颜色。',
+    drop: s => s.focus >= 0 && ((x, y) => {
+      const [a, b] = bottle(s, s.focus);
+      return Math.abs(x - a) >= 56 || Math.abs(y - b) >= 113;
+    }),
+    guide: '拖到空瓶或顶层同色瓶，也可以依次点两瓶。每次倒出连续的同色果汁，直到每瓶只剩一种颜色。',
     tip: '优先把顶部同色液体合在一起，留一个空瓶周转。每瓶最多装四层。',
     init(s) {
       s.focus = -1;
@@ -1034,7 +1045,8 @@
     }
   }
   add('trafficpark', {
-    guide: '点车，再点亮起的格子。车辆只能沿自身方向滑动，红车到达右侧出口就能通关。',
+    drop: s => s.focus >= 0 && ((x, y) => vehicles(s)[grid(6, 6, 95).hit(x, y)] === -1),
+    guide: '拖车到亮格，或点车再点亮格。车辆只能沿自身方向滑动，红车到达右侧出口就能通关。',
     hint(s) {
       const m = parking(s)?.[0];
       return m
@@ -1101,6 +1113,11 @@
           len = n * 95 - 12;
         transform(x, y, step === 6 ? tau / 4 : 0, 1, () => {
           const a = (n - 1) * 47.5;
+          if (Voyage.toy?.(n === 2 ? 'car' : 'bus', a, 0, len / (n === 2 ? 2 : 2.44), i ? colors[((i - 1) % 5) + 1] : coral)) {
+            if (s.focus === i) B(a - len / 2, -40, len, 80, 18, null, white, 5);
+            T(i + 1, a, -5, 27, ink);
+            return;
+          }
           for (let d of [-1, 1])
             for (let j of [-1, 1]) B(a + d * (len / 2 - 33) - 12, j * 40 - 5, 25, 11, 5, ink);
           tile(a, 0, len, 74, i ? colors[((i - 1) % 5) + 1] : coral);
@@ -1184,7 +1201,7 @@
       g.each((i, x, y) => {
         const u = g.u;
         pad(x, y, u, i % g.w === 0 || i % g.w === g.w - 1 ? '#356787' : '#53a586');
-        if (s.cells[i] === '#') {
+        if (s.cells[i] === '#' && !Voyage.toy?.('pine', x, y, u * .47)) {
           P([x - u * 0.37, y + u * 0.29, x, y - u * 0.46, x + u * 0.37, y + u * 0.29], '#125751');
           P([x - u * 0.28, y + u * 0.03, x, y - u * 0.44, x + u * 0.28, y + u * 0.03], mint);
         }
@@ -1196,8 +1213,8 @@
       (s.path || []).forEach((i, k) => {
         if (k) L(...g.at(s.path[k - 1]), ...g.at(i), coral, 8);
       });
-      pet(...g.at(s.p), g.u * 0.37, '#8b9cb2', 1);
-      pet(...g.at(s.end), g.u * 0.36, white);
+      pet(...g.at(s.p), g.u * 0.37, '#8b9cb2', 5);
+      pet(...g.at(s.end), g.u * 0.36, '#ffd09b', 3);
     },
   });
   function shape(points) {
@@ -1210,7 +1227,8 @@
   }
   const tray = (s) => grid(s.n, s.n, 442 / s.n, 271);
   add('tangram', {
-    guide: '点下方拼块，旋转后放进轮廓。点击棋盘时对齐拼块的白点。点已放好的拼块可以取回。',
+    drop: (s, x, y) => y > 514 && ((x, y) => y < 514 && s.cells[tray(s).hit(x, y)] === -1),
+    guide: '拖拼块进轮廓，或点选、旋转后放下。点击棋盘时对齐拼块的白点。点已放好的拼块可以取回。',
     buttons: [['A', '旋转']],
     tip: '先放面积大的拼块。白点标出第一格，旋转时它也会移动。',
     init(s) {

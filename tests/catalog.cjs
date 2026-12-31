@@ -32,6 +32,7 @@ test('the release contains only selected games and small bookmark notices', () =
   for (const game of games) {
     assert.equal(game.entry, 'games/' + game.id + '/index.html');
     assert(files.includes(game.entry) && files.includes(game.cover), game.id);
+    if (game.cover.endsWith('.webp')) assert(!files.includes('games/' + game.id + '/cover.svg'), game.id);
   }
   for (const [id, { alternative, title }] of Object.entries(retired)) {
     assert(!active.has(id) && active.has(alternative), id);

@@ -131,7 +131,7 @@ test('Casual UI: large bursts and 30-ball volleys keep bounded effects and stead
    const report=await page.evaluate(()=>{sampling=false;return{frames:samples.sort((a,b)=>a-b),effects:CasualGame.effects(),stable:nodes.every((el,i)=>el===document.querySelectorAll('#mechanisms button')[i])};});
    const p95=report.frames[Math.floor(report.frames.length*.95)];assert(report.frames.length>30);assert(p95<120,`${id}: p95 ${p95}ms`);assert(report.stable);assert(report.effects.particles<=150&&report.effects.ghosts<=80&&report.effects.rings<=18);console.log(`${id} ${h.engine===chromium?'4x CPU':'WebKit'}: p95 ${p95.toFixed(1)}ms`);
   }
-  await page.evaluate(()=>localStorage.setItem('childgame.casual.brickball.v1',JSON.stringify({state:{bad:true},bests:{0:9999},history:[null]})));await page.reload();assert.equal((await h.snap()).phase,'playing');assert(await page.evaluate(()=>CasualGame.paused()));assert.equal(await page.locator('#best').textContent(),'本关记录 ☆☆☆ · 15 个关卡');
+  await page.evaluate(()=>localStorage.setItem('childgame.casual.brickball.v1',JSON.stringify({state:{bad:true},bests:{0:9999},history:[null]})));await page.reload();assert.equal((await h.snap()).phase,'playing');assert(await page.evaluate(()=>CasualGame.paused()));assert.equal(await page.locator('#best').textContent(),'本关记录 ☆☆☆ · 20 个关卡');
  }finally{await h.close();}
 });
 test('Casual UI: bubble/fan controls, elevator saves, alternating gates, miner tools and volley recall',{timeout:45000},async()=>{

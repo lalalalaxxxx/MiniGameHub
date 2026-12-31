@@ -4,7 +4,7 @@
   const COLORS = ['#f0f4d7', '#84bc4e', '#439b57', '#277f60', '#e8aa6b', '#e98983', '#ad92d8', '#f4d46d'];
   const NAMES = ['空地', '小草', '灌木', '大树', '小屋', '别墅', '城堡', '彩虹宫殿'];
   const endingAt = new WeakMap();
-  const GOALS = [140, 200, 280, 380, 500, 650, 820, 1050, 1300, 1600, 1750, 1900, 2100, 2300, 2500];
+  const GOALS = [140, 200, 280, 380, 500, 650, 820, 1050, 1300, 1600, 1750, 1900, 2100, 2300, 2500, 2650, 2800, 2950, 3100, 3250];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const copy = o => JSON.parse(JSON.stringify(o));
   function rand(s) { s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0; return s.rng / 4294967296; }
@@ -19,7 +19,10 @@
     const rocks = [[0, 35], [5, 30], [0, 5, 35], [0, 30, 35], [0, 5, 30, 35], [0, 5, 30, 35, 14], [0, 5, 30, 35, 21], [0, 5, 30, 35, 8], [0, 5, 30, 35, 9, 26], [0, 5, 30, 35, 8, 27],
       [1, 4, 14, 21, 31, 34], [0, 5, 12, 17, 27, 30, 35],
       [0, 5, 8, 15, 20, 27, 30, 35], [2, 3, 12, 17, 26, 27, 32, 33],
-      [0, 5, 8, 10, 17, 26, 30, 35]][level];
+      [0, 5, 8, 10, 17, 26, 30, 35],
+      [0, 1, 5, 29, 34], [0, 5, 11, 32, 35],
+      [0, 5, 16, 17, 27, 32], [0, 1, 28, 35],
+      [1, 4, 17, 30]][level];
     for (const i of rocks) s.board[i] = -1;
     for (const [i, value] of [[18, 1], [19, 1], [24, 2], [25, 2], [3, 1], [9, 1]]) if (!s.board[i]) s.board[i] = value;
     s.queue = [1, 2, 1]; for (let i = 0; i < 3; i++) rand(s);
@@ -83,8 +86,44 @@
     else { const wide = value >= 5 ? 62 : 49; rounded(c, -wide / 2, -6, wide, 37, 5, COLORS[value]); c.fillStyle = value >= 6 ? '#8062ae' : '#c96f56'; c.beginPath(); c.moveTo(-wide / 2 - 7, -5); c.lineTo(0, -36); c.lineTo(wide / 2 + 7, -5); c.closePath(); c.fill(); rounded(c, -7, 9, 14, 23, 4, '#72553d'); for (const a of [-19, 19]) rounded(c, a - 5, 2, 10, 11, 2, '#fff3a9'); if (value >= 6) { for (const a of [-31, 31]) { rounded(c, a - 9, -20, 18, 53, 4, '#c1a3e2'); c.fillStyle = '#8062ae'; c.beginPath(); c.moveTo(a - 13, -19); c.lineTo(a, -42); c.lineTo(a + 13, -19); c.fill(); } } if (value === 7) { c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffe885'; c.fillText('★', 0, -27); } }
     c.restore();
   }
-  function tile(c,value,x,y,scale,time){if(value===1||!root.ExtraRender){paintTile(c,value,x,y,scale,time);return;}c.save();c.translate(x,y);c.scale(scale,scale);root.ExtraRender.sprite(c,'town:'+value,104,104,g=>paintTile(g,value,52,52,1,0),-52,-52);c.restore();}
+  function village(c,value,x,y,scale){
+    const A=root.Extra3D;A.shadow(c,x+3,y+24*scale,43*scale,19*scale);
+    A.model(c,'village'+value,x,y,112,122,[-.44,.34],m=>{
+      if(value===-1){
+        m.box(0,8,0,56,44,46,'#84a4b9',16,[.12,-.15,.17]);
+        m.box(-21,17,16,20,18,16,'#68849b',5);
+      }else if(value===1){
+        for(const i of [-1,1,0])m.ball(15*i,i?5:-3,i?2:-7,9,i?23:30,8,i?'#338d48':'#6fbb35',[0,0,i*.55]);
+        m.ball(0,15,8,7,7,7,'#fff8a5');
+      }else if(value===2){
+        for(const i of [-1,1,0])m.ball(i*18,i?7:-8,i?1:-6,20,22,19,i?'#128a5d':'#48b750');
+        for(const [x,y,z] of [[-15,-1,19],[17,3,18],[7,-12,13]])m.ball(x,y,z,6,6,6,'#ff7250');
+      }else if(value===3){
+        m.cylinder(0,19,0,8,31,'#8a533a',[Math.PI/2]);
+        for(let i=0;i<3;i++)m.cylinder(0,3-i*15,0,36-i*6,40,['#135a56','#20866a','#55b75f'][i],[Math.PI/2],.08,10);
+      }else{
+        const tower=value>5,w=value===5?60:49,color=tower?'#875ac5':'#ed6644';
+        m.box(0,8,0,w,40,42,COLORS[value],3);
+        for(const sign of [-1,1]){
+          m.box(sign*w*.28,-18,0,w*.79,7,51,color,2,[0,0,sign*.59]);
+          m.box(sign*16,6,22,10,12,3,'#fff4a2',1);
+          if(tower){
+            m.cylinder(sign*31,2,3,10,55,'#edd9ff',[Math.PI/2]);
+            m.cylinder(sign*31,-33,3,14,22,value===7?'#e96882':color,[Math.PI/2],.02);
+          }
+        }
+        m.box(0,14,21,12,23,4,'#885145',2);
+        m.box(-15,-24,-9,9,23,9,'#9b675d',1);
+        if(value===7)m.ball(0,-37,0,8,8,8,'#ffe25c');
+      }
+    },scale);
+  }
+  function tile(c,value,x,y,scale,time){if(root.Extra3D)return village(c,value,x,y,scale);if(value===1||!root.ExtraRender){paintTile(c,value,x,y,scale,time);return;}c.save();c.translate(x,y);c.scale(scale,scale);root.ExtraRender.sprite(c,'town:'+value,104,104,g=>paintTile(g,value,52,52,1,0),-52,-52);c.restore();}
   function paintBackground(c){
+    if(root.Extra3D){
+      root.Extra3D.park(c,0,{x:X,w:6,h:6},Y,CELL,0);
+      rounded(c,24,20,672,116,25,'#fff9e6');return;
+    }
     c.fillStyle = '#e7f3dd'; c.fillRect(0, 0, 720, 800);
     rounded(c, 24, 20, 672, 116, 25, '#ffffffd9');
     rounded(c, X - 7, Y - 7, CELL * 6 + 14, CELL * 6 + 14, 24, '#b4cda7');
@@ -98,6 +137,17 @@
     c.fillStyle = '#6c836d'; c.font = '17px sans-serif'; c.fillText('接下来', 190, 49); s.queue.forEach((v, i) => tile(c, v, 217 + i * 79, 91, .55, time));
     c.textAlign = 'center'; c.fillText('暂存格', 596, 49); rounded(c, 556, 58, 82, 68, 14, '#e7eddc'); if (s.bank) tile(c, s.bank, 597, 91, .65, time); else { c.fillStyle = '#9eaf95'; c.font = '28px sans-serif'; c.fillText('+', 596, 102); }
     for (let i = 0; i < 36; i++) { const p = pos(i); if (s.board[i]) tile(c, s.board[i], p.x, p.y + 4, .98, time); }
+    if(view.pointer&&!s.hammer){
+      const j=index(view.pointer.target.x,view.pointer.target.y);
+      if(j>=0&&!s.board[j]){
+        const preview=inspectPlacement(s,j);
+        if(preview.gain>0){
+          for(const cell of preview.state.anims)rounded(c,cell.x-46,cell.y-46,92,92,18,'#ffcf4666');
+          const p=pos(j);
+          rounded(c,p.x-44,p.y-47,88,28,14,'#29655e');c.font='bold 18px sans-serif';c.fillStyle='#ffe48f';c.fillText('+'+preview.gain,p.x,p.y-26);
+        }
+      }
+    }
     if (view.pointer) { const i = index(view.pointer.target.x, view.pointer.target.y); if (i >= 0 && (!s.board[i] || s.hammer)) { const p = pos(i); c.save(); c.globalAlpha = .55; tile(c, s.hammer ? -1 : s.current, p.x, p.y, 1.06, time); c.restore(); c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.strokeRect(p.x - 48, p.y - 48, 96, 96); } }
     if (!view.reduced) for (const a of s.anims) { const f = Math.min(1, (a.t + endAge) / .32), k = 1 - f; if (!k) continue; c.save(); c.globalAlpha = k; tile(c, a.value, a.x + (a.tx - a.x) * f, a.y + (a.ty - a.y) * f - Math.sin(f * Math.PI) * 28, k, time); c.restore(); }
   }
@@ -119,6 +169,6 @@
     if (s.highest < Math.max(...s.board)) return false;
     return true;
   }
-  const G = { id: ID, meta: { title: '合成小镇', category: '策略', blurb: '三棵小草变灌木，连锁建起童话小镇。', tags: ['合成', '空间规划', '策略'], color: '#559967', instructions: '点击空格放置预览元素。三个或更多同级元素上下左右连在一起，就会在落点升级；新建筑还能继续连锁。暂存格可以交换当前元素，小锤子可腾出两格。达到目标积分即可过关。' }, levels: GOALS.length, create, act, step, draw, hud, controls, hint, validate, best, names: NAMES };
+  const G = { id: ID, meta: { title: '合成小镇', category: '策略', blurb: '三棵小草变灌木，连锁建起童话小镇。', tags: ['合成', '空间规划', '策略'], color: '#559967', instructions: '点击空格放置预览元素。三个或更多同级元素上下左右连在一起，就会在落点升级；新建筑还能继续连锁。暂存格可以交换当前元素，小锤子可腾出两格。达到目标积分即可过关。' }, levels: GOALS.length, create, act, step, draw, hud, controls, hint, validate, best, names: NAMES, needsFrame:s=>s.anims.length>0 };
   if (typeof module !== 'undefined' && module.exports) module.exports = G; else (root.ExtraGames || (root.ExtraGames = {}))[ID] = G;
 })(typeof window !== 'undefined' ? window : globalThis);

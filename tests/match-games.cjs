@@ -109,7 +109,7 @@ test('Match games: real opening levels, touch input, invalid moves, progress, sa
       const plan=openingPlan(C,id),initial=plan.initial;
       await install(initial);
       assert.equal(await page.locator('#cells [data-cell]').count(),49);
-      assert.equal(await page.locator('#levels option').count(),24);
+      assert.equal(await page.locator('#levels option').count(),id==='candyland'?30:24);
       assert(await page.locator('#board').evaluate(el=>el instanceof HTMLCanvasElement&&el.width>0&&el.height>0));
       await (await uxControl(page,'#hint')).tap();assert.deepEqual(await snapshot(),initial,'hint never consumes a move');
       const expected=clone(initial),move=C.hint(initial);assert(move&&C.play(expected,...move).ok);

@@ -40,6 +40,13 @@
     setText('wave-note', s.phase==='ready'?`${s.wave?(paused?'已暂停':'准备')+' · '+Math.ceil(s.breakLeft)+' 秒后自动开始':'布置好再开始'} · 下一波 ${C.count(preview)} 位 · ${enemyNames[kind]}。${tactics[kind]}。`:s.phase==='running'?`${paused?'已暂停 · ':''}${enemyNames[kind]} · 出发 ${s.spawned}/${C.count(s)} · 路上 ${s.enemies.length} 位。${tactics[kind]}。`:'本轮结束，可以重新布置或换个难度再挑战。');
     $('finish').hidden = !['won', 'lost'].includes(s.phase);
     if ($('finish').dataset.phase !== s.phase) { $('finish').dataset.phase = s.phase; $('finish').innerHTML = s.phase === 'won' ? `<h2>守护成功！🌟</h2><p>${C.waves(s)} 波全部完成，还剩 ${s.hearts} 颗爱心！</p>` : '<h2>一起再试试 🌱</h2><p>看看下一波的队伍类型：护甲怕泡泡、快跑怕冰雪。调整搭配再试一次。</p>';
+      if(!garden && !$('finish').hidden){
+        const next = document.createElement('button');
+        const target = s.phase==='won' && s.difficulty!=='hard' ? s.difficulty==='easy'?'normal':'hard' : s.difficulty;
+        next.textContent=target===s.difficulty?'再来一轮':target==='normal'?'挑战 10 波':'挑战 12 波';
+        next.onclick=()=>restart(target);
+        $('finish').append(next);
+      }
     }
   }
   const renderer = createDefenseRenderer($('actors'), garden);
@@ -55,6 +62,32 @@
     else { render(); say(['won', 'lost'].includes(s.phase) ? '这一轮结束了，点“重新开始”再玩。' : '星星不够啦，可以等待获得星星，或收回其他伙伴。'); }
   });
   $('choices').addEventListener('click', event => { const el = event.target.closest('[data-type]'); if (!el) return; type = Number(el.dataset.type); selected = -1; render(); say(`选中了${names[type]}，再点地图上的空地。`); });
+  if(!garden){
+    const choices=$('choices');
+    let drag=null,hover=null;
+    const clear=()=>{hover?.classList.remove('drop-target');hover=drag=null;};
+    choices.addEventListener('pointerdown',e=>{
+      const b=e.target.closest('[data-type]');
+      if(!b||!e.isPrimary||e.button!==0)return;
+      drag={id:e.pointerId,type:Number(b.dataset.type)};
+      b.setPointerCapture(e.pointerId);
+    });
+    choices.addEventListener('pointermove',e=>{
+      if(drag?.id!==e.pointerId)return;
+      const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell:not(:disabled)');
+      hover?.classList.remove('drop-target');
+      hover=target;
+      hover?.classList.add('drop-target');
+    });
+    choices.addEventListener('pointerup',e=>{
+      if(drag?.id!==e.pointerId)return;
+      const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell:not(:disabled)');
+      if(target&&!GameUX.isMenuOpen()){type=drag.type;target.click();}
+      clear();
+    });
+    for(const event of ['pointercancel','lostpointercapture'])choices.addEventListener(event,clear);
+    window.addEventListener('blur',clear);
+  }
   $('inspector').addEventListener('click', event => {
     if (event.target.id === 'upgrade' && C.upgrade(s, selected)) changed('升级好了，攻击更有力！');
     if (event.target.id === 'sell' && C.sell(s, selected)) { selected = -1; changed('已经收回，返还了八成星星。'); }
@@ -102,5 +135,5 @@
   }
   GameUX.configure({suspend(){stop();save();},resume(){wake();}});
   window.DefenseGame = { effects: () => C.clone(fx), snapshot: () => C.clone(s), paused: () => paused, scheduling: () => ({raf: !!raf}) };
-  render(); save(); say(paused ? '欢迎回来，进度保留好了。点“继续”再玩。' : '先选伙伴，再点空地。准备好了再开始，不用着急。'); wake();
+  render(); save(); say(paused ? '欢迎回来，进度保留好了。点“继续”再玩。' : '可以把守护塔直接拖到草地上，也可以先选再点。'); wake();
 })();

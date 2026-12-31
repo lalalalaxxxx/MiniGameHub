@@ -123,6 +123,26 @@ export class Hud {
           17,
         );
     }
+    // Highlight the closest objective at the edge of the view when it's behind
+    // the player. The compass uses world yaw, so the cue also works while scoped.
+    const targets = s.level === 3 && s.progress === 3 ? [s.exit]
+      : s.level === 3 ? s.drops.filter(d => d.k==='cell')
+      : s.units.filter(e => s.level===1 ? e.k==='t' : e.speed);
+    const nearest = targets.reduce((best,e)=>!best || C.dist(e,p)<C.dist(best,p) ? e : best,null);
+    if(nearest && !p.scoped) {
+      const angle=Math.atan2(nearest.x-p.x,p.z-nearest.z)-p.yaw;
+      const bearing=Math.atan2(Math.sin(angle),Math.cos(angle));
+      if (Math.abs(bearing)>1.02) {
+        const side=Math.sign(bearing),x=cx+side*(cx-33);
+        const col=s.level===3?'#74fff4':'#ffdf55';
+        c.save();
+        circle(x,cy,18,'#09233bcd');
+        line(x-4*side,cy-8,x+5*side,cy,col,4);
+        line(x-4*side,cy+8,x+5*side,cy,col,4);
+        txt(Math.round(C.dist(nearest,p))+'m',x,cy+35,col,13);
+        c.restore();
+      }
+    }
     for (const d of s.drops) if (d.k === 'cell') marker(d, '电芯', '#75ffff');
     if (s.level === 3 && s.progress === 3) marker(s.exit, '撤离', '#76ff9a');
     if (s.level === 2) marker(s.tower, '中继塔', '#8ef6ff');

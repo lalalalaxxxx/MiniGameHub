@@ -1,7 +1,7 @@
 /* Original touch arcade rules. Rendering and sound are independent of simulation. */
 (function(root){
   'use strict';
-  const W=720,H=800,LEVELS=15;
+  const W=720,H=800,LEVELS=20;
   const clone=x=>JSON.parse(JSON.stringify(x));
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -51,15 +51,23 @@
     if(s.phase==='playing'){s.color=s.nextColor;s.nextColor=bnext(s);if(s.color!==-1&&!s.bubbles.some(b=>b.color===s.color))s.color=bnext(s);}
   }
   games.bubblepop={
-    init(s){s.bubbles=[];s.nextId=1;const rows=s.level<10?3+Math.floor(s.level/3):[5,6,6,7,7][s.level-10],colors=3+(s.level>=6?1:0);
+    init(s){s.bubbles=[];s.nextId=1;const rows=s.level<10?3+Math.floor(s.level/3):[5,6,6,7,7,6,7,7,8,8][s.level-10],colors=3+(s.level>=6?1:0);
       for(let row=0;row<rows;row++)for(let col=0;col<(row%2?10:11);col++){
         if(row===rows-1&&col%4===3)continue;
         if(s.level>=10 && row>=2 && (col+s.level)%5===0 && row%2===0)continue;
+        if(s.level>=15) {
+          const center=Math.abs(col-5+(row%2)*.5);
+          if((s.level===15 && row>1 && center<1.6)||
+             (s.level===16 && center>5-row*.49)||
+             (s.level===17 && center<1 && row>0 && row<5)||
+             (s.level===18 && row>3 && (col===3||col===7))||
+             (s.level===19 && row>3 && center>4.5-(row-3)*.62))continue;
+        }
         const stripe=s.level<10?col:Math.abs(col-(s.level%3+4));
         const color=(Math.floor(stripe/3)+Math.floor(row/2)+s.level)%colors;
         s.bubbles.push({uid:s.nextId++,row,col,...bpos(row,col),color,pet:row===0&&col%4===1||s.level>=10&&row===1&&col%5===s.level%5});
       }
-      s.shots=24+s.level;s.totalPets=s.bubbles.filter(b=>b.pet).length;s.rescued=0;s.color=bnext(s);s.nextColor=bnext(s);s.rainbows=2;s.shot=null;s.combo=0;s.aim={x:360,y:250};
+      s.shots=Math.min(40,24+s.level);s.totalPets=s.bubbles.filter(b=>b.pet).length;s.rescued=0;s.color=bnext(s);s.nextColor=bnext(s);s.rainbows=2;s.shot=null;s.combo=0;s.aim={x:360,y:250};
     },
     act(s,type,p,e){if(type==='aim'){s.aim={x:clamp(p.x,0,W),y:clamp(p.y,30,620)};return true;}
       if(s.shot)return false;
@@ -84,7 +92,8 @@
   function brickRow(s,e){
     for(const b of s.bricks)b.y+=72;for(const b of s.pickups)b.y+=72;
     if(s.bricks.some(b=>b.y+60>=666)){finish(s,e,false);return;}
-    if(s.rowsLeft>0){s.rowsLeft--;const gap=s.level<10?rand(s,7):(s.round*(s.level-9)+s.rowsLeft*2)%7;for(let c=0;c<7;c++)if(c!==gap&&(c+s.round)%4!==0){const hp=2+Math.floor(s.level/2)+rand(s,3)+s.round+(s.level>=10&&c===3?3:0);s.bricks.push({uid:s.nextId++,x:brickX(c),y:100,w:76,h:60,hp,max:hp});}
+    if(s.rowsLeft>0){s.rowsLeft--;const gap=s.level<10?rand(s,7):(s.round*(s.level-9)+s.rowsLeft*2)%7;for(let c=0;c<7;c++)if(c!==gap&&(c+s.round)%4!==0){const hp=s.level<15 ? 2+Math.floor(s.level/2)+rand(s,3)+s.round+(s.level>=10&&c===3?3:0)
+          : 5+s.round+rand(s,3)+((c+s.rowsLeft+s.level)%3===0?6:0);s.bricks.push({uid:s.nextId++,x:brickX(c),y:100,w:76,h:60,hp,max:hp});}
       s.pickups.push({uid:s.nextId++,x:brickX(gap)+38,y:130});}
     s.pickups=s.pickups.filter(b=>b.y<650);emit(e,'row');
   }
@@ -92,7 +101,7 @@
     if(!s.bricks.length&&!s.rowsLeft){s.stars=s.round<=8?3:s.round<=12?2:1;finish(s,e,true);return;}s.round++;brickRow(s,e);
   }
   games.brickball={
-    init(s){s.bricks=[];s.pickups=[];s.balls=[];s.nextId=1;s.round=1;s.rowsLeft=3+Math.floor(s.level/3);s.ballCount=6+Math.floor(s.level/2);s.bonus=0;s.origin=360;s.returnX=null;s.volley=null;s.aim={x:360,y:200};s.speed=1;s.destroyed=0;brickRow(s,[]);brickRow(s,[]);},
+    init(s){s.bricks=[];s.pickups=[];s.balls=[];s.nextId=1;s.round=1;s.rowsLeft=3+Math.floor(s.level/3);s.ballCount=6+Math.floor(s.level/2)+(s.level>=15?4:0);s.bonus=0;s.origin=360;s.returnX=null;s.volley=null;s.aim={x:360,y:200};s.speed=1;s.destroyed=0;brickRow(s,[]);brickRow(s,[]);},
     act(s,type,p,e){if(type==='aim'){s.aim={x:clamp(p.x,0,W),y:clamp(p.y,50,600)};return true;}
       if(type==='speed'){s.speed=s.speed===1?2:1;return true;}
       if(type==='recall'&&s.volley){emit(e,'recall');returnVolley(s,e);return true;}
@@ -118,7 +127,7 @@
 
   // Miner: deterministic pendulum, ray travel, weight-dependent retrieval.
   games.goldminer={
-    init(s){s.items=[];s.nextId=1;s.time=80+s.level*2;s.target=500+s.level*85;s.earned=0;s.boosts=2;s.discards=2;s.hook={mode:'swing',angle:0,length:45,item:null,fast:false};
+    init(s){s.items=[];s.nextId=1;s.time=s.level<15?80+s.level*2:105-(s.level-15)*5;s.target=500+s.level*85;s.earned=0;s.boosts=2;s.discards=2;s.hook={mode:'swing',angle:0,length:45,item:null,fast:false};
       const placements=[[130,350],[330,350],[560,345],[210,465],[440,475],[610,515],[95,605],[310,620],[490,665],[620,695]];
       if(s.level>=10){
         const offset=s.level-10;
@@ -127,6 +136,13 @@
         if(offset%2)placements.forEach(p=>p[0]=720-p[0]);
         for(const [a,b] of [[2,4],[7,8],[3,5],[0,7],[4,6]].slice(0,offset+1))
           [placements[a],placements[b]]=[placements[b],placements[a]];
+      }
+      if(s.level>=15) {
+        const lanes=[[0,5,1,2,4,3,9,7,6,8],[6,4,3,1,7,9,0,5,2,8],
+          [1,2,4,3,8,6,9,0,5,7],[5,8,0,7,2,1,6,4,9,3],[9,6,7,4,5,3,1,2,8,0]];
+        const grid=[[165,335],[352,342],[541,347],[198,462],[365,459],
+          [590,476],[117,598],[288,618],[471,632],[618,685]];
+        placements.splice(0,10,...lanes[s.level-15].map(n=>grid[n]));
       }
       placements.forEach(([x,y],i)=>{const kind=i===3||i===6?'stone':i===2||i===7?'gem':i===8?'chest':'gold',large=i===1||i===4;s.items.push({uid:s.nextId++,x:x+rand(s,25)-12,y:y+rand(s,20)-10,kind,r:kind==='gem'?20:large?38:27,value:kind==='stone'?15:kind==='gem'?240:kind==='chest'?100+rand(s,180):large?260:120,weight:kind==='stone'?3.4:kind==='gem'?.65:large?2.1:1.2});});
       const total=s.items.reduce((n,b)=>n+b.value,0);s.target=Math.min(s.target,Math.floor(total*.72));
@@ -160,7 +176,12 @@
     {name:'月亮秋千',p:[530,350],a:[[290,100],[590,100]],mouth:[310,710],stars:[[480,430],[400,540],[330,650]],tip:'从右边开始剪，糖果向左荡起时再松手。'},
     {name:'云朵邮差',p:[220,430],a:[[130,110],[300,110]],mouth:[220,710],stars:[[220,310],[220,240],[220,570]],bubble:true,tip:'先剪掉两边，让糖果飞过高处的星星后再戳破。'},
     {name:'逆风信号',p:[550,440],a:[[420,115],[590,110]],mouth:[320,710],stars:[[550,330],[470,460],[350,650]],bubble:true,fan:-1,tip:'先释放两根绳，等糖果升起，再戳破并打开左风。'},
-    {name:'彩虹糖派对',p:[195,440],a:[[90,120],[310,105],[195,60]],mouth:[425,710],stars:[[195,330],[275,460],[395,650]],bubble:true,fan:1,tip:'划过三条绳，等糖果升到星星附近，再戳泡泡，借风向右。'}
+    {name:'彩虹糖派对',p:[195,440],a:[[90,120],[310,105],[195,60]],mouth:[425,710],stars:[[195,330],[275,460],[395,650]],bubble:true,fan:1,tip:'划过三条绳，等糖果升到星星附近，再戳泡泡，借风向右。'},
+    {name:'糖霜风车',p:[504,330],a:[[398,110],[504,78],[646,131]],mouth:[254,710],stars:[[454,440],[364,550],[284,650]],fan:-1,tip:'轻点风车，再划过三根绳。'},
+    {name:'溪谷秋千',p:[360,350],a:[[300,100],[600,100]],mouth:[580,710],stars:[[410,430],[490,540],[560,650]],tip:'先点左绳，糖果向右荡起后剪另一根。'},
+    {name:'气球花束',p:[495,430],a:[[235,105],[590,110],[495,140]],mouth:[495,710],stars:[[495,310],[495,240],[495,570]],bubble:true,tip:'让泡泡带着糖果上升，拿到高处两颗星再戳破。'},
+    {name:'草莓邮包',p:[298,440],a:[[110,150],[315,75],[568,130]],mouth:[528,710],stars:[[298,330],[378,460],[498,650]],bubble:true,fan:1,tip:'先升空，再打开向右的风扇。'},
+    {name:'星夜风铃',p:[382,440],a:[[84,114],[268,120],[493,78],[655,135]],mouth:[152,710],stars:[[382,330],[302,460],[182,650]],bubble:true,fan:-1,tip:'一划剪断四根绳子。先拿高处星星，再破泡泡、开风扇。'}
   ];
   games.ropefeast={
     init(s){const l=ropeLevels[s.level];s.title=l.name;s.tip=l.tip;s.candy={x:l.p[0],y:l.p[1],ox:l.p[0],oy:l.p[1],bubble:!!l.bubble};s.ropes=l.a.map(([x,y],i)=>({uid:i,x,y,length:Math.hypot(x-l.p[0],y-l.p[1]),cut:false}));s.mouth={x:l.mouth[0],y:l.mouth[1]};s.tokens=l.stars.map(([x,y],i)=>({uid:i,x,y,got:false}));s.fan=!!l.fan;s.fanDir=l.fan||0;s.fanOn=false;s.popped=false;s.cuts=0;},
@@ -197,7 +218,12 @@
     {name:'交错花门',tip:'同一种颜色的两道门要分两次开。',floor:[[35,695,660]],gates:[175,310,445,580].map((x,i)=>({x,y:660,key:i%2,open:i<2})),switches:['蓝门','紫门'],start:[70,660],exit:[650,660]},
     {name:'山谷小路',tip:'先开桥，再换门。过了第二道门才换桥。',floor:[[35,175,660],[255,510,660],[590,695,660]],bridges:[{x:175,w:80,y:660,key:0,on:true},{x:510,w:80,y:660,key:0,on:false}],gates:[{x:300,y:660,key:1,open:true},{x:450,y:660,key:1,open:false}],switches:['换桥','换门'],start:[70,660],exit:[665,660]},
     {name:'云顶车站',tip:'站稳再升高，楼上的三道门交替打开。',floor:[[35,165,660],[285,695,430]],lift:{x:165,w:120,bottom:660,top:430,key:0},gates:[335,465,595].map((x,i)=>({x,y:430,key:1,open:i!==1})),switches:['升降台','换门'],start:[70,660],exit:[665,430]},
-    {name:'天空旅馆',tip:'先过门搭电梯。在楼上轮流开桥，再换门进屋。',floor:[[35,215,660],[335,385,430],[445,545,430],[605,695,430]],lift:{x:215,w:120,bottom:660,top:430,key:0},bridges:[{x:385,w:60,y:430,key:1,on:true},{x:545,w:60,y:430,key:1,on:false}],gates:[{x:145,y:660,key:2,open:true},{x:635,y:430,key:2,open:false}],switches:['升降台','换桥','换门'],start:[70,660],exit:[675,430]}
+    {name:'天空旅馆',tip:'先过门搭电梯。在楼上轮流开桥，再换门进屋。',floor:[[35,215,660],[335,385,430],[445,545,430],[605,695,430]],lift:{x:215,w:120,bottom:660,top:430,key:0},bridges:[{x:385,w:60,y:430,key:1,on:true},{x:545,w:60,y:430,key:1,on:false}],gates:[{x:145,y:660,key:2,open:true},{x:635,y:430,key:2,open:false}],switches:['升降台','换桥','换门'],start:[70,660],exit:[675,430]},
+    {name:'四季花桥',tip:'每次过桥后切换一次，看到下一座桥落下再走。',floor:[[35,142,660],[201,290,660],[349,437,660],[496,585,660],[644,695,660]],bridges:[142,290,437,585].map((x,i)=>({x,w:59,y:660,key:0,on:i%2===0})),switches:['换桥'],start:[67,660],exit:[677,660]},
+    {name:'林间直达车',tip:'开门，换桥，再换门，别忘了第二座桥。',floor:[[35,231,660],[325,494,660],[576,695,660]],bridges:[{x:231,w:94,y:660,key:1,on:true},{x:494,w:82,y:660,key:1,on:false}],gates:[{x:168,y:660,key:0,open:true},{x:419,y:660,key:0,open:false},{x:628,y:660,key:0,open:true}],switches:['换门','换桥'],start:[70,660],exit:[670,660]},
+    {name:'半山茶会',tip:'过桥后站稳再上楼。楼上的门和楼下的桥共用一个开关。',floor:[[35,173,660],[256,335,660],[455,695,430]],bridges:[{x:173,w:83,y:660,key:0,on:true}],gates:[{x:559,y:430,key:0,open:false}],lift:{x:335,w:120,bottom:660,top:430,key:1},switches:['桥与门','升降台'],start:[73,660],exit:[670,430]},
+    {name:'星光通道',tip:'先过门再上楼。第一对桥和门共用开关，最后一座桥要反向。',floor:[[35,212,660],[332,388,430],[462,535,430],[607,694,430]],lift:{x:212,w:120,bottom:660,top:430,key:0},bridges:[{x:388,w:74,y:430,key:1,on:false},{x:535,w:72,y:430,key:1,on:true}],gates:[{x:148,y:660,key:1,open:true},{x:638,y:430,key:2,open:true}],switches:['升降台','桥与门','出口门'],start:[69,660],exit:[670,430]},
+    {name:'灯火小镇',tip:'过第一座桥后换桥，站稳升降台再上升，最后换门。',floor:[[35,175,660],[235,304,660],[424,494,430],[556,695,430]],bridges:[{x:175,w:60,y:660,key:1,on:true},{x:494,w:62,y:430,key:1,on:false}],lift:{x:304,w:120,bottom:660,top:430,key:0},gates:[{x:137,y:660,key:2,open:true},{x:628,y:430,key:2,open:false}],switches:['升降台','换桥','换门'],start:[66,660],exit:[670,430]}
   ];
   const floors=SLEVELS.map(l=>l.floor.map(([a,b,y])=>({x:a,w:b-a,y}))),liftGround={lift:true};
   function surfaceAt(s,x,y){const l=SLEVELS[s.level];for(const p of floors[s.level])if(x>=p.x&&x<=p.x+p.w&&Math.abs(p.y-y)<4)return p;for(const p of l.bridges||[])if(s.switches[p.key]===p.on&&x>=p.x&&x<=p.x+p.w&&Math.abs(p.y-y)<4)return p;const lift=l.lift;if(lift&&x>=lift.x&&x<=lift.x+lift.w&&Math.abs(s.liftY-y)<4)return liftGround;return null;}

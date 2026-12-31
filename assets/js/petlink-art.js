@@ -8,8 +8,16 @@ window.PetLinkArt=(()=>{
     const ellipse=(x,y,rx,ry,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();};
     const line=(points,color,width=4)=>{g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();};
     const triangle=(a,b,c,color)=>{g.fillStyle=color;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.closePath();g.fill();};
-    g.fillStyle='#253d401a';g.beginPath();g.roundRect(8,13,164,160,29);g.fill();
-    g.fillStyle=backgrounds[pet];g.beginPath();g.roundRect(8,7,164,160,29);g.fill();g.strokeStyle='#ffffffdf';g.lineWidth=4;g.stroke();
+    if(window.Arcade3D){
+      const rgb=parseInt(backgrounds[pet].slice(1),16);
+      const base=Arcade3D.image("tile:"+pet,180,({hull})=>{
+        hull(0,0,Arcade3D.outline(.952,.90,.23),[[.93,-.28],[1,-.2],[1,.12],[.94,.22],[.91,.24]],rgb);
+      },.29,-.055);
+      g.drawImage(base,0,0);
+    }else {
+      g.fillStyle=backgrounds[pet];g.beginPath();g.roundRect(8,7,164,160,29);g.fill();
+    }
+    g.translate(-6,-10);g.scale(1.06,1.06);
     ellipse(91,143,49,9,'#0000000b');
     if(pet===0||pet===4||pet===11){triangle([43,78],[39,29],[78,58],coat);triangle([102,58],[141,29],[137,78],coat);triangle([48,62],[47,41],[65,59],'#edb4a6');triangle([115,59],[133,41],[132,62],'#edb4a6');}
     else if(pet===2){ellipse(65,46,15,30,coat);ellipse(115,46,15,30,coat);ellipse(65,44,7,21,'#f2b5c5');ellipse(115,44,7,21,'#f2b5c5');}

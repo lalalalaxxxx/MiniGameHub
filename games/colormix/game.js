@@ -23,7 +23,7 @@
   }
   function narration() {
     const t = C.task(state);
-    return state.mode === 'lab' ? 'lab' : state.mode === 'detective' ? `detective-${t.color}` : state.mode === 'shades' ? `shade-${round().level}` : `target-${t.color}`;
+    return t.color==='brown'?'color-brown':state.mode === 'lab' ? 'lab' : state.mode === 'detective' ? `detective-${t.color}` : state.mode === 'shades' ? `shade-${round().level}` : `target-${t.color}`;
   }
   function defaultMessage() {
     const r = round();
@@ -32,16 +32,16 @@
     if (state.mode === 'lab') return '试试三种颜色一起混，或者加一点白色。';
     if (state.mode === 'shades') return '每加一滴白色都会更浅。对照目标，试试看。';
     if (state.mode === 'detective') return round().level < 6 ? '虚线圈里是已知的颜色，补上另一种吧。' : '从三罐颜料里选出两种颜色。';
-    return '选两滴颜色，搅一搅，让魔法发生。';
+    return '选 '+C.task(state).limit+' 滴颜料，点碗调色并上色。';
   }
   function renderStory() {
     const m = state.mode, r = round(), t = C.task(state), meta = C.modes[m];
     $('mode-title').textContent = meta.name;
-    $('chapter').textContent = ['PAINT & PLAY / 01', 'A LITTLE COLOR TOWN / 02', 'COLOR DETECTIVE / 03', 'MAKE A DISCOVERY / 04', 'A LITTLE BIT LIGHTER / 05'][Object.keys(C.modes).indexOf(m)];
+    $('chapter').textContent = ['气球 · 汽车 · 花朵', ['树莓街','风车巷','葡萄谷','栗子湾','木屋街','松果坡'][r.level], '寻找颜色搭档', '收集十五位朋友', '同一种颜色，不同的深浅'][Object.keys(C.modes).indexOf(m)];
     $('progress').textContent = m === 'lab' ? `发现 ${Object.keys(state.book).length} / 15` : `${r.won && r.level === meta.count - 1 ? '已完成 · ' : ''}${r.level + 1} / ${meta.count}`;
     $('customer').textContent = { shop: ['🐻', '🐰', '🐱'][Math.floor(r.level / 3)], town: '🏡', detective: '🕵️', lab: '🧙', shades: '🐰' }[m];
     $('mission').textContent = r.won ? (m === 'detective' ? '你找到颜色的秘密啦！' : m === 'town' ? '小镇的颜色都回来啦！' : '就是这个颜色，谢谢你！') : t.title;
-    $('instruction').textContent = { shop: '请帮我调出颜色，再给礼物上色。', town: '点选一个灰色物件，帮它找回颜色。', detective: r.level < 6 ? '已知一种颜色，找出它的好搭档。' : '这次没有提示色，自己选两种试试。', lab: '没有标准答案，每个发现都有惊喜。', shades: '看目标色卡，给碗里的颜料加一点白色。' }[m];
+    $('instruction').textContent = { shop: '请帮我调出颜色，再给礼物上色。', town: t.color==='brown'?'这次要调出棕色，试试三种不同的颜料。':'点灰色物件上色，也可以跟着边框走。', detective: r.level < 6 ? '已知一种颜色，找出它的好搭档。' : '这次没有提示色，自己选两种试试。', lab: '没有标准答案，每个发现都有惊喜。', shades: '看目标色卡，给碗里的颜料加一点白色。' }[m];
     if (m === 'town') {
       $('scene').innerHTML = `<div class="town-grid ${r.won ? 'complete' : ''}">${C.townObjects.map((object, i) => {
         const painted = r.painted.includes(i), color = C.townColors[r.level][i];
@@ -62,7 +62,7 @@
     } else $('target').innerHTML = `<span class="target-label">目标颜色</span>${swatch(t.color, t.target.hex)}<strong>${t.target.name}</strong>${m === 'shades' ? '<span class="target-label">看清深浅哦</span>' : ''}`;
     if (m === 'shades') {
       const base = C.recipes[t.target.base], white = r.drops.filter(c => c === 'white').length;
-      $('story-footer').innerHTML = `<div class="shade-scale">${[0,1,2,3].map(n => `<span class="shade-step ${n === white ? 'current' : ''} ${n === t.target.white ? 'goal' : ''}" style="background:${C.mix([...base, ...Array(n).fill('white')]).hex}" aria-label="${n}滴白色${n === t.target.white ? '，目标' : ''}"></span>`).join('')}</div><p class="shade-caption">深 ← 浅 · 虚线框是目标 · 小三角是当前颜色</p>`;
+      $('story-footer').innerHTML = `<div class="shade-scale">${[0,1,2,3].map(n => `<span class="shade-step ${n === white ? 'current' : ''} ${n === t.target.white ? 'goal' : ''}" style="background:${C.mix([...base, ...Array(n).fill('white')]).hex}" aria-label="${n}滴白色${n === t.target.white ? '，目标' : ''}"></span>`).join('')}</div><p class="shade-caption">深 → 浅 · 虚线框是目标 · 小三角是当前颜色</p>`;
     } else $('story-footer').textContent = m === 'town' ? `已找回 ${r.painted.length} / 6 处颜色 · 第${r.level + 1}个小镇` : m === 'lab' ? '新发现会自动收进右上角的颜色图鉴' : r.won ? '你是今天的小小调色师 ✦' : '慢慢来，每一次尝试都是新发现';
   }
   function renderBench() {
@@ -70,17 +70,22 @@
     const done = r.won || m === 'town' && r.painted.includes(r.patch);
     $('palette').innerHTML = t.choices.map(c => `<button type="button" class="pigment" data-color="${c}" aria-label="加入一滴${C.colors[c].name}" ${done || r.drops.length >= t.limit ? 'disabled' : ''}><span class="jar" style="background:${C.colors[c].hex}">${C.colors[c].mark}</span><span>${C.colors[c].name}</span></button>`).join('');
     const fixed = C.minimum(state);
-    $('recipe').innerHTML = r.drops.map((c, i) => `<span class="swatch ${i < fixed ? 'fixed' : ''}" style="background:${C.colors[c].hex}" aria-label="${C.colors[c].name}${i < fixed ? '，已给出' : ''}">${C.colors[c].mark}</span>`).join('<span>+</span>') + (!r.drops.length ? '<span>把颜色送进小碗里</span>' : '') + (m !== 'lab' && m !== 'shades' && r.drops.length < 2 ? '<span>+</span><span class="swatch unknown">?</span>' : '');
+    $('recipe').innerHTML = r.drops.map((c, i) => `<span class="swatch ${i < fixed ? 'fixed' : ''}" style="background:${C.colors[c].hex}" aria-label="${C.colors[c].name}${i < fixed ? '，已给出' : ''}">${C.colors[c].mark}</span>`).join('<span>+</span>') + (!r.drops.length ? '<span>把颜色送进小碗里</span>' : '') + (m !== 'lab' && m !== 'shades' && r.drops.length < t.limit ? '<span>+</span><span class="swatch unknown">?</span>' : '');
     const preview = C.mix(r.drops), visible = r.mixed || m === 'shades';
     $('paint').setAttribute('fill', visible && preview ? preview.hex : '#e7e6dc');
     $('paint-drops').innerHTML = !visible ? r.drops.map((c, i) => `<ellipse cx="${112 + i % 4 * 30}" cy="${49 + Math.floor(i / 4) * 22}" rx="24" ry="12" fill="${C.colors[c].hex}"/>`).join('') : '';
     $('bowl').classList.toggle('mixed', r.mixed);
     $('bowl-label').textContent = r.mixed ? `调出${preview.name}啦！` : m === 'shades' ? `已经加入 ${preview.white} 滴白色` : r.drops.length ? `${r.drops.length} 滴颜色 · 点小碗搅一搅` : '等你放进第一滴颜色';
-    const stirDisabled = done || !r.drops.length || r.mixed || (m !== 'lab' && r.drops.length <= fixed) || (['shop','town','detective'].includes(m) && r.drops.length < 2);
-    $('stir').disabled = stirDisabled; $('bowl').disabled = stirDisabled;
+    const stirDisabled = done || !r.drops.length || r.mixed || (m !== 'lab' && r.drops.length <= fixed) || (['shop','town','detective'].includes(m) && r.drops.length < t.limit);
+    $('stir').disabled=stirDisabled;
+    $('stir').hidden=r.mixed&&m!=='lab'||r.won;
+    $('bowl').disabled=stirDisabled&&(!r.mixed||done||m==='lab');
+    $('bowl').setAttribute('aria-label',m==='lab'?'搅拌颜料':'调色并使用');
+    if(!stirDisabled&&m!=='lab')$('bowl-label').textContent='点碗直接调色并使用';
+    if(!r.mixed&&['shop','town','detective'].includes(m)&&r.drops.length<t.limit)$('bowl-label').textContent='还需要 '+(t.limit-r.drops.length)+' 滴颜料';
     $('undo').disabled = done || r.drops.length <= fixed;
     $('empty-bowl').disabled = done || r.drops.length <= fixed;
-    $('apply').hidden = m === 'lab' || r.won;
+    $('apply').hidden = m === 'lab' || r.won || !r.mixed;
     $('apply').disabled = !r.mixed || done;
     $('apply').textContent = m === 'detective' ? '🔍 验证我的配方' : m === 'town' ? '✦ 给选中的物件上色' : '✦ 用这个颜色';
     $('next').hidden = !r.won;
@@ -122,7 +127,13 @@
       message = state.mode === 'shades' ? (C.mix(round().drops).white < t.target.white ? '再加一滴白色，会更接近目标哦。' : '有一点太浅啦，点“少一滴”再试试。') : `这是${C.mix(round().drops).name}，目标是${t.target.name}。洗洗碗，试试另一种搭配吧。`;
       renderBench(); speak('retry'); return;
     }
-    message = ''; render(); save(); audio.effect('finish'); speak('success');
+    message = '';
+    if(state.mode==='town'&&!round().won){
+      const r=round(),nextPatch=C.townObjects.findIndex((_,i)=>!r.painted.includes(i));
+      C.selectPatch(state,nextPatch);
+      message='上色成功！已选好下一件物品。';
+    }
+    render(); save(); audio.effect('finish'); speak('success');
     if (round().won && round().level < C.modes[state.mode].count - 1) {
       const mode = state.mode, level = round().level;
       const advance = () => {
@@ -138,7 +149,7 @@
   function collection() {
     $('collection').innerHTML = Object.entries(C.colors).map(([id, color]) => {
       const drops = state.book[id];
-      return `<article class="color-card ${drops ? '' : 'locked'}">${drops ? A.prop('friend-' + id, C.mix(drops).hex) : '<div class="lock-icon" aria-hidden="true">?</div>'}<strong>${drops ? color.name + ' · ' + color.friend : '等待发现'}</strong>${drops ? `<div class="recipe">${formula(drops)}</div><p>${drops.map(c => C.colors[c].name).join(' + ')}</p>` : '<p>到实验室寻找新的搭配</p>'}</article>`;
+      return `<article class="color-card ${drops ? '' : 'locked'}">${drops ? A.prop('friend-' + id, C.mix(drops).hex) : '<div class="lock-icon" aria-hidden="true">?</div>'}<strong>${drops ? color.name + ' · ' + color.friend : '等待发现'}</strong>${drops ? `<div class="recipe">${formula(drops)}</div><p>${drops.map(c => C.colors[c].name).join(' + ')}</p><button type="button" data-repeat="${id}">再调一次</button>` : '<p>到实验室寻找新的搭配</p>'}</article>`;
     }).join('');
   }
   function openDialog(id) { GameUX.cancelNext(); cancelDrag(); stopVoice(); $(id).showModal(); audio.sync(); }
@@ -189,7 +200,11 @@
     const button = e.target.closest('[data-patch]');
     if (button && C.selectPatch(state, Number(button.dataset.patch))) { message = ''; render(); save(); speak(narration()); }
   });
-  $('stir').onclick = stir; $('bowl').onclick = stir; $('apply').onclick = apply; $('next').onclick = next;
+  $('stir').onclick=stir;
+  $('bowl').onclick=()=>{
+    if(!round().mixed)stir();
+    if(state.mode!=='lab'&&round().mixed)apply();
+  }; $('apply').onclick = apply; $('next').onclick = next;
   $('undo').onclick = () => { GameUX.cancelNext(); if (C.undo(state)) { message = ''; render(); save(); audio.effect('move'); } };
   $('empty-bowl').onclick = () => { if (C.reset(state)) { message = ''; render(); save(); audio.effect('drop'); stopVoice(); } };
   $('hint').onclick = () => {
@@ -201,6 +216,15 @@
   $('listen').onclick = () => {
     if (!state.sound) { message = '声音已关闭，可以在“更多”里开启。'; renderBench(); return; }
     speak(narration());
+  };
+  $('collection').onclick=e=>{
+    const id=e.target.closest('[data-repeat]')?.dataset.repeat;
+    if(!id||!Object.hasOwn(state.book,id))return;
+    $('book-dialog').close();
+    state.mode='lab';state.rounds.lab=C.createRound('lab');
+    for(const drop of state.book[id])C.add(state,drop);
+    message='配方放好啦，可以搅拌，或改动一滴试试。';
+    render();save();$('stir').focus({preventScroll:true});
   };
   $('book-button').onclick = () => { collection(); openDialog('book-dialog'); };
   $('help').onclick = () => openDialog('help-dialog');

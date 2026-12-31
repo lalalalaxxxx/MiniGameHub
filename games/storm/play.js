@@ -273,6 +273,18 @@ function close() {
 function btn(action, name, gold = false) {
   return `<button data-do="${action}" class="${gold ? 'gold' : ''}">${name}</button>`;
 }
+// Keep a personal best for each mission and difficulty. Combat time excludes pauses.
+function record(level, hard, seconds) {
+  const id=key+'.time.'+level+(hard?'.hard':'.normal');
+  try {
+    const best=Number(localStorage.getItem(id));
+    if(seconds && (!(best>0) || seconds<best)) {
+      localStorage.setItem(id,String(seconds));
+      return seconds;
+    }
+    return Number.isFinite(best) && best>0 ? best : 0;
+  } catch { return 0; }
+}
 function mission(i) {
   options.chosen = i;
   write();
@@ -289,6 +301,8 @@ function mission(i) {
     .join('');
   const canResume = resumeData?.level === i && resumeData.hard === options.hard;
   $('#start').innerHTML = (canResume ? '继续任务' : '开始任务') + icon('play');
+  const best=record(i,options.hard);
+  if(best && storageOK) $('#brief').textContent+='　★ 最快 '+best+' 秒';
   $('#start').disabled = false;
   $('#hard').innerHTML = icon(options.hard ? 'boss' : 'shield') + (options.hard ? '挑战' : '普通');
 }
@@ -418,6 +432,7 @@ function pick() {
 function finishMission(s) {
   clearSave();
   if (s.phase !== 'won') return;
+  record(s.level,s.hard,Math.ceil(s.t));
   if (!options.done.includes(s.level)) options.done.push(s.level);
   if (C.missions[s.level + 1]) options.chosen = s.level + 1;
   write();
@@ -429,6 +444,11 @@ function result() {
     next = won && !!C.missions[s.level + 1];
   mode = 'result';
   $('header').hidden = false;
+  const best=record(s.level,s.hard);
+  const medals=won ? [
+    '完成任务',s.p.hp>=75 && '稳健防守',s.shots>0 && s.hit/s.shots>=.5 && '精准射击'
+  ].filter(Boolean) : [];
+  const badge=won ? '<div class="mission-medals">'+medals.map(m=>'<span>★ '+m+'</span>').join('')+'</div>' : '';
   const label = won ? (next ? '任务完成' : '工厂已夺回') : s.tower.hp <= 0 ? '中继塔失守' : '行动中断';
   const tip = won
     ? next
@@ -438,7 +458,7 @@ function result() {
   show(
     'result',
     label,
-    `<p>击毁 <strong>${s.kills}</strong>　用时 <strong>${Math.ceil(s.t)} 秒</strong>　命中率 <strong>${s.shots ? Math.round((100 * s.hit) / s.shots) : 0}%</strong></p><p>${tip}</p><div class="row">${btn('exit', '返回基地')}${btn('retry', '重新挑战', !next)}${next ? btn('next', '下一关', true) : ''}</div>`,
+    `${badge}<p>击毁 <strong>${s.kills}</strong>　用时 <strong>${Math.ceil(s.t)} 秒</strong>　命中率 <strong>${s.shots ? Math.round((100 * s.hit) / s.shots) : 0}%</strong></p><p>${tip}${won&&best?`　·　最快 ${best} 秒`:""}</p><div class="row">${btn('exit', '返回基地')}${btn('retry', '重新挑战', !next)}${next ? btn('next', '下一关', true) : ''}</div>`,
     won ? 'check' : 'shield',
   );
   fx(won ? 'finish' : 'over');
@@ -687,6 +707,10 @@ document.addEventListener('mouseup', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (GameUX.isMenuOpen()) return;
+  if(screen==='pick' && !e.repeat && /^Digit[1-3]$/.test(e.code)) {
+    box.querySelectorAll('[data-mod]')[Number(e.code.at(-1))-1]?.click();
+    return;
+  }
   if (['Escape', 'KeyP'].includes(e.code) && !e.repeat) {
     if (running()) pause();
     else if (screen === 'pause') resume();

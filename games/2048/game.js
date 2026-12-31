@@ -6,7 +6,8 @@ const gameAudio = createGameAudio({
   isPlaying: () => mode === "play",
   isPaused: () => false,
 });
-const MOVE_MS = 150;
+const MOVE_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 118;
+const RUN_KEY = "childgame.2048.board.v1";
 
 const boardEl = document.querySelector("#board");
 const gridBgEl = document.querySelector("#gridBg");
@@ -44,6 +45,7 @@ undoBtn.onclick = () => {
   mode = "play";
   hideOverlay();
   undoBtn.disabled = !snapshots.length;
+  checkpoint();
   gameAudio.effect("move", {rate:.82, volume:.35});
 };
 let generation = 0;
@@ -96,9 +98,10 @@ function hideOverlay() {
 function showOverlay(title, text, canContinue) {
   overlayTitle.textContent = title;
   overlayText.textContent = text;
-  continueBtn.hidden = !canContinue;
+  continueBtn.textContent=canContinue?"继续玩":"退一步";
+  continueBtn.hidden = !canContinue && !snapshots.length;
   overlay.hidden = false;
-  (canContinue ? continueBtn : againBtn).focus();
+  (continueBtn.hidden ? againBtn : continueBtn).focus();
 }
 
 function valueClass(value) {
@@ -260,10 +263,12 @@ function finishMove(plan, token) {
     showOverlay("没有空格啦", "再来一局，试试不同的顺序。", false);
   }
 
+  checkpoint();
+  if(mode !== "play")queuedDirection=null;
   if (queuedDirection && mode === "play") {
     const direction = queuedDirection;
     queuedDirection = null;
-    requestAnimationFrame(() => { if(token===generation)move(direction); });
+    if(token===generation)move(direction);
   }
   gameAudio.sync();
 }
@@ -298,6 +303,40 @@ function move(direction) {
   return true;
 }
 
+function checkpoint() {
+  const cells=grid.map(row=>row.map(tile=>tile?.value||0));
+  const peak=Math.max(...cells.flat());
+  const goal=Math.max(16,peak*2);
+  document.querySelector(".hint").textContent=
+    (snapshots.length ? "最大 "+peak+" · 下一步合成 "+goal : "滑动合并相同数字 · 先试试 16");
+  try {
+    localStorage.setItem(RUN_KEY,JSON.stringify({cells,score,celebrated,snapshots}));
+  } catch {}
+}
+
+function restoreRun() {
+  const valid=s=>Number.isSafeInteger(s?.score)&&s.score>=0&&typeof s.celebrated==="boolean"
+    &&Array.isArray(s.cells)&&s.cells.length===4&&s.cells.every(row=>
+      Array.isArray(row)&&row.length===4&&row.every(n=>n===0||
+        Number.isSafeInteger(n)&&n>=2&&n<=2**30&&Number.isInteger(Math.log2(n))))
+    &&s.cells.flat().filter(Boolean).length>=2;
+  let run;
+  try { run=JSON.parse(localStorage.getItem(RUN_KEY)); } catch { return false; }
+  if(!valid(run))return false;
+  grid=run.cells.map((row,r)=>row.map((value,c)=>value?makeTile(value,r,c,false):null));
+  if(Array.isArray(run.snapshots))snapshots.push(...run.snapshots.slice(-12).filter(valid));
+  undoBtn.disabled=!snapshots.length;
+  celebrated=run.celebrated;
+  setScore(run.score);
+  checkpoint();
+  if(!canMove()) {
+    mode="over";
+    showOverlay("没有空格啦","可以退一步，也可以再玩一局。",false);
+  }
+  gameAudio.sync();
+  return true;
+}
+
 function fresh() {
   snapshots.length = 0;
   undoBtn.disabled = true;
@@ -313,6 +352,7 @@ function fresh() {
   setScore(0);
   spawn();
   spawn();
+  checkpoint();
   gameAudio.sync();
 }
 
@@ -327,7 +367,7 @@ function buildBackground() {
 }
 
 document.querySelectorAll(".pad button").forEach((button) => {
-  button.addEventListener("pointerdown", (event) => {
+  button.addEventListener("click", (event) => {
     event.preventDefault();
     move(button.dataset.dir);
   });
@@ -373,7 +413,7 @@ function continuePlay() {
   }
   gameAudio.sync();
 }
-continueBtn.addEventListener("click", continuePlay);
+continueBtn.addEventListener("click", () => mode==="over"?undoBtn.click():continuePlay());
 
 soundBtn.addEventListener("click", () => {
   soundOn = gameAudio.toggle();
@@ -390,9 +430,14 @@ document.addEventListener("touchmove", (event) => {
   if (event.target.closest(".stage")) event.preventDefault();
 }, { passive: false });
 
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelector('.topbar').append(document.getElementById('game-more'));
+  document.querySelector('.actions').prepend(document.querySelector('.hint'));
+},{once:true});
+
 best = loadBest();
 bestEl.textContent = String(best);
 soundOn = loadSound();
 paintSound();
 buildBackground();
-fresh();
+if(!restoreRun())fresh();

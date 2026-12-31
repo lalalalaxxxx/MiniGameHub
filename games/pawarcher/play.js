@@ -254,6 +254,7 @@ function setup() {
   battle.load(s);
   battle.draw(s, 0);
   $('#track strong').textContent = zones[s.zone].title + '　' + s.room + ' / 10';
+  $('#dots').setAttribute('aria-label','第 ' + s.room + ' 关，共 10 关');
   $('#dots').innerHTML = Array.from(
     { length: 10 },
     (_, i) => '<b class="' + (i === s.room - 1 ? 'here' : i < s.room ? 'past' : '') + '"></b>',
@@ -289,6 +290,7 @@ function hud() {
   else if (s.room === 5 && s.age < 3)
     tip = s.zone < 3 || s.zone === 5 ? '精英守卫 · 躲开红线' : '精英守卫 · 当心范围攻击';
   else if (!p.walk && !Paw.nearest(s, p) && s.enemies.length) tip = '被石柱挡住啦，换个位置';
+  if (!tip && s.clean && s.age<4) tip = '无伤过关  ·  额外获得 2 颗水晶';
   $('#tip').textContent = tip;
 }
 function summary(s) {
@@ -301,7 +303,8 @@ function summary(s) {
     s.kills +
     ' 只怪物　获得 ' +
     s.gems +
-    ' 颗水晶</p>'
+    ' 颗水晶</p>' +
+    (s.clean && !s.enemies.length ? '<p class="clean-bonus">✦ 无伤守护　水晶 +2</p>' : '')
   );
 }
 function list(s) {
@@ -355,7 +358,7 @@ function showMode() {
             detail +
             (combo ? '<b class="bonus">✦ ' + combo[2] + ' · ' + combo[3] + '</b>' : '') +
             '</small>',
-          'card',
+          combo ? 'card paired' : 'card',
         );
       });
     popup(
@@ -623,6 +626,10 @@ world.onpointercancel =
     };
 window.addEventListener('keydown', (e) => {
   if (menu || !game) return;
+  if (!e.repeat && !panel.hidden && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (/^Digit[1-3]$/.test(e.code)) box.querySelectorAll('.choices .card')[Number(e.code.at(-1))-1]?.click();
+    if (e.code==='Enter' && !e.target.closest?.('button')) box.querySelector('[data-do=go]')?.click();
+  }
   if (['Escape', 'Space', 'KeyP'].includes(e.code) && !e.repeat) {
     e.preventDefault();
     if (panel.hidden) pause();

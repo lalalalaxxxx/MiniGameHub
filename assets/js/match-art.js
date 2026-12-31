@@ -44,6 +44,13 @@
     ctx.beginPath();ctx.moveTo(36,42);ctx.quadraticCurveTo(40,38,45,39);stroke(ctx,"#ffffff80",3);
   }
   function candy(ctx, color) {
+    if(window.Arcade3D){
+      ellipse(ctx,50,87,29,5,"#26133744");
+      Arcade3D.paint(ctx,ArcadeModels.bonbon(color),50,color===0?48:53,41);
+      face(ctx,54,8,true);
+      ellipse(ctx,color===4?46:32,color===4?34:38,4.1,2.3,"#ffffffbf",-.68);
+      return;
+    }
     const fill=active.colors[color];ellipse(ctx,50,85,28,5,"#26133730");
     if(color===0){
       ctx.beginPath();ctx.moveTo(50,79);ctx.bezierCurveTo(10,55,17,27,35,28);ctx.quadraticCurveTo(45,27,50,37);ctx.quadraticCurveTo(55,27,65,28);ctx.bezierCurveTo(84,27,90,55,50,79);ctx.fillStyle=fill;ctx.fill();stroke(ctx,"#bd365f",2.5);

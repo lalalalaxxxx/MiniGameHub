@@ -7,7 +7,7 @@
   const names=['珊瑚鸟','金黄鸟','蓝天鸟','青柠鸟','紫羽鸟','桃花鸟','云朵鸟','橘子鸟'];
   const powers={glow:'发光鸟',fire:'燃火鸟',lightning:'闪电鸟',whirlwind:'黑洞鸟'};
   const modeNames={classic:'经典挑战',ice:'顶部投放 · 破冰',pandora:'潘多拉宝盒',practice:'轻松练习',fever:'狂热冲分'};
-  const notes={classic:'上方、侧边露出的小鸟都能抓。三消抖动时，快加同色伙伴！',ice:'点一下目标列，从顶部投下一只鸟。连起同色伙伴，震碎旁边的冰。',pandora:'合成超能鸟打开宝盒，集齐 BIRZZLE，赢取加时和超能伙伴。',practice:'没有倒计时，也没有自动掉排。慢慢练习自由拖动和超能合成。',fever:'两分钟内持续连消，填满能量条，进入双倍得分的狂热时刻。'};
+  const notes={classic:'拖动小鸟，绿框表示能消除。三只同色连在一起时，快加一只！',ice:'轻点投放，或按住拖动预览落点。连起同色伙伴，震碎旁边的冰。',pandora:'合成超能鸟打开宝盒，集齐 BIRZZLE，赢取加时和超能伙伴。',practice:'没有倒计时，也没有自动掉排。慢慢练习自由拖动和超能合成。',fever:'两分钟内持续连消，填满能量条，进入双倍得分的狂热时刻。'};
   let s=C.fresh(),sound=true,bests={},paused=true,started=false,selected=null,drag=null,hints=[],pendingAction=null,wasPaused=true;
   let last=0,vtime=0,raf=0,paintRaf=0,hudAt=0,saveAt=0,suppressClick=0,announcement='',announcementUntil=0,focusIndex=0;
   const poses=new Map(),sprites=new Map(),charging=new Map(),particles=[],rings=[],beams=[],ghosts=[],cells=[];
@@ -36,13 +36,8 @@
     }else if(b.kind==='box'){
       round(g,6,9,88,83,13,'#b4824e','#f3d090');round(g,13,16,74,69,9,'#d4ab72','#8e653f');g.strokeStyle='#a87a48';g.lineWidth=6;g.strokeRect(20,24,60,51);g.fillStyle='#fff2bb';g.font='900 45px sans-serif';g.textAlign='center';g.fillText('?',50,69);
     }else{
-      const color=palette[b.color],fill=g.createLinearGradient(0,10,0,94);fill.addColorStop(0,color);fill.addColorStop(1,b.color===6?'#d4dacc':color);
-      ellipse(g,50,91,37,6,'#281f232d');round(g,7,12,86,79,23,fill,'#273f3226');
-      round(g,13,17,74,23,15,'#ffffff24');ellipse(g,50,77,26,10,'#ffffff29');
-      g.fillStyle=color;g.beginPath();g.moveTo(39,19);g.quadraticCurveTo(30,0,48,5);g.lineTo(50,16);g.quadraticCurveTo(62,-3,65,6);g.lineTo(61,20);g.fill();
-      if(b.color===4){ellipse(g,33,46,17,19,'#ebd8f3');ellipse(g,67,46,17,19,'#ebd8f3');}
-      for(const x of [34,66]){ellipse(g,x,46,13,16,'#fffef2');ellipse(g,x+2,48,7.5,10,'#303b41');ellipse(g,x+4,43,3,4,'white');}
-      g.fillStyle='#e5993c';g.beginPath();g.moveTo(41,61);g.lineTo(59,61);g.quadraticCurveTo(50,78,41,61);g.fill();ellipse(g,22,64,6,3,'#f2988f85');ellipse(g,78,64,6,3,'#f2988f85');
+      ellipse(g,50,92,37,6,'#08142d52');
+      g.drawImage(ArcadeModels.songbird(b.color),0,0,100,100);
       if(b.special){const color={glow:'#fff5ad',fire:'#ffb14b',lightning:'#a3edff',whirlwind:'#e3bcff'}[b.special];round(g,5,9,90,85,23,null,color);g.lineWidth=3;g.stroke();ellipse(g,78,77,15,15,'#30444e');g.fillStyle=color;g.textAlign='center';g.font='bold 22px sans-serif';g.fillText({glow:'✦',fire:'♨',lightning:'ϟ',whirlwind:'◎'}[b.special],78,85);}
       if(b.lock){g.strokeStyle=b.lock===2?'#e4ba5d':'#afc2c5';g.lineWidth=8;g.strokeRect(12,19,76,68);round(g,37,68,26,23,6,b.lock===2?'#f4d683':'#d8e0df');ellipse(g,50,79,3,5,'#55726f');}
     }
@@ -52,7 +47,28 @@
     background.width=700;background.height=(s.rows+1)*100;const g=background.getContext('2d');
     const sky=g.createLinearGradient(0,0,0,background.height);sky.addColorStop(0,'#8fd9e6');sky.addColorStop(.5,'#d5efdb');sky.addColorStop(1,'#91bc74');g.fillStyle=sky;g.fillRect(0,0,700,background.height);
     round(g,4,100,692,s.rows*100-4,18,'#a5784b','#e9c58a');
-    const wood=g.createLinearGradient(0,100,700,1100);wood.addColorStop(0,s.mode==='ice'?'#2e7684':'#4e392d');wood.addColorStop(1,s.mode==='ice'?'#194e62':'#775239');round(g,9,106,682,s.rows*100-15,13,wood);
+    const tone={
+      classic:['#378d8d','#113d41','#27756a'],ice:['#428cb7','#15365c','#caebff'],
+      practice:['#6ea35b','#1b494c','#93b150'],fever:['#cc665a','#511f45','#e9ab63'],
+      pandora:['#6956ab','#1c2658','#9f8ae3']
+    }[s.mode];
+    const woods=g.createLinearGradient(0,100,0,background.height);
+    woods.addColorStop(0,tone[0]);woods.addColorStop(.68,tone[1]);
+    round(g,9,106,682,s.rows*100-15,13,woods);
+    g.save();g.clip();
+    g.globalAlpha=.35;
+    ellipse(g,535,258,93,93,'#fff8d1');
+    for(let i=0;i<15;i++){
+      const x=i*51,y=405-60*Math.sin(i*.75);
+      ellipse(g,x,y+260,104,300,tone[1]);
+    }
+    for(const d of [0,1])for(let i=0;i<12;i++){
+      const x=d?700-i*21:i*21,y=110+170*(1-i/12)**2;
+      ellipse(g,x,y,62,64-i*2,tone[1]);
+      ellipse(g,x,y-38,42,56,tone[2]);
+    }
+    for(let i=0;i<60;i++)ellipse(g,(i*197)%700,130+(i*277)%480,1+i%4,1+i%4,'#fff8cb');
+    g.restore();
     for(let r=0;r<s.rows;r++)for(let c=0;c<7;c++){round(g,c*100+5,100+r*100+5,90,90,14,(r+c)%2?'#ffffff05':'#ffffff09');}
     round(g,6,4,688,90,19,'#fcf3d9','#c5ba87');g.fillStyle='#867444';g.font='bold 12px sans-serif';g.fillText(s.mode==='ice'?'下一只 →':'下一排小鸟',18,18);
     if(s.mode==='ice'){g.setLineDash([9,10]);g.strokeStyle='#d0f6fd90';g.lineWidth=3;g.beginPath();g.moveTo(12,100+(s.rows-2)*100);g.lineTo(688,100+(s.rows-2)*100);g.stroke();}
@@ -72,7 +88,7 @@
     $('progress').style.width=Math.min(100,s.mode==='fever'?s.fever:s.levelCleared/C.threshold(s)*100)+'%';
     text('pause',paused?(started?'继续':'开始'):'暂停');text('best',`本模式最高分 ${Math.max(bests[s.mode]||0,s.score).toLocaleString()}`);
     $('hint').disabled=paused||s.phase!=='playing';$('shuffle').disabled=paused||s.phase!=='playing'||!!s.charges.length;
-    const finished=s.phase!=='playing';$('overlay').hidden=!paused&&!finished;
+    const finished=s.phase!=='playing';$('overlay').hidden=!paused&&!finished;$('pause').hidden=!started||finished;
     text('overlay-title',finished?(s.phase==='won'?'挑战完成！':'下次再来一场！'):started?'稍作休息':modeNames[s.mode]);
     text('overlay-text',finished?`这次获得 ${s.score.toLocaleString()} 分，解救 ${s.cleared} 只小鸟。`:notes[s.mode]);
     text('resume',finished?'再玩一次':started?'继续游戏':'开始游戏');if(boardChanged)syncCells();
@@ -81,7 +97,7 @@
     const births=new Map();for(const e of events)if(e.type==='drop')for(const m of e.moved)births.set(m.uid,{x:(m.to%7+.5)*100,y:55});
     const alive=new Set();for(let i=0;i<s.board.length;i++){const b=s.board[i];if(!b)continue;alive.add(b.uid);const p=point(i);let pose=poses.get(b.uid);if(!pose){const from=births.get(b.uid)||p;pose={x:from.x,y:from.y,tx:p.x,ty:p.y,land:0};poses.set(b.uid,pose);}pose.tx=p.x;pose.ty=p.y;}
     for(const id of poses.keys())if(!alive.has(id))poses.delete(id);
-    if(selected&&!alive.has(selected))selected=null;if(drag&&!alive.has(drag.uid))drag=null;
+    if(selected&&!alive.has(selected))selected=null;if(drag?.uid&&!alive.has(drag.uid))drag=null;
   }
   function burst(e){
     Stamps.earn(e.removed.length);
@@ -95,6 +111,7 @@
   }
   function consume(result){
     if(!result?.events?.length)return;
+    preview=null;
     for(const e of result.events){
       if(e.type==='clear')burst(e);
       if(e.type==='move'||e.type==='drop')audio.effect('drop',{volume:.3});
@@ -107,12 +124,43 @@
       if(e.type==='end'){audio.effect(s.phase==='won'?'finish':'over',{volume:.6});save();}
     }syncPoses(result.events);status();save();
   }
+  // A side-grab can shift the original stack. Reuse one simulation per
+  // column until the board or the selected bird changes.
+  let preview=null;
+  function landings(){
+    const ice=s.mode==='ice',uid=ice?(drag?.moved?s.next[0]?.uid:null):drag?.moved?drag.uid:selected;
+    if(!uid||paused||s.phase!=='playing')return;
+    if(!preview||preview.uid!==uid){
+      const from=s.board.findIndex(b=>b?.uid===uid);
+      if(!ice&&!C.selectable(s,from))return;
+      const slots=[];
+      for(let col=0;col<7;col++){
+        const copy=C.clone(s);
+        copy.shotLeft=0;
+        const result=ice?C.shoot(copy,col):C.move(copy,from,col);
+        if(!result.ok)continue;
+        const dest=copy.board.findIndex(b=>b?.uid===uid);
+        slots.push({col,dest,count:C.group(copy,dest).length});
+      }
+      preview={uid,slots};
+    }
+    for(const {col,dest,count} of preview.slots){
+      const p=point(dest),hover=drag?.moved&&drag.target>=0&&col===drag.target%7;
+      if(hover){ctx.fillStyle='#fff5a92c';ctx.fillRect(col*100,100,100,s.rows*100);}
+      const tint=count>=3?'#abff90':'#fff9d8';
+      round(ctx,p.x-41,p.y-41,82,82,24,count>=3?'#99ff954a':'#fff3bb12',hover||count>=3?tint:'#e7fffc67');
+      if(count>=3){
+        ctx.fillStyle=tint;ctx.textAlign='center';ctx.font='900 35px sans-serif';
+        ctx.fillText(count+({glow:' ✦',fire:' ♨',lightning:' ϟ',whirlwind:' ◎'}[C.tier(count)]||''),p.x,p.y+12);
+      }else ellipse(ctx,p.x,p.y,8,8,'#fff8d684');
+    }
+  }
   function draw(dt=0){
     if(!canvas.width||!background.width)return;const scale=canvas.width/700;ctx.setTransform(scale,0,0,scale,0,0);ctx.drawImage(background,0,0);
     for(let c=0;c<7;c++){const b=s.next[c];if(!b)continue;const size=s.mode==='ice'?(c===0?72:53):64,x=s.mode==='ice'?62+c*92:50+c*100;ctx.globalAlpha=s.mode==='ice'&&c>0?.65:1;ctx.drawImage(sprite(b),x-size/2,22,size,size);ctx.globalAlpha=1;}
     charging.clear();for(const g of s.charges)for(const id of g.uids)charging.set(id,g.at-s.clock);
-    let aim=-1;if(drag&&drag.moved){const from=s.board.findIndex(b=>b?.uid===drag.uid);if(from>=0)aim=C.target(s,from,drag.target);}
-    if(s.mode==='ice'&&hints.length)aim=hints[1];
+    landings();
+    const aim=s.mode==='ice'&&hints.length?hints[1]:-1;
     if(aim>=0){const p=point(aim);ctx.fillStyle='#fff5a92c';ctx.fillRect(aim%7*100,100,100,s.rows*100);round(ctx,p.x-43,p.y-43,86,86,18,null,'#fff1ad');}
     for(let i=0;i<s.board.length;i++){const b=s.board[i];if(!b)continue;const pose=poses.get(b.uid)||{...point(i),tx:point(i).x,ty:point(i).y,land:0};let x=pose.x,y=pose.y,scaleY=1;
       const distance=Math.hypot(pose.tx-x,pose.ty-y);if(distance>.5){const speed=reduced.matches?1:Math.min(1,dt*(distance>250?14:19));pose.x+=(pose.tx-pose.x)*speed;pose.y+=(pose.ty-pose.y)*speed;x=pose.x;y=pose.y;if(Math.hypot(pose.tx-x,pose.ty-y)<3)pose.land=vtime;}
@@ -156,14 +204,14 @@
   function closeDialog(accept){$('dialog').close();const action=pendingAction;pendingAction=null;if(accept&&action)action();else paused=wasPaused;audio.sync();last=0;status();wake();}
   function perform(from,to){const r=C.move(s,from,to);if(r.ok){hints=[];selected=null;consume(r);}else say(r.reason==='space'?'这里放不下，试试旁边的空位。':'找一只上方或侧边露出的小鸟。');}
   function tap(i){if(paused||s.phase!=='playing')return;if(s.mode==='ice'){const r=C.shoot(s,i%7);if(r.ok){hints=[];consume(r);}else if(r.reason==='space')say('这一列满啦，换一列试试。');return;}
-    const from=s.board.findIndex(b=>b?.uid===selected);if(from>=0&&from!==i){perform(from,i);return;}
+    const from=s.board.findIndex(b=>b?.uid===selected);if(from>=0){if(from===i){selected=null;syncCells();}else perform(from,i);return;}
     selected=C.selectable(s,i)?s.board[i].uid:null;if(!selected)say('上方或侧边留有空隙，才能抓起小鸟。');syncCells();
   }
   function coords(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*700,y:(e.clientY-r.top)/r.height*(s.rows+1)*100};}
   function cellAt(p){if(p.x<0||p.x>=700||p.y<100||p.y>=(s.rows+1)*100)return -1;return Math.floor((p.y-100)/100)*7+Math.floor(p.x/100);}
   grid.addEventListener('pointerdown',e=>{if(e.isPrimary===false||e.button!==0||drag||paused||s.phase!=='playing')return;const i=Number(e.target.dataset.cell);if(!Number.isInteger(i))return;audio.unlock();const p=coords(e);drag={pointer:e.pointerId,uid:C.selectable(s,i)?s.board[i].uid:null,source:i,x:p.x,y:p.y,sx:p.x,sy:p.y,target:i,moved:false};try{grid.setPointerCapture(e.pointerId);}catch{}e.preventDefault();});
   grid.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pointer)return;const p=coords(e);drag.x=p.x;drag.y=p.y;drag.target=cellAt(p);if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>9)drag.moved=true;e.preventDefault();});
-  grid.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.pointer)return;const d=drag;drag=null;suppressClick=performance.now()+400;try{grid.releasePointerCapture(e.pointerId);}catch{}if(d.moved){if(d.uid&&d.target>=0){const source=s.board.findIndex(b=>b?.uid===d.uid);if(source>=0)perform(source,d.target);}}else tap(d.source);e.preventDefault();});
+  grid.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.pointer)return;const d=drag;drag=null;suppressClick=performance.now()+400;try{grid.releasePointerCapture(e.pointerId);}catch{}if(d.moved){if(s.mode==='ice'&&d.target>=0)tap(d.target);else if(d.uid&&d.target>=0){const source=s.board.findIndex(b=>b?.uid===d.uid);if(source>=0)perform(source,d.target);}}else tap(d.source);e.preventDefault();});
   for(const name of ['pointercancel','lostpointercapture'])grid.addEventListener(name,e=>{if(drag?.pointer===e.pointerId){drag=null;suppressClick=performance.now()+400;}});
   grid.addEventListener('click',e=>{if(performance.now()<suppressClick||e.detail>0)return;const i=Number(e.target.dataset.cell);if(Number.isInteger(i))tap(i);});
   grid.addEventListener('keydown',e=>{const i=Number(e.target.dataset.cell);if(!Number.isInteger(i))return;const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(delta){e.preventDefault();focusIndex=Math.max(0,Math.min(cells.length-1,i+delta));cells[i].tabIndex=-1;cells[focusIndex].tabIndex=0;cells[focusIndex].focus();}if(e.key==='Escape'){selected=null;drag=null;syncCells();}});

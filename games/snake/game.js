@@ -31,6 +31,13 @@ let dir = { x: 1, y: 0 };
 let queuedDir = null;
 let food = null;
 let coolDown = 0;
+let shield = false;
+const gardens = [
+  { grass:["#ebf5be","#dceba6"], skin:0x3ebe97, tail:0x87d455 },
+  { grass:["#fce9bb","#f8ddab"], skin:0x6d77dd, tail:0xb989ee },
+  { grass:["#d9f4ed","#bce8da"], skin:0xeb6391, tail:0xf8a347 },
+];
+
 let score = 0;
 let best = 0;
 let speed = 3.5;
@@ -111,6 +118,7 @@ function reset() {
   queuedDir = null;
   score = 0;
   coolDown = 0;
+  shield = false;
   speed = 3.5;
   running = false;
   paused = false;
@@ -118,9 +126,9 @@ function reset() {
   lastTs = performance.now();
   pauseBtn.disabled = true;
   pauseBtn.textContent = "暂停";
-  hintEl.textContent = "推摇杆转弯，也可以在棋盘上滑动";
+  hintEl.textContent = "轻点出发 · 滑动或推摇杆转弯";
   overlay.hidden = true;
-  placeFood();
+  food = {x:9.3,y:6};
   remember();
   draw();
   syncTouch();
@@ -153,7 +161,7 @@ function setDir(x, y) {
   if (!running) {
     running = true;
     pauseBtn.disabled = false;
-    hintEl.textContent = "吃到粉色果子就会变长";
+    hintEl.textContent = "吃果子变长 · 金果送护盾";
     lastTs = performance.now();
     syncTouch();
   }
@@ -168,7 +176,7 @@ function update(dt) {
   const head = snake[0];
   const before = coolDown;
   coolDown = Math.max(0,coolDown-dt);
-  if (before && !coolDown) hintEl.textContent = "每吃 5 颗果子，就能减速 4 秒";
+  if (before && !coolDown) hintEl.textContent = shield ? "护盾亮起 · 可以挡一次撞墙" : "再吃 "+(5-score%5)+" 颗就能拿到金果";
   const distance = speed * (coolDown ? .73 : 1) * dt / 1000;
   head.x += dir.x * distance;
   head.y += dir.y * distance;
@@ -177,7 +185,13 @@ function update(dt) {
   if (head.x < edge || head.y < edge || head.x > COLS - edge || head.y > COLS - edge) {
     head.x = Math.max(edge, Math.min(COLS - edge, head.x));
     head.y = Math.max(edge, Math.min(COLS - edge, head.y));
-    finish("撞到墙啦", "再试一次，转弯要早一点点。");
+    if (shield) {
+      shield = false;
+      // A single safe turn towards the centre keeps the body continuous.
+      dir=dir.x ? {x:0,y:head.y>COLS/2?-1:1} : {x:head.x>COLS/2?-1:1,y:0};
+      hintEl.textContent="护盾帮你转弯啦！";
+      gameAudio.effect("clear",{volume:.35});
+    } else finish("撞到墙啦", "快碰到边缘时，沿着亮边转弯。");
     return;
   }
 
@@ -214,7 +228,8 @@ function update(dt) {
     remember();
     if (score % 5 === 0) {
       coolDown = 4000;
-      hintEl.textContent = "金果减速啦，趁现在绕开尾巴！";
+      shield=true;
+      hintEl.textContent = "金果减速 4 秒 · 获得一次护盾";
       gameAudio.effect("clear", {volume:.42});
     } else if (score % 5 === 4) {
       hintEl.textContent = "吃金果，慢下来 4 秒！";
@@ -225,75 +240,64 @@ function update(dt) {
   }
 }
 
-function roundRect(x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
-function drawFood(x, y) {
-  const cx = x * cell;
-  const cy = y * cell;
-  const radius = cell * FOOD_RADIUS;
-  const golden = score % 5 === 4;
-  if (golden) {
-    ctx.fillStyle = "#ffc84c55";
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius*1.55, 0, Math.PI*2);
-    ctx.fill();
-    ctx.strokeStyle = "#e49b24";
-    ctx.lineWidth = Math.max(1,cell*.035);
-    ctx.stroke();
+function drawFood(x,y) {
+  const gold=score%5===4;
+  const kind=gold?3:score%3;
+  const fruit=ArcadeModels.berry(kind);
+  const cx=x*cell,cy=y*cell;
+  ctx.beginPath();ctx.ellipse(cx,cy+.26*cell,cell*.3,cell*.092,0,0,Math.PI*2);
+  ctx.fillStyle="#49392635";ctx.fill();
+  if(gold) {
+    ctx.beginPath();ctx.arc(cx,cy,cell*.46,0,Math.PI*2);
+    ctx.fillStyle="#fff9cd";ctx.fill();ctx.strokeStyle="#e5a134";ctx.lineWidth=cell*.055;ctx.stroke();
   }
-  ctx.fillStyle = golden ? "#ffae1c" : "#ff6b93";
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,.8)";
-  ctx.beginPath();
-  ctx.arc(cx - radius * 0.35, cy - radius * 0.35, radius * 0.28, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#7dce8a";
-  ctx.beginPath();
-  ctx.ellipse(cx + radius * 0.15, cy - radius * 0.9, radius * 0.42, radius * 0.2, -0.7, 0, Math.PI * 2);
-  ctx.fill();
+  Arcade3D.paint(ctx,fruit,cx,cy,cell*.43);
 }
 
 function draw() {
-  if (!cell) return;
-  ctx.drawImage(boardImage, 0, 0, cell * COLS, cell * COLS);
-  if (food) drawFood(food.x, food.y);
-  snake.forEach((part, index) => {
-    const pad = cell * 0.16;
-    const size = cell - pad * 2;
-    ctx.fillStyle = coolDown && index !== 0 ? (index%2 ? "#65c6be" : "#b0e8d1") : index === 0 ? "#ff7eae" : index > snake.length * 0.55 ? "#d7c6ff" : "#ffb3d4";
-    roundRect(part.x * cell - size / 2, part.y * cell - size / 2, size, size, cell * 0.22);
-    ctx.fill();
-    if (index !== 0) return;
-    const ox = dir.x * cell * 0.08;
-    const oy = dir.y * cell * 0.08;
-    const cx = part.x * cell + ox;
-    const cy = part.y * cell + oy;
-    const eyes = [
-      [cx - cell * 0.12, cy - cell * 0.08],
-      [cx + cell * 0.12, cy - cell * 0.08],
-    ];
-    eyes.forEach(([ex, ey]) => {
-      ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.arc(ex, ey, cell * 0.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#5c3d6e";
-      ctx.beginPath();
-      ctx.arc(ex + dir.x * 2, ey + dir.y * 2, cell * 0.035, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  });
+  if(!cell)return;
+  const garden=Math.floor(score/5)%gardens.length;
+  const theme=gardens[garden],size=cell*COLS;
+  if(boardImage.dataset.theme!==String(garden)) {
+    const g=boardImage.getContext("2d");
+    for(let y=0;y<COLS;y++)for(let x=0;x<COLS;x++) {
+      g.fillStyle=theme.grass[(x+y)%2];
+      g.fillRect(x*cell,y*cell,cell+.5,cell+.5);
+      if((x*13+y*19)%8===0) {
+        g.fillStyle="#487e441f";
+        for(const sign of [-1,1]) {
+          g.beginPath();g.ellipse((x+.5+sign*.085)*cell,(y+.58)*cell,.04*cell,.12*cell,sign*.64,0,Math.PI*2);
+          g.fill();
+        }
+      }
+    }
+    boardImage.dataset.theme=garden;
+  }
+  ctx.drawImage(boardImage,0,0,size,size);
+  if(food)drawFood(food.x,food.y);
+  const head=snake[0],near=dir.x?(dir.x>0?COLS-head.x:head.x):(dir.y>0?COLS-head.y:head.y);
+  if(near<1.8 && running) {
+    ctx.lineWidth=.16*cell;
+    ctx.strokeStyle=shield?"#439daa":"#ee7963";
+    ctx.beginPath();
+    if(dir.x){const x=dir.x>0?size:0;ctx.moveTo(x,0);ctx.lineTo(x,size);}
+    else {const y=dir.y>0?size:0;ctx.moveTo(0,y);ctx.lineTo(size,y);}
+    ctx.stroke();
+  }
+  for(let i=snake.length-1;i>=0;i--) {
+    const part=snake[i],cx=part.x*cell,cy=part.y*cell;
+    const color=i===0?theme.skin:coolDown?(i%2?0x80eced:0x4aaaca):i%2?theme.tail:theme.skin;
+    const direction=i===0?Math.atan2(dir.y,dir.x):0;
+    const scale=i===0?.48:i===snake.length-1?.39:.43;
+    ctx.beginPath();ctx.ellipse(cx,cy+.12*cell,scale*cell*.87,scale*cell*.75,0,0,Math.PI*2);
+    ctx.fillStyle="#2d554537";ctx.fill();
+    if(i===0&&shield) {
+      ctx.beginPath();ctx.arc(cx,cy,.54*cell,0,Math.PI*2);
+      ctx.fillStyle="#91eefa70";ctx.strokeStyle="#1798b1";ctx.lineWidth=.04*cell;ctx.fill();ctx.stroke();
+    }
+    const body=ArcadeModels.segment(i,color,direction);
+    Arcade3D.paint(ctx,body,cx,cy,scale*cell);
+  }
 }
 
 function layout() {
@@ -311,10 +315,7 @@ function layout() {
     boardImage.width = boardImage.height = bitmap;
     const background = boardImage.getContext("2d");
     background.setTransform(dpr, 0, 0, dpr, 0, 0);
-    for (let y = 0; y < COLS; y += 1) for (let x = 0; x < COLS; x += 1) {
-      background.fillStyle = (x + y) % 2 === 0 ? "#fff7fb" : "#ffe8f3";
-      background.fillRect(x * cell, y * cell, cell + .5, cell + .5);
-    }
+    delete boardImage.dataset.theme;
   }
   draw();
 }
@@ -369,6 +370,8 @@ bindSwipe(canvas, {
   onInteract: unlock,
   enabled: () => !paused && !over,
   repeat: () => true,
+  threshold: 14,
+  onTap: () => { if (!running) setDir(1,0); },
   onDirection: (direction) => {
     const [x, y] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[direction];
     setDir(x, y);
@@ -401,7 +404,7 @@ pauseBtn.addEventListener("click", () => {
   paused = !paused;
   if (!paused) lastTs = performance.now();
   pauseBtn.textContent = paused ? "继续" : "暂停";
-  hintEl.textContent = paused ? "暂停中" : "吃到粉色果子就会变长";
+  hintEl.textContent = paused ? "暂停中" : "吃果子变长 · 金果送护盾";
   syncTouch();
 });
 
@@ -447,7 +450,7 @@ function syncTouch() {
   gameAudio.sync();
   syncAnimation();
   touchControls?.setEnabled(!over);
-  touchControls?.setActions([{ id: "pause", label: paused ? "继续" : "暂停", primary: true, disabled: !running || over }]);
+
 }
 
 if (window.createTouchControls) {
@@ -457,7 +460,6 @@ if (window.createTouchControls) {
       const next = {left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[keys[0]];
       if (next) setDir(...next);
     },
-    onAction: (id, pressed) => { if (id === "pause" && pressed) pauseBtn.click(); },
   });
   document.body.classList.add("touch-ready");
 }

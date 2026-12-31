@@ -118,7 +118,7 @@
       }
       if(removed?.has(i)){scale=Math.max(.04,1-u*.94);opacity=1-u;}
       if(frame?.kind==='rescue'&&frame.rescued.includes(i)){y+=u*95;scale=1-u*.5;opacity=1-u;}
-      if(drag?.source===i&&drag.moved&&!busy){x=drag.wx;y=drag.wy;scale=1.08;}
+      if(drag?.source===i&&drag.moved&&!busy)continue;
       ctx.globalAlpha=opacity;ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.drawImage(sprite(t),-47,-47,94,94);ctx.restore();ctx.globalAlpha=1;
       if(bird&&show.covers?.[i])ctx.drawImage(obstacle('ice',show.covers[i]),x-47,y-47,94,94);
       if(show.locks?.[i])ctx.drawImage(obstacle('lock',1),x-47,y-47,94,94);
@@ -126,6 +126,23 @@
     // Jelly belongs to a board square; bird ice belongs to the moving bird.
     if(!bird)for(let i=0;i<49;i++)if(show.covers?.[i]){const p=point(i);ctx.drawImage(obstacle('frosting',show.covers[i]),p.x-47,p.y-47,94,94);}
     if(selected>=0&&!busy){const p=point(selected);ctx.strokeStyle='#fff4b8';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(p.x-46,p.y-46,92,92,20);ctx.stroke();}
+    if(!busy&&drag?.moved){
+      if(drag.dest>=0){
+        const p=point(drag.dest);
+        ctx.strokeStyle=drag.valid?'#a5ffbc':'#ffac99';ctx.lineWidth=6;
+        ctx.beginPath();ctx.roundRect(p.x-45,p.y-45,90,90,19);ctx.stroke();
+      }
+      ctx.drawImage(sprite(show.board[drag.source]),drag.wx-54,drag.wy-54,108,108);
+    }else if(!bird&&selected>=0&&!busy){
+      const p=point(selected);
+      for(const dest of C.neighbors(selected)){
+        if(!C.validPair(s,selected,dest))continue;
+        const q=point(dest);
+        ctx.save();ctx.translate((p.x+q.x)/2,(p.y+q.y)/2);ctx.rotate(Math.atan2(q.y-p.y,q.x-p.x));
+        ctx.fillStyle='#183d38';ctx.beginPath();ctx.arc(0,0,18,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#acffae';ctx.beginPath();ctx.moveTo(-5,-11);ctx.lineTo(9,0);ctx.lineTo(-5,11);ctx.fill();ctx.restore();
+      }
+    }
     paintEffects(now);
     if(paused){ctx.fillStyle='#18384e80';ctx.fillRect(0,0,700,700);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 34px sans-serif';ctx.fillText('已暂停 · 点继续',350,350);}
   }
@@ -224,19 +241,28 @@
     // Synthetic accessibility/test events may have no active native pointer.
     try{el.setPointerCapture(event.pointerId);}catch{}
   });
+  function swipeDestination(p,event){
+    const dx=event.clientX-p.x,dy=event.clientY-p.y;
+    if(Math.hypot(dx,dy)<10)return -1;
+    const dest=p.source+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):7*Math.sign(dy));
+    return C.neighbors(p.source).includes(dest)?dest:-1;
+  }
   $('cells').addEventListener('pointermove',event=>{
     if(!drag||drag.pointer!==event.pointerId)return;
     if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<10&&!drag.moved)return;
     drag.moved=true;drag.wx=(event.clientX-drag.rect.x)/drag.rect.width*W;drag.wy=(event.clientY-drag.rect.y)/drag.rect.height*W;
     if(bird)for(let i=0;i<49;i++)cells[i].classList.toggle('drop-column',i%7===Math.floor(drag.wx/100));
+    if(!bird){
+      const dest=swipeDestination(drag,event);
+      if(dest!==drag.dest){drag.dest=dest;drag.valid=dest>=0&&C.validPair(s,drag.source,dest);}
+    }
     requestDraw();
   });
   $('cells').addEventListener('pointerup',event=>{
     if(!drag||drag.pointer!==event.pointerId)return;const p=drag;drag=null;syncClock();cells.forEach(el=>el.classList.remove('drop-column'));
     if(!p.moved)return;suppressClick=Date.now()+400;
-    const dx=event.clientX-p.x,dy=event.clientY-p.y;
     if(bird){const col=Math.floor((event.clientX-p.rect.x)/p.rect.width*7);if(col>=0&&col<7&&event.clientY>=p.rect.y&&event.clientY<=p.rect.bottom)act(p.source,col);else requestDraw();}
-    else{const dest=p.source+(Math.abs(dx)>Math.abs(dy)?dx>0?1:-1:dy>0?7:-7);if(dest>=0&&dest<49&&(Math.abs(dest-p.source)===7||Math.floor(dest/7)===Math.floor(p.source/7)))act(p.source,dest);else requestDraw();}
+    else{const dest=swipeDestination(p,event);if(dest>=0)act(p.source,dest);else requestDraw();}
   });
   function cancelDrag(event){if(!drag||event&&event.pointerId!==drag.pointer)return;drag=null;syncClock();cells.forEach(el=>el.classList.remove('drop-column'));requestDraw();}
   for(const name of ['pointercancel','lostpointercapture'])$('cells').addEventListener(name,cancelDrag);
@@ -253,10 +279,10 @@
   if($('result-undo'))$('result-undo').onclick=()=>$('undo').onclick();
   $('restart').onclick=()=>ask('重新开始这一关？','本关会重新排列，已经完成的关卡记录会保留。',()=>reset());
   $('retry').onclick=()=>reset();$('next').onclick=()=>reset((s.level+1)%totalLevels);
-  $('levels').onchange=event=>{const n=Number(event.target.value);event.target.value=s.level;if(n!==s.level)ask('切换关卡？','当前这一关会重新开始。',()=>reset(n));};
+  $('levels').onchange=event=>{const n=Number(event.target.value);event.target.value=s.level;if(n!==s.level&&s.phase==='won')reset(n);else if(n!==s.level)ask('切换关卡？','当前这一关会重新开始。',()=>reset(n));};
   if($('mode'))$('mode').onchange=event=>{const mode=event.target.value;event.target.value=s.mode;if(mode!==s.mode)ask(`进入${modeNames[mode]}？`,'当前这一局会重新开始。计时模式可以随时暂停，离开页面也会暂停。',()=>reset(s.level,mode));};
   $('pause').onclick=()=>{if(s.phase!=='playing')return;finishAnimation();paused=!paused;lastClock=performance.now();status();requestDraw();audio.sync();};
-  $('help').onclick=()=>ask('怎么玩',bird?'只能移动各列最顶端的小鸟，拖到任意另一列顶部；也可以先点小鸟，再点目标列。上下左右连通的同色小鸟达到 3 只就爆破。4 / 5 / 6 / 7 只分别合成发光、燃火、闪电和黑旋风小鸟，再次与同色连通时释放超能力。\n慢慢练习没有倒计时；经典模式会从底部升起新行；潘多拉与狂热限时冲分；破冰模式要清除冰块。':id==='candyland'?'滑动交换相邻糖果，或依次点两个相邻位置。三只同色糖果连成直线才能消除，无效交换会弹回。四连合成条纹，T / L 形合成包装糖，直线五连合成彩色炸弹。包装糖会爆炸两次。两个特殊糖果交换，会触发强力组合。\n各关目标包括得分、果冻、收集果实和指定颜色。注意剩余步数；计时关也可以暂停。':'滑动交换相邻宝石，三颗同色连成直线就消除。锁链上的宝石不能交换或下落，要先通过匹配或爆破解锁。宝箱要靠消除下方宝石落到底部收集。四连、T / L 形、五连和特殊组合都能帮忙。\n随时可以看提示、换排列或撤销，没有体力和付费道具。',null);
+  $('help').onclick=()=>ask('怎么玩',bird?'只能移动各列最顶端的小鸟，拖到任意另一列顶部；也可以先点小鸟，再点目标列。上下左右连通的同色小鸟达到 3 只就爆破。4 / 5 / 6 / 7 只分别合成发光、燃火、闪电和黑旋风小鸟，再次与同色连通时释放超能力。\n慢慢练习没有倒计时；经典模式会从底部升起新行；潘多拉与狂热限时冲分；破冰模式要清除冰块。':id==='candyland'?'点糖果看可交换方向，拖回原处可取消。也可以依次点两个相邻位置。三只同色糖果连成直线才能消除，无效交换会弹回。四连合成条纹，T / L 形合成包装糖，直线五连合成彩色炸弹。包装糖会爆炸两次。两个特殊糖果交换，会触发强力组合。\n各关目标包括得分、果冻、收集果实和指定颜色。注意剩余步数；计时关也可以暂停。':'滑动交换相邻宝石，三颗同色连成直线就消除。锁链上的宝石不能交换或下落，要先通过匹配或爆破解锁。宝箱要靠消除下方宝石落到底部收集。四连、T / L 形、五连和特殊组合都能帮忙。\n随时可以看提示、换排列或撤销，没有体力和付费道具。',null);
   $('cancel').onclick=()=>{pending=null;$('dialog').close();};$('confirm').onclick=()=>{const fn=pending;pending=null;$('dialog').close();fn?.();};$('dialog').addEventListener('cancel',()=>{pending=null;});$('dialog').addEventListener('close',()=>{lastClock=performance.now();syncClock();audio.sync();});
   $('sound').onclick=()=>{sound=audio.toggle();if(sound)audio.unlock(true);try{localStorage.setItem('childgame.sound',sound?'on':'off');}catch{}audio.sync();};
   function suspend(){cancelDrag();if(timed())paused=true;finishAnimation();save();audio.sync();lastClock=0;}

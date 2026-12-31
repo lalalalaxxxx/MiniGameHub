@@ -16,7 +16,12 @@
     {"n":5,"presses":[0,3,7,9,10,11,13,14,16,19,22]},
     {"n":5,"presses":[1,2,4,6,8,10,12,14,17,20,21,23]},
     {"n":5,"presses":[0,1,5,6,8,9,11,13,15,18,20,22,24]},
-    {"n":5,"presses":[0,1,2,3,4,5,9,10,14,15,19,20,21,22,23,24]}
+    {"n":5,"presses":[0,1,2,3,4,5,9,10,14,15,19,20,21,22,23,24]} ,
+    {n:5,presses:[1,3,4,6,7,8,10,12,14,15,17,19,21,23]},
+    {n:5,presses:[0,1,3,4,7,9,10,11,13,14,17,20,21,23,24]},
+    {n:5,presses:[1,2,4,6,7,9,10,11,12,13,14,16,18,22,23]},
+    {n:5,presses:[0,2,4,5,6,8,9,10,12,14,16,18,20,22,24]},
+    {n:5,presses:[0,1,3,4,5,7,9,11,12,13,15,17,19,20,21,23,24]}
   ];
   LEVELS.forEach(l => { Object.freeze(l.presses); Object.freeze(l); }); Object.freeze(LEVELS);
   const endings = new WeakMap();
@@ -69,11 +74,42 @@
     rr(c,35,25,650,98,26,'#17263d80'); c.fillStyle='#fff1bf'; c.font='bold 29px sans-serif'; c.textAlign='left'; c.fillText('唤醒一整片萤火星光',60,66); c.fillStyle='#bdd6ca'; c.font='19px sans-serif'; c.fillText('点一下 · 自己和上下左右一起亮／暗',60,101);
     rr(c,X-12,Y-12,624,624,32,'#183c3d'); const cell=SIZE/n;
     for (let i=0;i<n*n;i++) { const x=X+(i%n+.5)*cell,y=Y+(Math.floor(i/n)+.5)*cell; rr(c,x-cell/2+5,y-cell/2+5,cell-10,cell-10,27,'#3b635c'); rr(c,x-cell/2+9,y-cell/2+9,cell-18,cell-18,24,(i+Math.floor(i/n))%2?'#31564f':'#345b53'); c.save(); c.translate(x,y+cell*.16); c.rotate(-.2); c.fillStyle='#476f53'; c.beginPath(); c.ellipse(0,0,cell*.35,cell*.2,0,0,7); c.fill(); c.strokeStyle='#64865d'; c.lineWidth=2; c.beginPath(); c.moveTo(-cell*.3,0); c.lineTo(cell*.3,0); for(let j=-2;j<=2;j++){c.moveTo(j*cell*.1,0);c.lineTo((j+.8)*cell*.1,-cell*.13);} c.stroke(); c.restore(); }
-    c.fillStyle='#afcec1'; c.font='17px sans-serif'; c.textAlign='center'; c.fillText('星星 = 亮着 · 月牙 = 睡着 · 没有时间限制',360,788);
+    c.fillStyle='#afcec1'; c.font='17px sans-serif'; c.textAlign='center'; c.fillText('按住预览变化，松开翻灯，滑开取消',360,788);
   }
   function bug(c,x,y,size,on,age,reduced) {
     const active=age>=0&&age<.55&&!reduced, u=active?age/.55:1, swell=active?Math.sin(u*Math.PI)*.12:0, flutter=active?Math.sin(u*Math.PI*5)*.2:0;
     c.save(); c.translate(x,y); c.scale(size/150*(1+swell),size/150*(1+swell));
+    if(root.Extra3D){
+      if(on){
+        const g=c.createRadialGradient(0,5,3,0,5,61);g.addColorStop(0,'#ffeb74a8');g.addColorStop(1,'#ffe26e00');
+        c.fillStyle=g;c.fillRect(-65,-60,130,130);
+      }
+      for(const sign of [-1,1]){
+        c.save();c.rotate(sign*flutter);
+        root.Extra3D.model(c,'wing'+on+sign,sign*(on?29:18),0,72,79,[],m=>{
+          m.ball(0,0,0,16,29,7,on?'#bdeee4':'#7495a6',[0,0,sign*(on?.75:.26)]);
+        });
+        c.restore();
+      }
+      root.Extra3D.model(c,'beetle'+on,0,0,96,108,[.12],m=>{
+        m.ball(0,11,0,19,29,16,on?'#ff9d24':'#394678');
+        for(const d of [-1,1]){
+          m.box(d*13,-33,-1,3,20,4,'#f4d297',1,[0,0,-d*.6]);
+          m.ball(d*19,-40,0,4,4,4,on?'#ffe779':'#afcce1');
+        }
+        m.ball(0,-15,2,22,21,20,on?'#ffc353':'#6575ac');
+        m.ball(0,24,8,17,18,13,on?'#fff889':'#435a79');
+        for(const sign of [-1,1]){
+          if(on)m.ball(sign*8,-18,20,3.5,5,3.2,'#243454');
+          else m.box(sign*8,-17,21,9,2.5,2,'#1a2837',1);
+          m.ball(sign*13,-10,17,4,2.2,2,'#ff997c');
+        }
+        m.ball(0,-9,21,3,2,1,'#253452');
+      });
+      if(on)star(c,0,22,11,'#ffad3d');
+      else{c.fillStyle='#e2f0ff';c.beginPath();c.arc(0,22,10,0,7);c.fill();c.fillStyle='#374c62';c.beginPath();c.arc(5,18,9,0,7);c.fill();}
+      c.restore();return;
+    }
     if(on){c.fillStyle='#ffe48416'; c.beginPath(); c.arc(0,5,54,0,7); c.fill(); c.fillStyle='#fff1ac20'; c.beginPath(); c.arc(0,5,39,0,7); c.fill();}
     for(const sign of [-1,1]){c.save(); c.translate(sign*7,-6); c.rotate(sign*(on?.5+flutter:.08+flutter)); c.fillStyle=on?'#c8ead39c':'#72968d'; c.beginPath(); c.ellipse(sign*18,0,on?17:12,30,sign*.35,0,7); c.fill(); c.strokeStyle=on?'#e8f4ce':'#94afa0'; c.lineWidth=2; c.stroke(); c.restore();}
     c.fillStyle=on?'#f1cd62':'#566b85'; c.beginPath(); c.ellipse(0,13,19,29,0,0,7); c.fill(); c.fillStyle=on?'#fff0a4':'#3b4d70'; c.beginPath(); c.ellipse(0,23,15,17,0,0,7); c.fill();
@@ -88,9 +124,12 @@
     if(!root.ExtraRender?.layer(c,`${ID}-${n}`,layer=>background(layer,n)))background(c,n);
     const preview=under(s,view.pointer?.target),selected=preview>=0?preview:s.selected,neighbors=influence(n,selected);
     for(let i=0;i<n*n;i++){const p=center(s,i),on=!!(s.mask&1<<i),a=s.anims.find(a=>a.index===i),age=a?a.t+endAge-a.delay:-1;
+      if(preview>=0&&(neighbors&1<<i)){
+        const status=on?'#5f6fb499':'#ffe65299';rr(c,p.x-cell*.44,p.y-cell*.44,cell*.88,cell*.88,22,status);
+      }
       if(neighbors&1<<i){c.strokeStyle=i===selected?'#f9e3a1':'#adc6a94d';c.lineWidth=i===selected?4:2;c.beginPath();c.roundRect(p.x-cell/2+10,p.y-cell/2+10,cell-20,cell-20,23);c.stroke();}
       bug(c,p.x,p.y-3,cell*.88,on,age,view.reduced);
-      c.fillStyle=on?'#f4e4a2':'#b2c7ca';c.font=`bold ${n===3?18:16}px sans-serif`;c.textAlign='center';c.fillText(on?'亮着':'睡着',p.x,p.y+cell*.37);
+      c.fillStyle=on?'#f4e4a2':'#b2c7ca';c.font=`bold ${n===3?18:16}px sans-serif`;c.textAlign='center';c.fillText(preview>=0&&(neighbors&1<<i)?on?'将睡着':'将点亮':on?'亮着':'睡着',p.x,p.y+cell*.37);
     }
   }
   function hud(s) { const n=LEVELS[s.level].n;return{scoreLabel:'亮着的伙伴',score:`${pop(s.mask)} / ${n*n}`,statLabel:'点亮次数',stat:s.moves,goal:'让所有萤火虫同时亮起来',progress:pop(s.mask)/(n*n),message:'改变会传给上下左右，不会传给斜角。点同一格两次会恢复。'}; }

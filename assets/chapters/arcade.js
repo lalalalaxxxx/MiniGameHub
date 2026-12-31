@@ -43,6 +43,20 @@
     base,
     ctx,
   } = Voyage;
+  // Keep the core usable without a browser. The original vector drawings also
+  // cover the very first frame while a cached model library is loading.
+  const motion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)');
+  if (typeof document !== 'undefined' && !globalThis.Arcade3D)
+    import('../js/arcade-3d.js').catch(() => {});
+  const models = () => globalThis.ArcadeModels;
+  const render = (model, x, y, r) => Arcade3D.paint(ctx(), model, x, y, r);
+  function cube(x, y, r, color, label = '', size = 22) {
+    if (!models()) return tile(x, y, r, r, color, label, size);
+    E(x, y + r * .35, r * .45, r * .14, '#0b1c4255');
+    render(Arcade3D.block(parseInt(color.slice(1), 16), 1, .36, -.095), x, y, r * .54);
+    if (label) T(label, x, y - r * .03, size, ink);
+  }
+
   const arrows = [
       ['L', '←'],
       ['U', '↑'],
@@ -51,7 +65,18 @@
     ],
     dir = (k) => 'RDLU'.indexOf(k);
 
-  function plane(x, y, r, col, enemy, t) {
+  function plane(x, y, r, col, enemy, t, bank=0) {
+    if (models()) {
+      const lean = motion.matches ? 0 : Math.round(clamp(bank,-4,4));
+      if (!enemy) for (const d of [-1,1]) {
+        const flame = motion.matches ? 16 : 17 + 4 * Math.sin(t * 23);
+        E(x + 19*d, y + 32, 6, flame, '#5abfff9c');
+        E(x + 19*d, y + 29, 3, flame*.65, white);
+      }
+      render(enemy ? models().drone(r>50 ? 2 : 0,lean) : models().pilot(lean), x, y, r*1.18);
+      if(col===white) O(x,y,r,'#fff9d07a');
+      return;
+    }
     transform(x, y, enemy ? Math.PI : 0, r / 35, () => {
       for (const d of [-1, 1]) {
         P([d * 16, 18, d * 9, 20, d * 14, 39 + Math.sin(t * 28) * 6, d * 21, 18], gold);
@@ -182,6 +207,10 @@
       for (let a of s.foes) a.blink = (a.blink || 0) - dt;
       for (let a of s.loot) {
         a.y += 134 * dt;
+        if (dist(s.x, s.y, a.x, a.y) < 116) {
+          a.x += (s.x-a.x) * dt * 7;
+          a.y += (s.y-a.y) * dt * 7;
+        }
         if (dist(s.x, s.y, a.x, a.y) < 51) {
           if (s.level < 3) s.level++;
           else s.hp = Math.min(6, s.hp + 1);
@@ -205,7 +234,14 @@
           2,
         );
       for (let a of s.foes) {
-        plane(a.x, a.y, a.boss ? 64 : 27, a.blink > 0 ? white : a.boss ? violet : coral, true, s.t);
+        if(a.fire<.34 && a.y<515) {
+          const theta=Math.atan2(s.y-a.y,s.x-a.x);
+          for(let n=0;n<4;n++) {
+            const dist=(a.boss?78:35)+n*21;
+            O(a.x+Math.cos(theta)*dist,a.y+Math.sin(theta)*dist,5-n*.55,'#ffe9adbc');
+          }
+        }
+        plane(a.x, a.y, a.boss ? 64 : 27, a.blink > 0 ? white : a.boss ? violet : coral, true, s.t, 3*Math.sin(a.age*2));
         if (a.boss) {
           B(a.x - 71, a.y - 70, 142, 11, 5, ink);
           B(a.x - 71, a.y - 70, (142 * a.hp) / a.life, 11, 5, coral);
@@ -221,7 +257,7 @@
           O(b.x, b.y, 4, gold);
         } else L(b.x, b.y, b.x - b.vx * 0.02, b.y + 16, mint, 5);
       if (s.shield > 0) O(s.x, s.y, 46, '#8afaff32', mint, 4);
-      plane(s.x, s.y, 33, blue, false, s.t);
+      plane(s.x, s.y, 33, blue, false, s.t, (s.tx-s.x)/12);
       B(18, 14, 684, 53, 22, '#0b193ded');
       T(
         '护盾 ' +
@@ -252,7 +288,7 @@
     guide: '滑动或点方向键转弯。吃到足够的苹果即可过关。蓝色星门互通，撞石头或边界会受伤。',
     live: true,
     buttons: arrows,
-    tip: '第一次操作后蛇才会移动，绕行时给尾巴留一格空间。',
+    tip: '每吃四个果子获得一次保护。受保护时撞墙会停下，换个方向就能继续。',
     init(s) {
       Object.assign(s, {
         body: [110, 109, 108],
@@ -278,7 +314,7 @@
       if (prev % 2 !== d % 2 && s.queue.length < 2) s.queue.push(d);
     },
     up(s, x, y, a, b) {
-      if (dist(x, y, a, b) > 17) this.key(s, swipe(x, y, a, b));
+      if (dist(x, y, a, b) > 12) this.key(s, swipe(x, y, a, b));
       else {
         let [u, v] = garden.at(s.body[0]);
         this.key(s, swipe(x, y, u, v));
@@ -290,13 +326,23 @@
       s.face = s.queue.shift() ?? s.face;
       let next = garden.next(s.body[0], s.face);
       if (s.gates.includes(next)) next = s.gates[1 - s.gates.indexOf(next)];
-      if (next < 0 || s.rocks.includes(next) || s.body.slice(0, -1).includes(next))
+      if (next < 0 || s.rocks.includes(next) || s.body.slice(0, -1).includes(next)) {
+        if(s.guard){
+          s.guard=false;
+          s.go=false;
+          s.queue.length=0;
+          fx(s,...garden.at(s.body[0]),mint);
+          note(s,'护盾保护了你，换一个方向继续');
+          return;
+        }
         return lose(s, '撞到了障碍，试试提前一格拐弯。');
+      }
       s.body.unshift(next);
       if (next !== s.apple) s.body.pop();
       else {
         fx(s, ...garden.at(next));
         if (++s.score === s.need) return win(s, '果实收集完毕！');
+        if (s.score%4===0) s.guard=true;
         apple(s);
       }
     },
@@ -307,15 +353,27 @@
       B(56, 56, 608, 608, 13, '#12254dcc', '#7094b8');
       garden.each((i, x, y) => {
         O(x, y, 2, '#7995b378');
-        if (s.rocks.includes(i)) tile(x, y, 36, 33, '#7683a0', '×', 23);
-        if (s.gates.includes(i)) O(x, y, 18, '#347fee', blue, 5);
+        if (s.rocks.includes(i)) cube(x,y,36,'#7287ab','×',24);
+        if (s.gates.includes(i)) {
+          O(x, y, 18, '#347fee', blue, 5);
+          star(x,y,12,white,motion.matches ? 0 : s.t*2);
+        }
       });
-      bead(...garden.at(s.apple), 17, coral);
-      s.body.forEach((v, i) => {
-        if (i) bead(...garden.at(v), 17, mint);
-      });
-      pet(...garden.at(s.body[0]), 21, gold, 1);
-      T(s.go ? '避开石头和边界' : '滑动或按方向键出发', 360, 683, 24);
+      const next = garden.next(s.body[0],s.queue[0] ?? s.face);
+      if(s.go && (next<0 || s.rocks.includes(next) || s.body.slice(0,-1).includes(next)))
+        O(...garden.at(s.body[0]),24,'#ffc75a46',coral,4);
+      if(s.score%4===3) O(...garden.at(s.apple),20,'#ffe07f2a',gold,2);
+      if(models()) {
+        render(models().berry(s.score%4),...garden.at(s.apple),23);
+        for(let i=s.body.length-1;i>=0;i--)
+          render(models().segment(i,i%2?0x48ba92:0x78df76,i?0:s.face*Math.PI/2),...garden.at(s.body[i]),i?21:24);
+      } else {
+        bead(...garden.at(s.apple),17,coral);
+        s.body.forEach((v,i)=>{if(i)bead(...garden.at(v),17,mint);});
+        pet(...garden.at(s.body[0]),21,gold,1);
+      }
+      if(s.guard)O(...garden.at(s.body[0]),25,'#b3f8ff38',mint,3);
+      T(s.guard?'护盾就绪 · 可以抵挡一次碰撞':s.go?'金果可以获得护盾':'滑动或点目标方向出发',360,683,24);
     },
   });
   const shapes = ['00102030', '00100111', '00102011', '10200111', '00101121', '00011121', '20011121'].map(
@@ -332,6 +390,7 @@
     s.x = 3;
     s.y = 0;
     s.kind = s.next;
+    delete s.changed;
     s.piece = shapes[s.kind];
     s.next = rand(s, 7);
     s.timer = 0.78 - s.l * 0.047;
@@ -357,7 +416,7 @@
     return false;
   }
   add('tetris', {
-    guide: '左右移动，按上旋转，按下加速，点落下直接落地。补全含有白色冰块的行。',
+    guide: '轻点旋转，横滑移动，下滑落地。点预览可换块一次。补满带冰的行。',
     tip: '半透明轮廓是着陆位置。优先填上最窄的缺口。',
     live: true,
     buttons: [
@@ -378,6 +437,26 @@
         for (let x = 0; x < 10; x++) if (x < gap || x >= gap + holes) s.board[130 - i * 10 + x] = 8;
       }
       spawn(s);
+    },
+    up(s,x,y,a,b) {
+      if(!Number.isFinite(a))return false;
+      if(dist(x,y,a,b)<17){
+        if(a>515 && b>135 && b<344){
+          const shape=shapes[s.next];
+          const dx=clamp(s.x,0,9-Math.max(...shape.map(p=>p[0])))-s.x;
+          if(s.changed || !fits(s,dx,0,shape))return false;
+          [s.kind,s.next]=[s.next,s.kind];
+          s.piece=shape;
+          s.x+=dx;
+          s.changed=true;
+          fx(s,605,244,mint);
+          return;
+        }
+        return this.key(s,'U');
+      }
+      if(Math.abs(y-b)>Math.abs(x-a))return this.key(s,y>b?'A':'U');
+      const steps=Math.min(9,Math.max(1,Math.round(Math.abs(x-a)/42)));
+      for(let i=0;i<steps;i++)this.key(s,x>a?'R':'L');
     },
     key(s, k) {
       if (k === 'L' || k === 'R') {
@@ -410,7 +489,7 @@
       B(69, 60, 430, 603, 17, '#0a1b36ce', '#6b9aaa');
       pit.each((i, x, y) =>
         s.board[i]
-          ? tile(x, y, 39, 37, colors[s.board[i] - 1], s.board[i] === 8 ? '❄' : '', 19)
+          ? cube(x,y,40,colors[s.board[i]-1],s.board[i]===8?'❄':'',22)
           : O(x, y, 2, '#92cef147'),
       );
       let n = 0;
@@ -419,9 +498,10 @@
         let [x, y] = pit.at(i);
         B(x - 18, y - 17, 36, 34, 5, '#ffffff28', white, 2);
       }
-      for (let i of piece(s)) tile(...pit.at(i), 39, 37, colors[s.kind]);
-      T('下一块', 604, 177, 28);
-      for (let [x, y] of shapes[s.next]) tile(558 + x * 31, 246 + y * 31, 29, 27, colors[s.next]);
+      for (let i of piece(s)) cube(...pit.at(i),40,colors[s.kind]);
+      B(521,135,166,205,18,'#13234cbb',s.changed?null:'#a8eeff',3);
+      T(s.changed?'下一块':'点按换块',604,177,25);
+      for (let [x, y] of shapes[s.next]) cube(558+x*31,246+y*31,30,colors[s.next]);
       T('冰层', 602, 445, 26);
       T(s.score + ' / ' + s.need, 602, 506, 42, gold);
     },
@@ -476,7 +556,8 @@
       range(4, () => sprinkle(s));
     },
     up(s, x, y, a, b) {
-      if (dist(x, y, a, b) > 24) this.key(s, swipe(x, y, a, b));
+      if (dist(x,y,a,b)>15) return this.key(s,swipe(x,y,a,b));
+      if (x<65 || x>655 || y<65 || y>655) return this.key(s,swipe(x,y,360,360));
     },
     tap() {},
     key(s, k) {
@@ -493,23 +574,26 @@
       if (!--s.left || range(4).every((d) => slide2048(s, d).join() === s.board.join()))
         lose(s, '没有可用的步数了，试着留一条空行。');
     },
-    draw(s) {
+    draw(s,drag) {
       s.goal = '合成 ' + s.need + '　 ·　 还剩 ' + s.left + ' 步';
-      base(s, s.goal, '灰色格不能移动');
-      forge.each((i, x, y) => {
-        let n = s.board[i];
-        tile(
-          x,
-          y,
-          132,
-          126,
-          n === -1 ? '#4b5875' : n ? colors[Math.log2(n) - 1] : '#10224488',
-          n === -1 ? '✕' : n || '',
-          52,
-        );
+      base(s,s.goal,'灰色格不能移动');
+      const preview=drag && dist(drag.x,drag.y,drag.a,drag.b)>15
+        ? slide2048(s, dir(swipe(drag.x,drag.y,drag.a,drag.b))) : null;
+      forge.each((i,x,y)=>{
+        const n=s.board[i];
+        if(n)cube(x,y,132,n<0?'#53647e':colors[Math.log2(n)-1],n<0?'×':n,54);
+        else B(x-65,y-63,130,126,16,'#10224488');
+        if(preview && preview[i]>n && preview[i]>0)B(x-66,y-64,132,128,16,'#9affd437',mint,5);
       });
+      for(let i=0;i<4;i++){
+        const [x,y]=dirs[i];
+        if(slide2048(s,i).some((v,j)=>s.board[j]!==v))
+          T('→↓←↑'[i],x?360+x*322:614,360+y*319,31,mint);
+      }
     },
   });
+  const fragments=new WeakMap();
+  const fruitKinds=['melon','kiwi','orange','plum','peach','melon'];
   function cut(s, x, y, a = x, b = y) {
     s.trail.push({ x, y, t: s.t });
     for (let f of s.fruit) {
@@ -525,6 +609,12 @@
         } else {
           s.combo++;
           s.score += s.combo > 1 ? 2 : 1;
+          if(s.combo>1)fx(s,f.x,f.y-30,gold,'collect',s.combo+' 连切');
+          if(models()&&!motion.matches){
+            const list=fragments.get(s)||[];
+            if(list.length<16)list.push({...f,t:s.t,angle:Math.atan2(dy,dx)});
+            fragments.set(s,list);
+          }
         }
       }
     }
@@ -581,6 +671,12 @@
       base(s, s.goal + '　　♥ ' + s.hp);
       for (let a of s.fruit) {
         let { x, y, r, bomb } = a;
+        if(models()){
+          const kind=bomb?'bomb':fruitKinds[a.k];
+          if(bomb) O(x,y,r+5,'#ff432c66',coral,3);
+          render(models().fruit({kind,angle:s.t+a.k,r},false,motion.matches),x,y,r/.76);
+          continue;
+        }
         if (bomb) {
           L(x, y - r + 6, x + 14, y - r - 11, gold, 7);
           star(x + 15, y - r - 14, 12, coral);
@@ -590,6 +686,19 @@
           bead(x, y, r, colors[a.k]);
           E(x + 11, y - r, 14, 8, '#399743');
           if (a.k % 2) E(x + 3, y + 3, r * 0.61, r * 0.61, null, '#ffffff66', 3);
+        }
+      }
+      const list=fragments.get(s);
+      if(list)for(let i=list.length-1;i>=0;i--){
+        const f=list[i],age=s.t-f.t;
+        if(age>.71){list.splice(i,1);continue;}
+        for(const side of [-1,1]){
+          const x=f.x+f.vx*age-side*Math.sin(f.angle)*(15+103*age);
+          const y=f.y+age*(490*age-133)+side*Math.cos(f.angle)*(15+103*age);
+          transform(x,y,f.angle+side*age*1.4,1,()=>{
+            ctx().globalAlpha=Math.min(1,(.71-age)*4);
+            render(models().fruit({kind:fruitKinds[f.k],side,r:f.r,life:1.1-age},true),0,0,f.r/.76);
+          });
         }
       }
       s.trail.forEach((p, i) => {
@@ -602,6 +711,20 @@
   function dropX(s, x) {
     let r = radius(s.next);
     s.x = clamp(x, 81 + r, 639 - r);
+  }
+  function mergeTarget(s) {
+    let first=null,y=649-radius(s.next);
+    for(const ball of s.balls){
+      const dx=s.x-ball.x,r=radius(s.next)+ball.r;
+      if(Math.abs(dx)>=r)continue;
+      const top=ball.y-Math.sqrt(r*r-dx*dx);
+      if(top<y){first=ball;y=top;}
+    }
+    return {first,y,match:first?.k===s.next};
+  }
+  function plush(x,y,r,k,turn=0){
+    if(models())render(models().animal(k,turn),x,y,r*1.07);
+    else pet(x,y,r,colors[k],k);
   }
   function release(s) {
     if (s.cool > 0) return false;
@@ -643,7 +766,9 @@
     tap: dropX,
     move: dropX,
     up(s, x) {
-      dropX(s, x);
+      dropX(s,x);
+      const {first,match}=mergeTarget(s);
+      if(match && Math.abs(first.x-s.x)<13) dropX(s,first.x);
       release(s);
     },
     key(s, k) {
@@ -713,19 +838,40 @@
       T('同级相碰会升级', 360, 678, 24);
       B(73, 189, 574, 465, 29, '#10355280', '#b0eaff', 6);
       L(75, 176, 645, 176, coral, 5);
-      pet(565, 51, 30, colors[s.need], s.need);
-      if (s.cool <= 0) {
-        L(s.x, 140, s.x, 615, '#ffffff59', 3);
-        pet(s.x, 125, radius(s.next) * 0.8, colors[s.next], s.next);
+      plush(565,51,32,s.need);
+      if(s.cool<=0){
+        const {first,y,match}=mergeTarget(s),r=radius(s.next),color=match?mint:'#ffffff77';
+        for(let y1=149;y1<y-r;y1+=16)O(s.x,y1,3,color);
+        if(y>155)O(s.x,y,r,'#ffffff28',color,3);
+        if(match)O(first.x,first.y,first.r+5,'#79f6a64a',mint,5);
+        plush(s.x,125,r*.85,s.next);
       }
-      for (let a of s.balls) {
-        pet(a.x, a.y, a.r, colors[a.k], a.k);
-        T(a.k + 1, a.x, a.y + a.r * 0.64, a.r * 0.42, ink);
+      for(let a of s.balls){
+        const turn=motion.matches?0:Math.round(clamp(a.vx/41,-3,3));
+        plush(a.x,a.y,a.r,a.k,turn);
+        O(a.x,a.y+.72*a.r,a.r*.235,'#fff4cd');
+        T(a.k+1,a.x,a.y+.71*a.r,a.r*.37,ink);
       }
     },
   });
 
   const pond = (s) => grid(s.w, s.h, Math.floor(592 / Math.max(s.w, s.h)));
+  function shell(x,y,r,k){
+    const glyph='✦●▲♥◆☀✿★'[k];
+    if(!models())return bead(x,y,r,colors[k],glyph);
+    const model=Arcade3D.image('shell'+k,152,({ball})=>{
+      const color=parseInt(colors[k].slice(1),16);
+      for(let i=-3;i<=3;i++){
+        const a=i*.333;
+        ball(Math.sin(a)*.56,.39-Math.cos(a)*.56,0,.29,.65,.31,color,a);
+      }
+      ball(0,.19,.18,.58,.47,.26,color);
+      ball(0,.71,.03,.29,.146,.19,0xffefba);
+    },.12,0,.02);
+    render(model,x,y,r);
+    O(x,y+.05*r,.39*r,'#fff9da');
+    T(glyph,x,y+.05*r,r*.56,ink);
+  }
   function link(s, a, b) {
     let g = pond(s);
     let q = [[a, -1, []]],
@@ -768,7 +914,7 @@
     note(s, '海浪送来一对贝壳！');
   }
   add('petlink', {
-    guide: '选择一对相同图案，用不穿过其他贝壳、最多转两次弯的线连接。潮水会改变排列。',
+    guide: '从贝壳拖到同伴，或依次点两次。连线最多转两次弯，不能穿过其他贝壳。',
     hint(s) {
       const [i, j] = pair(s) || [];
       return (
@@ -813,9 +959,14 @@
         return;
       }
       s.path = path;
-      s.wait = 0.29;
+      s.wait = 0.23;
       s.sel = -1;
       fx(s, x, y);
+    },
+    up(s,x,y,a,b){
+      const g=pond(s);
+      if(s.sel<0 || g.hit(a,b)!==s.sel || g.hit(x,y)===s.sel || s.wait>0)return false;
+      return this.tap(s,x,y);
     },
     moving: (s) => s.wait > 0,
     step(s, d) {
@@ -828,7 +979,7 @@
       if (s.l > 1) pack(s);
       ensurePair(s);
     },
-    draw(s) {
+    draw(s,drag) {
       let g = pond(s);
       s.goal = '剩余 ' + s.board.filter((k) => k >= 0).length / 2 + ' 对';
       base(
@@ -842,10 +993,18 @@
           O(x, y, 3, '#b2f5ff59');
           return;
         }
-        if (s.sel === i) O(x, y, g.u * 0.52, white);
-        bead(x, y, g.u * 0.43, colors[k], '✦●▲♥◆☀✿★'[k]);
+        if(s.sel===i)O(x,y,g.u*.51,white);
+        if(s.sel>=0 && k===s.board[s.sel] && i!==s.sel && link(s,s.sel,i))
+          O(x,y,g.u*.47,'#a8fff337',mint,3);
+        shell(x,y,g.u*.49,k);
       });
-      if (s.path) s.path.slice(1).forEach((i, j) => L(...g.at(s.path[j]), ...g.at(i), mint, 7));
+      const hover=drag?g.hit(drag.x,drag.y):-1;
+      const preview=s.sel>=0 && hover!==s.sel && s.board[hover]===s.board[s.sel] && link(s,s.sel,hover);
+      const path=s.path || preview;
+      if(path)path.slice(1).forEach((i,j)=>{
+        L(...g.at(path[j]),...g.at(i),ink,11);
+        L(...g.at(path[j]),...g.at(i),mint,7);
+      });
     },
   });
   function runs(s) {
@@ -891,7 +1050,7 @@
   }
   function crush(s, hits) {
     s.hits = hits;
-    s.wait = 0.21;
+    s.wait = motion.matches ? .06 : .17;
     s.combo++;
     for (let i of hits) {
       s.frost[i] = Math.max(0, s.frost[i] - 1);
@@ -903,7 +1062,7 @@
     add(blast ? 'birdblast' : 'candyland', {
       guide: blast
         ? '按住拖过相同颜色的小鸟，横竖或斜向都行。连起至少三只后松开。长链还会击碎周围的冰。'
-        : '点相邻两颗糖果交换，横竖连成三颗或更多会消除。让每个带框格子里的糖果消除，打碎糖霜。',
+        : '拖动或依次点相邻糖果，连成三颗即可消除。优先消除白框里的糖果，打碎糖霜。',
       hint(s) {
         if (blast) return '连接五只以上可以破除周围的冰层。点洗牌可以更换排列。';
         let a = possible(s);
@@ -964,7 +1123,15 @@
           j = s.path.at(-1);
         if (i < 0 || s.board[i] !== s.board[j]) return false;
         if (i === s.path.at(-2)) s.path.pop();
-        else if (!s.path.includes(i) && dist(...g.at(i), ...g.at(j)) < 1.5 * g.u) s.path.push(i);
+        else if(!s.path.includes(i)){
+          // A fast swipe can skip pointer samples. Bridge only a continuous
+          // row, column or diagonal of matching, unvisited cells.
+          const dx=i%s.w-j%s.w,dy=Math.floor(i/s.w)-Math.floor(j/s.w);
+          if(dx&&dy&&Math.abs(dx)!==Math.abs(dy))return false;
+          const step=Math.sign(dx)+Math.sign(dy)*s.w;
+          const cells=range(Math.max(Math.abs(dx),Math.abs(dy)),n=>j+(n+1)*step);
+          if(cells.every(v=>s.board[v]===s.board[j]&&!s.path.includes(v)))s.path.push(...cells);
+        }
       },
       cancel(s) {
         s.path = [];
@@ -972,18 +1139,25 @@
       restore(s) {
         s.path = [];
       },
-      up(s) {
-        if (!blast || !s.path.length) return false;
-        let a = s.path;
+      up(s,x,y,a,b) {
+        if(!blast){
+          if(s.wait>0 || s.sel<0 || !Number.isFinite(a) || dist(x,y,a,b)<16)return false;
+          const g=pond(s);
+          if(g.hit(a,b)!==s.sel)return false;
+          const dest=g.next(s.sel,dir(swipe(x,y,a,b)));
+          return dest<0?false:this.tap(s,...g.at(dest));
+        }
+        if (!s.path.length) return false;
+        let matched = s.path;
         s.path = [];
-        if (a.length < 3) return;
+        if (matched.length < 3) return;
         s.left--;
         s.combo = 0;
-        if (a.length >= 5) {
+        if (matched.length >= 5) {
           let g = pond(s);
-          a = [...new Set(a.flatMap((i) => [i, ...range(4, (d) => g.next(i, d)).filter((j) => j >= 0)]))];
+          matched = [...new Set(matched.flatMap((i) => [i, ...range(4, (d) => g.next(i, d)).filter((j) => j >= 0)]))];
         }
-        crush(s, a);
+        crush(s, matched);
       },
       moving: (s) => s.wait > 0,
       step(s, d) {
@@ -1000,7 +1174,7 @@
         if (!s.left) lose(s, '先集中清除带白边的格子。');
         else if (!blast && !possible(s)) refill(s, false);
       },
-      draw(s) {
+      draw(s,drag) {
         const g = pond(s);
         s.goal = '冰层 ' + s.frost.reduce((a, b) => a + b) + '　 ·　 剩余 ' + s.left + ' 步';
         base(s, s.goal, blast ? '同色连线　 ·　 五只以上扩大范围' : '可交换上下、左右相邻的糖果');
@@ -1022,10 +1196,36 @@
             star(x, y, r);
             return;
           }
-          if (blast) pet(x, y, r * 0.78, colors[k], 3);
-          else bead(x, y, r * 0.78, colors[k], '♥✦●▲◆'[k]);
+          if(models()){
+            if(blast)render(models().songbird(k),x,y,r*.91);
+            else {
+              render(models().bonbon(k),x,y,r*.86);
+              for(const sign of [-1,1])eye(x+sign*r*.17,y,r*.078);
+            }
+          }else if (blast) pet(x,y,r*.78,colors[k],3);
+          else bead(x,y,r*.78,colors[k],'♥✦●▲◆'[k]);
         });
-        s.path.slice(1).forEach((i, j) => L(...g.at(s.path[j]), ...g.at(i), white, 7));
+        if(blast&&s.path.length){
+          const color=s.path.length>=5?gold:s.path.length>=3?mint:white;
+          s.path.slice(1).forEach((i,j)=>L(...g.at(s.path[j]),...g.at(i),color,7));
+          const [x,y]=g.at(s.path.at(-1));
+          O(x+g.u*.29,y-g.u*.29,19,color);
+          T(s.path.length,x+g.u*.29,y-g.u*.29,23,ink);
+        }
+        if(!blast&&s.sel>=0&&!(s.wait>0)){
+          const d=drag&&dist(drag.a,drag.b,drag.x,drag.y)>16?dir(swipe(drag.x,drag.y,drag.a,drag.b)):-1;
+          for(let k=0;k<4;k++){
+            const i=g.next(s.sel,k);
+            if(i<0 || (d>=0&&k!==d))continue;
+            const copy={...s,board:s.board.slice()};
+            swap(copy,s.sel,i);
+            const valid=runs(copy).length;
+            if(valid || d===k){
+              const [x,y]=g.at(i);
+              O(x,y,g.u*.438,'#fff6bf05',valid?mint:coral,5);
+            }
+          }
+        }
       },
     });
 })();

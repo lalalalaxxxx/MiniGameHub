@@ -85,6 +85,10 @@ let board = [];
 let bag = [];
 let active = null;
 let nextType = null;
+let exchanged = false;
+let combo = 0;
+const previewLabel=document.getElementById("preview-label");
+const reduceDropMotion=matchMedia("(prefers-reduced-motion: reduce)");
 let score = 0;
 let best = 0;
 let lines = 0;
@@ -174,6 +178,7 @@ function collides(piece, rotation = piece.rotation, x = piece.x, y = piece.y) {
 }
 
 function spawnPiece() {
+  exchanged=false;
   active = {
     type: nextType,
     rotation: 0,
@@ -192,7 +197,7 @@ function dropDelay() {
 }
 
 function visualX(now = performance.now()) {
-  if (!active || !active.slideStartedAt) return active?.x ?? 0;
+  if (reduceDropMotion.matches || !active || !active.slideStartedAt) return active?.x ?? 0;
   const progress = Math.min(1, (now - active.slideStartedAt) / 85);
   const eased = 1 - Math.pow(1 - progress, 3);
   return active.slideFromX + (active.x - active.slideFromX) * eased;
@@ -271,14 +276,16 @@ function clearLines() {
     cleared += 1;
     row += 1;
   }
-  if (!cleared) return;
+  if (!cleared) { combo=0; return; }
 
   const rewards = [0, 100, 300, 500, 800];
-  score += rewards[cleared] * level;
+  combo++;
+  score += (rewards[cleared]+(combo-1)*50) * level;
   lines += cleared;
   Stamps.earn(lines);
   level = Math.floor(lines / 10) + 1;
   hintEl.textContent = cleared === 4 ? "太厉害啦！一次消掉四行！" : `消掉 ${cleared} 行，继续加油！`;
+  if(combo>1)hintEl.textContent=combo+" 连消 · 奖励 "+(combo-1)*50*(Math.floor((lines-cleared)/10)+1)+" 分！";
   gameAudio.effect("clear");
 }
 
@@ -317,8 +324,9 @@ function setPaused(paused, message = "暂停中") {
   if (state === "over") return;
   if (paused) stopHold();
   state = paused ? "paused" : "playing";
+  drawNext();
   pauseBtn.textContent = paused ? "继续" : "暂停";
-  hintEl.textContent = paused ? message : "摇杆左右移动、下推慢降；右手旋转或落到底";
+  hintEl.textContent = paused ? message : "点方块旋转 · 下滑直落 · 点预览换块";
   if (!paused) {
     lastTime = performance.now();
     fallElapsed = 0;
@@ -340,6 +348,7 @@ function newGame() {
   bag = [];
   score = 0;
   lines = 0;
+  combo = 0;
   level = 1;
   state = "playing";
   nextType = takePiece();
@@ -347,7 +356,7 @@ function newGame() {
   lastTime = performance.now();
   pauseBtn.disabled = false;
   pauseBtn.textContent = "暂停";
-  hintEl.textContent = "摇杆左右移动、下推慢降；右手旋转或落到底";
+  hintEl.textContent = "点方块旋转 · 下滑直落 · 点预览换块";
   overlay.hidden = true;
   spawnPiece();
   updateInfo();
@@ -356,26 +365,10 @@ function newGame() {
 }
 
 function roundedCell(context, x, y, size, color, alpha = 1) {
-  const inset = Math.max(1.5, size * 0.09);
-  const left = x + inset;
-  const top = y + inset;
-  const width = size - inset * 2;
-  const radius = Math.min(size * 0.2, width / 2);
-  context.globalAlpha = alpha;
-  context.fillStyle = color;
-  context.beginPath();
-  context.moveTo(left + radius, top);
-  context.arcTo(left + width, top, left + width, top + width, radius);
-  context.arcTo(left + width, top + width, left, top + width, radius);
-  context.arcTo(left, top + width, left, top, radius);
-  context.arcTo(left, top, left + width, top, radius);
-  context.closePath();
-  context.fill();
-  context.fillStyle = "rgba(255,255,255,.34)";
-  context.beginPath();
-  context.arc(left + width * 0.3, top + width * 0.27, Math.max(1, width * 0.1), 0, Math.PI * 2);
-  context.fill();
-  context.globalAlpha = 1;
+  const brick=Arcade3D.block(parseInt(color.slice(1),16));
+  context.globalAlpha=alpha===1?1:.45;
+  context.drawImage(brick,x,y,size,size);
+  context.globalAlpha=1;
 }
 
 function drawBoard() {
@@ -388,7 +381,7 @@ function drawBoard() {
     const background = settledImage.getContext("2d");
     background.setTransform(boardCanvas.width / width, 0, 0, boardCanvas.height / height, 0, 0);
     for (let row = 0; row < ROWS; row += 1) for (let col = 0; col < COLS; col += 1) {
-      background.fillStyle = (row + col) % 2 ? "#fbf5ff" : "#fff9fc";
+      background.fillStyle = (row + col) % 2 ? "#293959" : "#243451";
       background.fillRect(col * boardCell, row * boardCell, boardCell + .5, boardCell + .5);
       const type = board[row][col];
       if (type) roundedCell(background, col * boardCell, row * boardCell, boardCell, COLORS[type]);
@@ -429,7 +422,31 @@ function drawBoard() {
   }
 }
 
+function exchange() {
+  if(state!=="playing"||exchanged)return;
+  const incoming={...active,type:nextType,rotation:0,slideStartedAt:0};
+  for(const dx of [0,-1,1,-2,2]) {
+    if(collides(incoming,0,active.x+dx,active.y))continue;
+    nextType=active.type;
+    active={...incoming,x:active.x+dx};
+    exchanged=true;
+    unlockAudio();gameAudio.effect("rotate");
+    drawNext();drawBoard();return;
+  }
+  hintEl.textContent="这里放不下下一块，先挪一挪";
+}
+nextCanvas.addEventListener("click",exchange);
+nextCanvas.addEventListener("keydown",e=>{
+  if([" ","Enter"].includes(e.key)) {
+    e.preventDefault();e.stopPropagation();
+    if(!e.repeat)exchange();
+  }
+});
+
 function drawNext() {
+  previewLabel.textContent=exchanged?"下一块":"点按换块";
+  nextCanvas.setAttribute("aria-label","下一块 "+nextType+(exchanged?"，已交换":"，点按或按 C 交换一次"));
+  nextCanvas.setAttribute("aria-disabled",String(exchanged||state!=="playing"));
   const cssSize = nextCanvas.clientWidth;
   if (!cssSize || !nextType) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -549,6 +566,7 @@ bindSwipe(boardCanvas, {
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
+  if (key === "c" && !event.repeat) {exchange();return;}
   const action = {
     arrowleft: "left",
     arrowright: "right",
@@ -641,7 +659,6 @@ function syncTouch() {
   touchControls?.setActions([
     { id: "rotate", label: "↻ 旋转", primary: true, disabled: state !== "playing" },
     { id: "drop", label: "⤓ 落到底", disabled: state !== "playing" },
-    { id: "pause", label: state === "paused" ? "继续" : "暂停" },
   ]);
 }
 if (window.createTouchControls) {
@@ -653,7 +670,6 @@ if (window.createTouchControls) {
       stickKeys = keys.slice();
     },
     onAction: (id, pressed, source) => {
-      if (id === "pause") { if (pressed) togglePause(); return; }
       holdAction(`touch:${source}`, id, pressed);
     },
   });

@@ -22,8 +22,8 @@
     "title": "萌兽叠叠岛",
     "blurb": "放下小动物，口袋里留一只，看看谁能合出狮子王。",
     "category": "合成",
-    "tags": ["叠叠乐", "大西瓜", "动物", "口袋", "合成"],
-    "cover": "games/critterdrop/cover.svg",
+    "tags": ["3D", "叠叠乐", "大西瓜", "动物", "口袋", "合成"],
+    "cover": "games/critterdrop/cover.webp",
     "entry": "games/critterdrop/index.html"
   },
   {
@@ -32,6 +32,7 @@
     "blurb": "摆好小围栏，堵住大灰狼的路，再带每只小羊安心回家。",
     "category": "解谜",
     "tags": [
+      "3D",
       "小羊",
       "大灰狼",
       "围栏",
@@ -39,7 +40,7 @@
       "护送",
       "路线"
     ],
-    "cover": "games/sheepguard/cover.svg",
+    "cover": "games/sheepguard/cover.webp",
     "entry": "games/sheepguard/index.html"
   },
   {
@@ -72,13 +73,14 @@
     "blurb": "转动银色镜子，把温柔的光送进每一个星星罐。",
     "category": "解谜",
     "tags": [
+      "3D",
       "观察",
       "光线",
       "空间思维",
       "镜子",
       "反射"
     ],
-    "cover": "games/mirrorlight/cover.svg",
+    "cover": "games/mirrorlight/cover.webp",
     "entry": "games/mirrorlight/index.html"
   },
   {
@@ -87,6 +89,7 @@
     "blurb": "点亮小萤火虫和它的邻居，让整片夜色闪起星光。",
     "category": "解谜",
     "tags": [
+      "3D",
       "逻辑",
       "规律",
       "观察",
@@ -94,7 +97,7 @@
       "点灯",
       "翻灯"
     ],
-    "cover": "games/firefly/cover.svg",
+    "cover": "games/firefly/cover.webp",
     "entry": "games/firefly/index.html"
   },
   {
@@ -103,13 +106,14 @@
     "blurb": "滑动小熊，把蜂蜜箱推到星星地垫，想好方向再出发。",
     "category": "解谜",
     "tags": [
+      "3D",
       "推箱子",
       "空间思维",
       "滑动",
       "Sokoban",
       "搬箱子"
     ],
-    "cover": "games/boxtrail/cover.svg",
+    "cover": "games/boxtrail/cover.webp",
     "entry": "games/boxtrail/index.html"
   },
   {
@@ -126,7 +130,7 @@
       "瓶子",
       "Water Sort"
     ],
-    "cover": "games/colorsort/cover.svg",
+    "cover": "games/colorsort/cover.webp",
     "entry": "games/colorsort/index.html"
   },
   {
@@ -140,7 +144,7 @@
       "星座",
       "连线"
     ],
-    "cover": "games/starpath/cover.svg",
+    "cover": "games/starpath/cover.webp",
     "entry": "games/starpath/index.html"
   },
   {
@@ -149,13 +153,14 @@
     "blurb": "切换冰火伙伴，跳过元素池，合作踩机关，一起走出森林神殿。",
     "category": "冒险",
     "tags": [
+      "3D",
       "双角色",
       "机关",
       "闯关",
       "冰火人",
       "森林冰火人"
     ],
-    "cover": "games/fireice/cover.svg",
+    "cover": "games/fireice/cover.webp",
     "entry": "games/fireice/index.html"
   },
   {
@@ -164,13 +169,14 @@
     "blurb": "用车框、轮子、引擎和火箭拼出小车，让真实重力检验你的设计。",
     "category": "益智",
     "tags": [
+      "3D",
       "拼装",
       "物理",
       "赛车",
       "捣蛋猪",
       "Bad Piggies"
     ],
-    "cover": "games/buildracer/cover.svg",
+    "cover": "games/buildracer/cover.webp",
     "entry": "games/buildracer/index.html"
   },
   {
@@ -179,12 +185,13 @@
     "blurb": "拖动派出蘑菇小队，抢占产兵小岛，升级据点并拦截对手。",
     "category": "策略",
     "tags": [
+      "3D",
       "策略",
       "占领",
       "即时",
       "蘑菇战争"
     ],
-    "cover": "games/mushroomwar/cover.svg",
+    "cover": "games/mushroomwar/cover.webp",
     "entry": "games/mushroomwar/index.html"
   },
   {
@@ -193,12 +200,13 @@
     "blurb": "沿着花园小径滚动的珠链，瞄准插珠，回缩连击！",
     "category": "消除",
     "tags": [
+      "3D",
       "祖玛",
       "瞄准",
       "连击",
       "Zuma"
     ],
-    "cover": "games/zumapath/cover.svg",
+    "cover": "games/zumapath/cover.webp",
     "entry": "games/zumapath/index.html"
   },
   {
@@ -207,12 +215,13 @@
     "blurb": "拉动弹弓，抛物线飞行，撞倒支柱解救小怪！",
     "category": "益智",
     "tags": [
+      "3D",
       "弹弓",
       "物理",
       "闯关",
       "愤怒的小鸟"
     ],
-    "cover": "games/slingblocks/cover.svg",
+    "cover": "games/slingblocks/cover.webp",
     "entry": "games/slingblocks/index.html"
   },
   {
@@ -221,12 +230,13 @@
     "blurb": "放下泡泡，躲到拐角后，连锁水花抓住捣蛋小怪！",
     "category": "策略",
     "tags": [
+      "3D",
       "泡泡堂",
       "迷宫",
       "策略",
       "炸弹人"
     ],
-    "cover": "games/bombergarden/cover.svg",
+    "cover": "games/bombergarden/cover.webp",
     "entry": "games/bombergarden/index.html"
   },
   {
@@ -235,12 +245,13 @@
     "blurb": "驾驶玩具坦克，打碎砖墙，挡住子弹保护星星基地！",
     "category": "射击",
     "tags": [
+      "3D",
       "坦克",
       "射击",
       "守基地",
       "坦克大战"
     ],
-    "cover": "games/tankguard/cover.svg",
+    "cover": "games/tankguard/cover.webp",
     "entry": "games/tankguard/index.html"
   },
   {
@@ -249,13 +260,14 @@
     "blurb": "三棵小草变灌木，连锁建起童话小镇。",
     "category": "策略",
     "tags": [
+      "3D",
       "合成",
       "空间规划",
       "策略",
       "三合镇",
       "Triple Town"
     ],
-    "cover": "games/tripletown/cover.svg",
+    "cover": "games/tripletown/cover.webp",
     "entry": "games/tripletown/index.html"
   },
   {
@@ -264,13 +276,14 @@
     "blurb": "挖出弯弯水道，让清水绕过岩石找到小鸭子。",
     "category": "益智",
     "tags": [
+      "3D",
       "物理",
       "画线",
       "解谜",
       "小鳄鱼爱洗澡",
       "引水"
     ],
-    "cover": "games/waterworks/cover.svg",
+    "cover": "games/waterworks/cover.webp",
     "entry": "games/waterworks/index.html"
   },
   {
@@ -279,13 +292,14 @@
     "blurb": "横车横着走，竖车竖着走，帮红色小车开出出口。",
     "category": "益智",
     "tags": [
+      "3D",
       "逻辑",
       "空间规划",
       "滑动",
       "华容道",
       "挪车"
     ],
-    "cover": "games/trafficpark/cover.svg",
+    "cover": "games/trafficpark/cover.webp",
     "entry": "games/trafficpark/index.html"
   },
   {
@@ -293,13 +307,14 @@
     "title": "萌宠泡泡龙",
     "blurb": "瞄准彩色泡泡，救出萌宠，体验整片掉落的连消",
     "tags": [
+      "3D",
       "泡泡龙",
       "射击",
       "宠物",
       "消除"
     ],
     "category": "消除",
-    "cover": "games/bubblepop/cover.svg",
+    "cover": "games/bubblepop/cover.webp",
     "entry": "games/bubblepop/index.html"
   },
   {
@@ -307,6 +322,7 @@
     "title": "弹球打砖块",
     "blurb": "发射一串弹球，反弹连击，打碎数字砖块",
     "tags": [
+      "3D",
       "弹球",
       "打砖块",
       "反弹",
@@ -314,7 +330,7 @@
       "反应"
     ],
     "category": "敏捷",
-    "cover": "games/brickball/cover.svg",
+    "cover": "games/brickball/cover.webp",
     "entry": "games/brickball/index.html"
   },
   {
@@ -322,13 +338,14 @@
     "title": "小小黄金矿工",
     "blurb": "看准时机放钩，抓金块、钻石和神秘宝箱",
     "tags": [
+      "3D",
       "黄金矿工",
       "抓取",
       "宝藏",
       "反应"
     ],
     "category": "休闲",
-    "cover": "games/goldminer/cover.svg",
+    "cover": "games/goldminer/cover.webp",
     "entry": "games/goldminer/index.html"
   },
   {
@@ -336,20 +353,22 @@
     "title": "糖果喂喂怪",
     "blurb": "划断绳子，借助泡泡和风，把糖果送进嘴里",
     "tags": [
+      "3D",
       "割绳子",
       "物理",
       "糖果",
       "解谜"
     ],
     "category": "益智",
-    "cover": "games/ropefeast/cover.svg",
+    "cover": "games/ropefeast/cover.webp",
     "entry": "games/ropefeast/index.html"
   },
   {
     "id": "snailquest",
     "title": "蜗牛机关冒险",
-    "blurb": "开桥、换门、乘升降台，陪小蜗牛走过 15 个机关关卡",
+    "blurb": "开桥、换门、乘升降台，陪小蜗牛走过 20 个机关关卡",
     "tags": [
+      "3D",
       "蜗牛",
       "鲍勃",
       "机关",
@@ -357,14 +376,15 @@
       "闯关"
     ],
     "category": "冒险",
-    "cover": "games/snailquest/cover.svg",
+    "cover": "games/snailquest/cover.webp",
     "entry": "games/snailquest/index.html"
   },
   {
     "id": "petlink",
     "title": "宠物连连看",
-    "blurb": "绕个弯找到好朋友，24 关宠物配对与移动挑战",
+    "blurb": "绕个弯找到好朋友，30 关宠物配对与移动挑战",
     "tags": [
+      "3D",
       "宠物",
       "连连看",
       "配对",
@@ -373,7 +393,7 @@
       "消除"
     ],
     "category": "消除",
-    "cover": "games/petlink/cover.svg",
+    "cover": "games/petlink/cover.webp",
     "entry": "games/petlink/index.html"
   },
   {
@@ -381,6 +401,7 @@
     "title": "小鸟爆破",
     "blurb": "自由拖鸟、追加合成与连锁爆破，还有顶部投鸟破冰",
     "tags": [
+      "3D",
       "小鸟",
       "爆破",
       "拖动",
@@ -390,14 +411,15 @@
       "狂热"
     ],
     "category": "消除",
-    "cover": "games/birdblast/cover.svg",
+    "cover": "games/birdblast/cover.webp",
     "entry": "games/birdblast/index.html"
   },
   {
     "id": "candyland",
     "title": "糖果乐园",
-    "blurb": "条纹、包装和彩色炸弹，24 关连锁甜蜜挑战",
+    "blurb": "条纹、包装和彩色炸弹，30 关连锁甜蜜挑战",
     "tags": [
+      "3D",
       "糖果",
       "三消",
       "Candy Crush",
@@ -406,7 +428,7 @@
       "连锁"
     ],
     "category": "消除",
-    "cover": "games/candyland/cover.svg",
+    "cover": "games/candyland/cover.webp",
     "entry": "games/candyland/index.html"
   },
   {
@@ -414,6 +436,7 @@
     "title": "玩具城堡塔防",
     "blurb": "搭配箭塔、泡泡与冰雪，守住波次突袭",
     "tags": [
+      "3D",
       "塔防",
       "城堡",
       "建造",
@@ -421,7 +444,7 @@
       "二年级"
     ],
     "category": "塔防",
-    "cover": "games/toydefense/cover.svg",
+    "cover": "games/toydefense/cover.webp",
     "entry": "games/toydefense/index.html"
   },
   {
@@ -429,13 +452,14 @@
     "title": "小熊冰淇淋店",
     "blurb": "招待小熊顾客，自由搭配冰淇淋作品",
     "tags": [
+      "3D",
       "冰淇淋",
       "经营",
       "厨房",
       "自由创作"
     ],
     "category": "休闲",
-    "cover": "games/icecream/cover.svg",
+    "cover": "games/icecream/cover.webp",
     "entry": "games/icecream/index.html"
   },
   {
@@ -443,13 +467,14 @@
     "title": "我的水族馆",
     "blurb": "邀请小鱼，喂食、布置安静的水底世界",
     "tags": [
+      "3D",
       "鱼",
       "放置",
       "水族馆",
       "装饰"
     ],
     "category": "休闲",
-    "cover": "games/aquarium/cover.svg",
+    "cover": "games/aquarium/cover.webp",
     "entry": "games/aquarium/index.html"
   },
   {
@@ -458,13 +483,14 @@
     "blurb": "手指划过水果，连切加分，还有无炸弹模式",
     "category": "动作",
     "tags": [
+      "3D",
       "切西瓜",
       "水果忍者",
       "切水果",
       "多指",
       "滑动"
     ],
-    "cover": "games/fruitcut/cover.svg",
+    "cover": "games/fruitcut/cover.webp",
     "entry": "games/fruitcut/index.html"
   },
   {
@@ -591,7 +617,7 @@
   {
     "id": "sudoku",
     "title": "小小数独",
-    "blurb": "从 4×4 开始，和数字一起练习观察与推理",
+    "blurb": "从 4×4 到 8×8，用行、列和小宫的线索填数字",
     "category": "益智",
     "tags": [
       "单人",
@@ -618,10 +644,11 @@
     "blurb": "吃到果子就会变长，别咬到自己",
     "category": "经典",
     "tags": [
+      "3D",
       "单人",
       "触摸"
     ],
-    "cover": "games/snake/cover.svg",
+    "cover": "games/snake/cover.webp",
     "entry": "games/snake/index.html"
   },
   {
@@ -633,7 +660,7 @@
       "单人",
       "滑动"
     ],
-    "cover": "games/2048/cover.svg",
+    "cover": "games/2048/cover.webp",
     "entry": "games/2048/index.html"
   },
   {
@@ -642,10 +669,11 @@
     "blurb": "旋转彩色方块，拼满一整行",
     "category": "经典",
     "tags": [
+      "3D",
       "单人",
       "触摸"
     ],
-    "cover": "games/tetris/cover.svg",
+    "cover": "games/tetris/cover.webp",
     "entry": "games/tetris/index.html"
   },
   {
@@ -654,10 +682,11 @@
     "blurb": "驾驶小飞船，发射星星保卫天空",
     "category": "动作",
     "tags": [
+      "3D",
       "单人",
       "触摸"
     ],
-    "cover": "games/shooter/cover.svg",
+    "cover": "games/shooter/cover.webp",
     "entry": "games/shooter/index.html"
   },
   {
@@ -702,10 +731,11 @@
     "blurb": "排好前进和转弯指令，带小兔回家",
     "category": "益智",
     "tags": [
+      "3D",
       "单人",
       "触摸"
     ],
-    "cover": "games/robot/cover.svg",
+    "cover": "games/robot/cover.webp",
     "entry": "games/robot/index.html"
   },
   {
@@ -726,10 +756,11 @@
     "blurb": "铺好桥面、加上桥墩，让小车过河",
     "category": "益智",
     "tags": [
+      "3D",
       "单人",
       "触摸"
     ],
-    "cover": "games/bridge/cover.svg",
+    "cover": "games/bridge/cover.webp",
     "entry": "games/bridge/index.html"
   },
   {
@@ -747,12 +778,13 @@
   {
     "id": "cushion",
     "title": "薄荷台球厅",
-    "blurb": "点桌面控制白球的方向和力度，把彩球撞进角袋，白球别落袋",
+    "blurb": "按住桌面瞄准，松手把彩球撞进角袋",
     "category": "体育",
     "tags": [
       "台球",
       "新游",
-      "游园会"
+      "游园会",
+      "3D"
     ],
     "collection": "fair",
     "cover": "games/cushion/cover.webp",
@@ -761,12 +793,13 @@
   {
     "id": "twinhike",
     "title": "双峰回家路",
-    "blurb": "点方向键，两只小兔左右相反、上下相同",
+    "blurb": "滑动棋盘，两只小兔左右相反、上下相同",
     "category": "冒险",
     "tags": [
       "双人迷宫",
       "新游",
-      "游园会"
+      "游园会",
+      "3D"
     ],
     "collection": "fair",
     "cover": "games/twinhike/cover.webp",
@@ -775,12 +808,13 @@
   {
     "id": "den",
     "title": "小兽夺旗",
-    "blurb": "选蓝方再走一格",
+    "blurb": "拖动蓝色小兽，保护自己的旗子、夺取红旗",
     "category": "棋牌",
     "tags": [
       "斗兽棋",
       "新游",
-      "游园会"
+      "游园会",
+      "3D"
     ],
     "collection": "fair",
     "cover": "games/den/cover.webp",
@@ -789,12 +823,13 @@
   {
     "id": "fourfall",
     "title": "云朵四连棋",
-    "blurb": "点一列放下粉色棋子",
+    "blurb": "按住预览，松手落下粉色棋子",
     "category": "棋牌",
     "tags": [
       "四子棋",
       "新游",
-      "游园会"
+      "游园会",
+      "3D"
     ],
     "collection": "fair",
     "cover": "games/fourfall/cover.webp",
@@ -803,12 +838,13 @@
   {
     "id": "leapfrog",
     "title": "荷塘跳跳棋",
-    "blurb": "选青蛙，横竖跳过一只同伴到空位，被跳过的会离开",
+    "blurb": "拖动青蛙，横竖跳过一只同伴到空位，被跳过的会离开",
     "category": "棋牌",
     "tags": [
       "跳棋",
       "新游",
-      "游园会"
+      "游园会",
+      "3D"
     ],
     "collection": "fair",
     "cover": "games/leapfrog/cover.webp",
@@ -822,7 +858,8 @@
     "tags": [
       "生存",
       "新游",
-      "游园会"
+      "游园会",
+      "3D"
     ],
     "collection": "fair",
     "cover": "games/campfire/cover.webp",
@@ -836,7 +873,8 @@
     "tags": [
       "大鱼吃小鱼",
       "新游",
-      "游园会"
+      "游园会",
+      "3D"
     ],
     "collection": "fair",
     "cover": "games/minnows/cover.webp",
@@ -850,7 +888,8 @@
     "tags": [
       "旅馆",
       "新游",
-      "游园会"
+      "游园会",
+      "3D"
     ],
     "collection": "fair",
     "cover": "games/mooninn/cover.webp",

@@ -4,7 +4,7 @@
   let state=E.create(),sound=true,bests={relax:0,challenge:0},particles=[],halves=[],labels=[],pointers=new Map(),last=0,toastTime=0,pending=null;
   let view={scale:1,x:0,y:0,width:900,height:650};
   let frameId=0,background=null,shownTime=-1,toastVisible=false;
-  const fruitImages=new Map(),timeEl=$('time'),toastEl=$('toast');
+  const timeEl=$('time'),toastEl=$('toast'),calm=matchMedia('(prefers-reduced-motion: reduce)');
   function syncAnimation(){
     const active=state.status==='playing'&&!document.hidden;
     if(active&&!frameId)frameId=requestAnimationFrame(frame);
@@ -19,10 +19,11 @@
   function sync(){
     $('score').textContent=state.score;updateTime();$('best').textContent=bests[state.mode];
     $('stat-label').firstChild.textContent=state.mode==='challenge'?'炸弹碰撞':'切中水果';$('stat').textContent=state.mode==='challenge'?`${state.bombs} / 3`:state.cut;
-    $('pause').disabled=!['playing','paused'].includes(state.status);$('pause').textContent=state.status==='paused'?'继续':'暂停';$('restart').textContent=state.status==='ready'?'开始游戏':'重新开始';
+    $('pause').disabled=!['playing','paused'].includes(state.status);$('pause').style.visibility=state.status==='playing'?'visible':'hidden';$('pause').textContent=state.status==='paused'?'继续':'暂停';$('restart').textContent=state.status==='ready'?'开始游戏':'重新开始';
     document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode)));
     $('overlay').hidden=state.status==='playing';
-    if(state.status==='ready'){$('overlay-title').textContent='手指就是小小刀光';$('overlay-text').textContent=state.mode==='relax'?'按住并划过水果。每个水果 10 分，一划连切的后续水果各多得 5 分。60 秒开心切，没有炸弹，漏掉不扣分。':'60 秒挑战：水果 10 分，连续切中有奖励。黑色炸弹不能切！碰到一次扣 20 分，碰到三次结束。漏掉水果不扣分。';$('play').textContent='开始切水果';}
+    document.querySelector('header span').textContent=state.mode==='relax'?'开心切 · 无炸弹':'经典挑战 · 小心炸弹';
+    if(state.status==='ready'){$('overlay-title').textContent='连切水果雨';$('overlay-text').textContent=state.mode==='relax'?'用手指划开水果，连切 3 个就有一场水果雨。60 秒内放心切，没有炸弹。':'连切 3 个会有水果雨。避开黑色炸弹，每碰一次扣 20 分，三次就结束。';$('play').textContent='开始切水果';}
     if(state.status==='paused'){$('overlay-title').textContent='果园休息一下';$('overlay-text').textContent='时间已经暂停。准备好了，再来切水果吧！';$('play').textContent='继续游戏';}
     if(state.status==='over'){$('overlay-title').textContent=state.bombs>=3?'下次小心黑色炸弹':'果汁大丰收！';$('overlay-text').textContent=`本局 ${state.score} 分，切开 ${state.cut} 个水果，最高一划连切 ${state.bestCombo} 个。${state.mode==='challenge'?'也可以试试无炸弹的开心切。':'休息一下，下次再来玩。'}`;$('play').textContent='再切一局';}
     syncAnimation();
@@ -56,12 +57,12 @@
   function release(event){pointers.delete(event.pointerId);}
   for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,release);
   function burst(f,to,from){
-    const bomb=f.kind==='bomb',color=bomb?'#f5c669':f.kind==='melon'?'#f45d6c':f.kind==='orange'?'#ffc567':f.kind==='kiwi'?'#b9e96b':'#ffa8a1';
-    for(let i=0;i<14;i++){const a=Math.random()*Math.PI*2,v=90+Math.random()*230;particles.push({x:f.x,y:f.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,r:3+Math.random()*6,life:.6+Math.random()*.3,color});}
+    const bomb=f.kind==='bomb',color=bomb?'#f5c669':f.kind==='melon'?'#f45d6c':f.kind==='orange'?'#ffc567':f.kind==='kiwi'?'#b9e96b':f.kind==='plum'?'#ce93ff':'#ffa8a1';
+    for(let i=0;i<(calm.matches?3:14);i++){const a=Math.random()*Math.PI*2,v=90+Math.random()*230;particles.push({x:f.x,y:f.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,r:3+Math.random()*6,life:.6+Math.random()*.3,color});}
     if(!bomb){const angle=Math.atan2(to.y-from.y,to.x-from.x);for(const sign of [-1,1])halves.push({...f,x:f.x+Math.cos(angle+Math.PI/2)*sign*8,y:f.y+Math.sin(angle+Math.PI/2)*sign*8,vx:f.vx+Math.cos(angle+Math.PI/2)*sign*100,vy:f.vy*.25-70,angle:angle,spin:sign*1.7,side:sign,life:1.1});}
     labels.push({x:f.x,y:f.y,text:bomb?'−20':f.combo>1?`连切 ${f.combo}！ +15`:'+10',color,life:.8});
     if(bomb){$('toast').textContent='小心炸弹！−20 分';toastTime=1.1;audio.effect('crash',{volume:.24});}
-    else{Stamps.earn(f.combo);audio.effect('collect',{rate:.9+Math.min(f.combo,5)*.08,volume:.22});if(f.combo>1){$('toast').textContent=`一划连切 ${f.combo} 个！`;toastTime=.8;}}
+    else{Stamps.earn(f.combo);audio.effect('collect',{rate:.9+Math.min(f.combo,5)*.08,volume:.22});if(f.combo>1){$('toast').textContent=state.fan?'三连切 · 下一轮水果雨！':`一划连切 ${f.combo} 个！`;toastTime=.8;}}
     if(particles.length>240)particles.splice(0,particles.length-240);if(halves.length>40)halves.splice(0,halves.length-40);if(labels.length>16)labels.splice(0,labels.length-16);
     updateToast();
   }
@@ -74,43 +75,33 @@
   }
   new ResizeObserver(resize).observe(canvas);
   function fruit(f,half=false){
-    // Three nearby radii cover launched fruit while keeping the texture cache bounded.
-    const radius=f.kind==='bomb'?33:f.r>55?Math.round(f.r):Math.round(f.r/5)*5;
-    const key=`${f.kind}:${half?f.side:0}:${radius}`;
-    let sprite=fruitImages.get(key);
-    if(!sprite){
-      const extent=radius+28,image=document.createElement('canvas');image.width=image.height=extent*4;
-      const buffer=image.getContext('2d');buffer.scale(2,2);
-      paintFruit(buffer,{...f,x:extent,y:extent,angle:0,r:radius},half);
-      sprite={image,extent};fruitImages.set(key,sprite);
-    }
-    const extent=sprite.extent*f.r/radius;
-    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);ctx.drawImage(sprite.image,-extent,-extent,extent*2,extent*2);ctx.restore();
-  }
-  function paintFruit(ctx,f,half=false){
-    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);const r=f.r;
-    if(half){ctx.beginPath();ctx.rect(-r-4,f.side<0?-r-4:0,2*r+8,r+4);ctx.clip();}
-    ctx.shadowColor='#041f2780';ctx.shadowBlur=10;ctx.shadowOffsetY=8;
-    ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=f.kind==='melon'?'#5ba946':f.kind==='orange'?'#efa83d':f.kind==='kiwi'?'#a4b852':f.kind==='bomb'?'#29333b':'#f09489';ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-    if(f.kind==='melon'){
-      if(half){ctx.beginPath();ctx.arc(0,0,r-5,0,Math.PI*2);ctx.fillStyle='#e3ebad';ctx.fill();ctx.beginPath();ctx.arc(0,0,r-10,0,Math.PI*2);ctx.fillStyle='#ef6570';ctx.fill();for(let i=0;i<9;i++){const a=i*2.4;ctx.save();ctx.translate(Math.cos(a)*(r-17)*.7,Math.sin(a)*(r-17)*.7);ctx.rotate(a);ctx.fillStyle='#452f37';ctx.beginPath();ctx.ellipse(0,0,2.4,4,0,0,7);ctx.fill();ctx.restore();}}
-      else{ctx.save();ctx.beginPath();ctx.arc(0,0,r-1,0,7);ctx.clip();ctx.strokeStyle='#297f48';ctx.lineWidth=8;for(let x=-r;x<=r;x+=22){ctx.beginPath();ctx.moveTo(x,-r);ctx.bezierCurveTo(x+20,-r/3,x-20,r/3,x,r);ctx.stroke();}ctx.restore();}
-    }else if(f.kind==='bomb'){ctx.lineWidth=6;ctx.strokeStyle='#b9a477';ctx.beginPath();ctx.moveTo(0,-r);ctx.quadraticCurveTo(12,-r-24,25,-r-10);ctx.stroke();ctx.fillStyle='#f5c567';ctx.beginPath();ctx.arc(25,-r-10,5,0,7);ctx.fill();ctx.strokeStyle='#f4cf93';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-10,-10);ctx.lineTo(10,10);ctx.moveTo(10,-10);ctx.lineTo(-10,10);ctx.stroke();}
-    else if(half){ctx.strokeStyle='#fff4c7';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,r-7,0,7);ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*(r-10),Math.sin(a)*(r-10));ctx.stroke();}ctx.fillStyle=f.kind==='kiwi'?'#f3edbf':'#fff0c3';ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill();}
-    else{ctx.fillStyle='#458c53';ctx.beginPath();ctx.ellipse(7,-r+3,14,6,-.5,0,7);ctx.fill();}
-    if(!half){ctx.fillStyle='#ffffff2b';ctx.beginPath();ctx.ellipse(-r*.3,-r*.4,r*.28,r*.12,-.6,0,7);ctx.fill();}ctx.restore();
+    const shape=ArcadeModels.fruit(f,half,calm.matches);
+    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);
+    Arcade3D.paint(ctx,shape,0,0,f.r/.76);
+    ctx.restore();
   }
   function draw(){
     if(!background){
       background=document.createElement('canvas');background.width=canvas.width;background.height=canvas.height;
       const buffer=background.getContext('2d');buffer.scale(view.dpr,view.dpr);
       const bg=buffer.createRadialGradient(view.width*.5,view.height*.35,10,view.width*.5,view.height*.4,view.width*.7);bg.addColorStop(0,'#286354');bg.addColorStop(1,'#102f33');buffer.fillStyle=bg;buffer.fillRect(0,0,view.width,view.height);
-      buffer.strokeStyle='#b1d3940a';buffer.lineWidth=1;for(let y=0;y<view.height;y+=55){buffer.beginPath();buffer.moveTo(0,y);buffer.lineTo(view.width,y);buffer.stroke();}
+      const w=view.width,h=view.height;
+      for(let i=0;i<10;i++) {
+        const x=i*w/10;
+        buffer.fillStyle=i%2?'#06242b18':'#add49a0a';
+        buffer.fillRect(x,0,w/10,h);
+        buffer.fillStyle='#08181933';buffer.fillRect(x,0,1.5,h);
+      }
+      for(const side of [-1,1])for(let i=0;i<11;i++) {
+        const x=side===1?w:0, y=(i<6?h:0)+(i<6?-1:1)*(i%6)*h*.049;
+        buffer.fillStyle=['#4fa66b38','#477f5255','#70cb8a29'][i%3];
+        buffer.beginPath();buffer.ellipse(x,y,w*.092,h*.038,(i<6?1:-1)*side*(.1+i%4*.19),0,7);buffer.fill();
+      }
     }
     ctx.setTransform(view.dpr,0,0,view.dpr,0,0);ctx.drawImage(background,0,0,view.width,view.height);
     ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.scale,view.scale);
     ctx.strokeStyle='#aec99113';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(450,610,320,50,0,0,7);ctx.stroke();
-    if(state.status==='ready'){fruit({x:310,y:365,r:90,kind:'melon',angle:-.3});fruit({x:620,y:300,r:62,kind:'orange',angle:.2});fruit({x:540,y:470,r:52,kind:'kiwi',angle:-.5});}
+    if(state.status==='ready'){fruit({x:100,y:245,r:90,kind:'melon',angle:-.3});fruit({x:804,y:378,r:78,kind:'orange',angle:.2});fruit({x:760,y:125,r:52,kind:'kiwi',angle:-.5});}
     for(const f of halves){ctx.globalAlpha=Math.min(1,f.life*2);fruit(f,true);}ctx.globalAlpha=1;
     for(const f of state.fruits)fruit(f);
     for(const p of particles){ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}ctx.globalAlpha=1;
@@ -132,5 +123,11 @@
   }
   // Read-only diagnostics also help verify touch geometry without changing gameplay.
   window.FruitCut={snapshot:()=>JSON.parse(JSON.stringify({...state,view,pointers:pointers.size}))};
+  const badge=document.createElement("canvas");
+  badge.width=badge.height=140;
+  const face=badge.getContext("2d");
+  // Use the same mesh as in play for the start screen.
+  const melon=ArcadeModels.fruit({kind:"melon",r:59,angle:-.44},false,calm.matches,140);
+  face.drawImage(melon,0,0);document.querySelector(".melon-badge").replaceChildren(badge);
   resize();sync();
 })();

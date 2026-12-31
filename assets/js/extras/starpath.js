@@ -4,6 +4,10 @@
   const ring=n=>Array.from({length:n},(_,i)=>[360+Math.cos(i*TAU/n-Math.PI/2)*230,400+Math.sin(i*TAU/n-Math.PI/2)*230]);
   const petals=n=>({nodes:[...ring(n),[360,400]],edges:Array.from({length:n/2},(_,i)=>[[n,2*i],[2*i,2*i+1],[2*i+1,n]]).flat()});
   const wheel=full=>({nodes:[...ring(8),[360,400]],edges:[...Array.from({length:8},(_,i)=>[i,(i+1)%8]),...(full?[0,1,2,3,4,5,6,7]:[0,2,4,6]).map(i=>[8,i]),...(full?[[0,2],[1,3],[4,6],[5,7]]:[[0,2],[4,6]])]});
+  // Outer circuit plus one cycle for each step length. Every star has even degree.
+  function orbit(name,n,steps){
+    return {name,nodes:ring(n),edges:steps.flatMap(k=>Array.from({length:n},(_,i)=>[i,(i+k)%n]))};
+  }
   const GRAPHS=[
     {name:'星星散步',nodes:[[140,240],[300,310],[460,440],[580,600]],edges:[[0,1],[1,2],[2,3]]},
     {name:'三角帆船',nodes:[[360,200],[160,580],[560,580]],edges:[[0,1],[1,2],[2,0]]},
@@ -24,7 +28,12 @@
     {name:'蓝鲸座',nodes:[...ring(9),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,0],[0,2],[2,4],[4,6],[6,8],[8,1],[1,3],[3,5],[5,7],[7,0],[0,9],[9,4]]},
     {name:'十角雪花',nodes:[...ring(10),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,0],[0,10],[10,5],[5,3],[3,10],[10,8],[8,0],[2,4],[4,6],[6,10],[10,1]]},
     {name:'天文台',nodes:[...ring(9),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,0],[0,3],[3,6],[6,0],[1,4],[4,7],[7,1],[2,5],[5,8],[8,2],[1,9],[9,6]]},
-    {name:'星光派对',nodes:[...ring(10),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,0],[0,2],[2,4],[4,6],[6,8],[8,0],[1,3],[3,5],[5,7],[7,9],[9,1],[0,10],[10,5],[5,8],[8,10],[10,3],[3,0]]}
+    {name:'星光派对',nodes:[...ring(10),[360,400]],edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,0],[0,2],[2,4],[4,6],[6,8],[8,0],[1,3],[3,5],[5,7],[7,9],[9,1],[0,10],[10,5],[5,8],[8,10],[10,3],[3,0]]},
+    orbit('银色齿轮',9,[1,2,3]),
+    orbit('弦月风铃',10,[1,3,4]),
+    orbit('双重星冠',11,[1,3,4]),
+    orbit('紫晶棱镜',11,[1,2,3]),
+    orbit('十二点星光',12,[1,2,3])
   ];
   const gestures=new WeakMap(),anims=new WeakMap();
   const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a;
@@ -71,12 +80,34 @@
   function needsFrame(s){return anims.has(s);}
   function round(c,x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();}
   function star(c,x,y,r,color){c.fillStyle=color;c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,d=i%2?r*.45:r;i?c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d):c.moveTo(x+Math.cos(a)*d,y+Math.sin(a)*d);}c.closePath();c.fill();}
-  function background(c,level){const g=c.createLinearGradient(0,0,720,800);g.addColorStop(0,'#1c294e');g.addColorStop(.6,'#384368');g.addColorStop(1,'#665176');c.fillStyle=g;c.fillRect(0,0,720,800);for(let i=0;i<65;i++){c.fillStyle=i%4?'#f4e3cb45':'#fff5d78c';const x=(i*137+49)%700+10,y=(i*179+11)%780+10;c.beginPath();c.arc(x,y,i%5===0?2:1,0,TAU);c.fill();}round(c,30,26,660,98,25,'#ffffff12');c.fillStyle='#fff3c3';c.font='bold 28px sans-serif';c.textAlign='left';c.fillText(GRAPHS[level].name,55,68);c.font='18px sans-serif';c.fillStyle='#c3d2ed';c.fillText('一笔走过每条星光路，让整个星座亮起来',55,103);c.lineWidth=4;c.strokeStyle='#c1cce34f';c.lineCap='round';c.setLineDash([8,12]);for(const[a,b]of GRAPHS[level].edges){const u=GRAPHS[level].nodes[a],v=GRAPHS[level].nodes[b];c.beginPath();c.moveTo(...u);c.lineTo(...v);c.stroke();}c.setLineDash([]);c.fillStyle='#d5d9eb';c.font='18px sans-serif';c.textAlign='center';c.fillText('逐颗点星星，或一笔拖动 · 交叉处不算节点',360,760);}
+  function background(c,level){const g=c.createLinearGradient(0,0,720,800);g.addColorStop(0,'#1c294e');g.addColorStop(.6,'#384368');g.addColorStop(1,'#665176');c.fillStyle=g;c.fillRect(0,0,720,800);if(root.Extra3D){
+      for(let i=0;i<15;i++){
+        const x=(i*131+level*73)%700,y=(i*71+level*121)%800;
+        const mist=c.createRadialGradient(x,y,15,x,y,193);
+        mist.addColorStop(0,['#8542cd82','#507dea83','#1599c77a'][i%3]);mist.addColorStop(1,'#5652ab00');
+        c.fillStyle=mist;c.fillRect(x-200,y-200,400,400);
+      }
+      for(let i=0;i<14;i++)star(c,38+i*151%666,37+i*77%733,4+i%6,'#f6f4ff70');
+    }
+    for(let i=0;i<65;i++){c.fillStyle=i%4?'#f4e3cb45':'#fff5d78c';const x=(i*137+49)%700+10,y=(i*179+11)%780+10;c.beginPath();c.arc(x,y,i%5===0?2:1,0,TAU);c.fill();}round(c,30,26,660,98,25,'#ffffff12');c.fillStyle='#fff3c3';c.font='bold 28px sans-serif';c.textAlign='left';c.fillText(GRAPHS[level].name,55,68);c.font='18px sans-serif';c.fillStyle='#c3d2ed';c.fillText('一笔走过每条星光路，让整个星座亮起来',55,103);c.lineWidth=4;c.strokeStyle='#c1cce34f';c.lineCap='round';c.setLineDash([8,12]);for(const[a,b]of GRAPHS[level].edges){const u=GRAPHS[level].nodes[a],v=GRAPHS[level].nodes[b];c.beginPath();c.moveTo(...u);c.lineTo(...v);c.stroke();}c.setLineDash([]);c.fillStyle='#d5d9eb';c.font='18px sans-serif';c.textAlign='center';c.fillText('绿圈指向可走的星星，金线只能走一次',360,760);}
   function draw(c,s,view={}){
     if(!root.ExtraRender?.layer(c,ID+':'+s.level,q=>background(q,s.level)))background(c,s.level);const g=GRAPHS[s.level],gesture=gestures.get(s),path=gesture?.path||s.path,a=anims.get(s);if(a&&s.phase==='won'){a.age=Math.min(.5,a.age+(view.dt||0));if(a.age>=.48||view.reduced)anims.delete(s);}const last=path[path.length-1],lit=new Set(path),shownEdges=used(path);
     c.lineCap='round';c.lineJoin='round';for(const[u,v]of g.edges){if(!shownEdges.has(edgeKey(u,v)))continue;const p=g.nodes[u],q=g.nodes[v];c.strokeStyle='#efd08a20';c.lineWidth=16;c.beginPath();c.moveTo(...p);c.lineTo(...q);c.stroke();c.strokeStyle='#f9d58b';c.lineWidth=5;c.stroke();}
     if(a&&!view.reduced&&!a.back&&a.from!==a.to){const u=g.nodes[a.from],v=g.nodes[a.to],f=Math.min(1,a.age/.32),x=u[0]+(v[0]-u[0])*f,y=u[1]+(v[1]-u[1])*f;c.fillStyle='#fff6ce';c.beginPath();c.arc(x,y,7,0,TAU);c.fill();for(let i=1;i<=3;i++){const t=Math.max(0,f-i*.07);c.fillStyle='#ffe8aa'+['','aa','66','33'][i];c.beginPath();c.arc(u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,5-i,0,TAU);c.fill();}}
-    g.nodes.forEach(([x,y],i)=>{const active=i===last,on=lit.has(i),pulse=!view.reduced&&a?.to===i?Math.sin(Math.min(1,a.age/.35)*Math.PI)*5:0;c.fillStyle=active?'#ffdf8c25':on?'#f6dda41c':'#afc4df12';c.beginPath();c.arc(x,y,45+pulse,0,TAU);c.fill();c.strokeStyle=active?'#ffe69b':on?'#d1ba89':'#8193b4';c.lineWidth=active?3:2;c.beginPath();c.arc(x,y,34+pulse,0,TAU);c.stroke();star(c,x,y,active?24:20,on?'#ffe49e':'#b1c0db');c.fillStyle=active?'#ffe9a5':'#c4cee3';c.font='bold 15px sans-serif';c.textAlign='center';c.fillText(active?'当前':String(i+1),x,y+59);});
+    // Only show legal, unused paths from the current star. Mark the two
+    // possible starting points on open Euler trails without solving the route.
+    const choices=new Set();
+    if(last==null){
+      const degrees=g.nodes.map(()=>0);for(const [u,v] of g.edges){degrees[u]++;degrees[v]++;}
+      degrees.forEach((d,i)=>{if(d%2)choices.add(i);});
+    }else for(const [u,v]of g.edges)if((u===last||v===last)&&!shownEdges.has(edgeKey(u,v)))choices.add(u===last?v:u);
+    for(const i of choices){
+      const [x,y]=g.nodes[i];c.strokeStyle='#72ffdc';c.lineWidth=4;c.beginPath();c.arc(x,y,39,0,TAU);c.stroke();
+      if(last!=null){
+        c.lineWidth=3;c.setLineDash([6,10]);c.beginPath();c.moveTo(...g.nodes[last]);c.lineTo(x,y);c.stroke();c.setLineDash([]);
+      }
+    }
+    g.nodes.forEach(([x,y],i)=>{const active=i===last,on=lit.has(i),pulse=!view.reduced&&a?.to===i?Math.sin(Math.min(1,a.age/.35)*Math.PI)*5:0;c.fillStyle=active?'#996339':on?'#614d79':'#20335b';c.beginPath();c.arc(x,y,45+pulse,0,TAU);c.fill();c.strokeStyle=active?'#ffe69b':on?'#d1ba89':'#8193b4';c.lineWidth=active?3:2;c.beginPath();c.arc(x,y,34+pulse,0,TAU);c.stroke();star(c,x,y,active?24:20,on?'#ffe49e':'#b1c0db');c.fillStyle=active?'#ffe9a5':'#c4cee3';c.font='bold 15px sans-serif';c.textAlign='center';c.fillText(active?'当前':String(i+1),x,y+59);});
     const done=Math.max(0,path.length-1),total=g.edges.length;round(c,229,697,262,35,16,'#ffffff15');c.font='bold 18px sans-serif';c.fillStyle='#f8e6b1';c.textAlign='center';c.fillText(done+' / '+total+' 条星光路',360,721);
   }
   function visiblePath(s){return(gestures.get(s)?.path||s.path).slice();}

@@ -53,7 +53,14 @@ let touchControls = null;
 const touchVector = { x: 0, y: 0 };
 let soundOn = loadSound();
 let frameId = 0;
-let skyGradient = null;
+const routes = [
+  {name:"薄荷星环", color:0x72dcd4, sky:["#17183f","#3a398a","#467cb1"]},
+  {name:"琥珀星云", color:0xffbd61, sky:["#261c53","#763765","#dc716d"]},
+  {name:"冰晶轨道", color:0xa997ff, sky:["#101633","#124a75","#378f99"]},
+];
+const calmSky = matchMedia("(prefers-reduced-motion: reduce)");
+let wave=0, charge=0, power=0, skyGradient=null, waveStart=0, guardianSent=false;
+let sessionBest=0;
 
 function loadNumber(key) {
   try {
@@ -101,6 +108,10 @@ function resetGame() {
   score = 0;
   lives = 3;
   elapsed = 0;
+  wave = waveStart = charge = power = 0;
+  guardianSent = false;
+  skyGradient = null;
+  sessionBest = best;
   fireTimer = 0;
   spawnTimer = 0.7;
   bullets.length = 0;
@@ -115,7 +126,7 @@ function resetGame() {
   lastTime = performance.now();
   pauseBtn.disabled = false;
   pauseBtn.textContent = "\u6682\u505c";
-  hintEl.textContent = "按住摇杆飞行，自动发射；也可在画面任意处拖动";
+  hintEl.textContent = "拖动飞行 · 击中 5 架开启双星炮";
   overlay.hidden = true;
   updateHud();
   syncTouch();
@@ -124,7 +135,7 @@ function resetGame() {
 function finishGame() {
   clearInput();
   gameState = "over";
-  const newRecord = score > best;
+  const newRecord = score > sessionBest;
   saveBest();
   updateHud();
   pauseBtn.disabled = true;
@@ -144,7 +155,7 @@ function setPaused(paused) {
   pauseBtn.textContent = paused ? "\u7ee7\u7eed" : "\u6682\u505c";
   hintEl.textContent = paused
     ? "\u6682\u505c\u4e2d\uff0c\u51c6\u5907\u597d\u518d\u7ee7\u7eed"
-    : "按住摇杆飞行，自动发射；也可在画面任意处拖动";
+    : "拖动飞行 · 击中 5 架开启双星炮";
   if (!paused) lastTime = performance.now();
   draw();
   syncTouch();
@@ -164,7 +175,9 @@ function moveTargetFromPointer(event) {
 }
 
 function fireStar() {
-  bullets.push({ x: player.x, y: player.y - 48, speed: 680, rotation: 0 });
+  for(const dx of power ? [-31,31] : [0]) {
+    bullets.push({ x: player.x + dx, y: player.y - (dx ? 10 : 48), speed: 680, rotation: 0 });
+  }
   gameAudio.effect("shoot", { volume: .55 });
 }
 
@@ -219,6 +232,21 @@ function hitPlayer(enemy) {
 
 function update(dt) {
   elapsed += dt;
+  power = Math.max(0, power-dt);
+  // Each sector ends with one armoured carrier that sweeps across the lane.
+  if (!guardianSent && elapsed-waveStart>=15) {
+    guardianSent=true;
+    const hp = Math.min(11,5+wave);
+    enemies.push({x:400,y:-100,radius:91,sturdy:true,guardian:true,hp,max:hp,
+      speed:110,phase:0,drift:0,wave:1});
+    hintEl.textContent = "瞄准星环守卫 · 击破可恢复一颗心";
+  } else if (guardianSent && !enemies.some(e=>e.guardian)) {
+    wave++;
+    waveStart=elapsed;
+    guardianSent=false;
+    skyGradient=null;
+    hintEl.textContent="第 "+(wave+1)+" 站 · "+routes[wave%3].name;
+  }
   player.invincible = Math.max(0, player.invincible - dt);
 
   const horizontal = (keys.has("ArrowRight") ? 1 : 0) - (keys.has("ArrowLeft") ? 1 : 0) + touchVector.x;
@@ -242,7 +270,7 @@ function update(dt) {
 
   spawnTimer -= dt;
   if (spawnTimer <= 0) {
-    spawnEnemy();
+    if (!guardianSent) spawnEnemy();
     const difficulty = Math.min(1, elapsed / 90 + score / 1800);
     spawnTimer += Math.max(0.3, 0.9 - difficulty * 0.58) * (0.82 + Math.random() * 0.38);
   }
@@ -254,7 +282,10 @@ function update(dt) {
   });
 
   enemies.forEach((enemy) => {
-    enemy.y += enemy.speed * dt;
+    if(enemy.guardian) {
+      enemy.x=400+235*Math.sin((elapsed-waveStart-15)*1.12);
+      enemy.y+=enemy.speed*dt*(enemy.y>150 && enemy.y<330 ? .32 : 1);
+    } else enemy.y += enemy.speed * dt;
     enemy.x += Math.sin(elapsed * enemy.wave + enemy.phase) * enemy.drift * dt;
     enemy.x = Math.max(enemy.radius, Math.min(WORLD.width - enemy.radius, enemy.x));
     if (enemy.y > WORLD.height + enemy.radius) enemy.dead = true;
@@ -277,7 +308,16 @@ function update(dt) {
       burst(bullet.x, bullet.y, "#ffe472", 5);
       if (enemy.hp <= 0) {
         enemy.dead = true;
-        score += enemy.sturdy ? 20 : 10;
+        score += enemy.guardian ? 100 : enemy.sturdy ? 20 : 10;
+        if (enemy.guardian) {
+          lives=Math.min(3,lives+1);
+          power=6;
+          burst(enemy.x,enemy.y,"#ffda64",32);
+        } else if (++charge===5) {
+          charge=0;
+          power=5;
+          hintEl.textContent="双星炮启动 · 5 秒双倍火力";
+        }
         Stamps.earn(score);
         saveBest();
         updateHud();
@@ -335,160 +375,80 @@ function starPath(x, y, outer, inner, rotation = -Math.PI / 2) {
 }
 
 function drawSky() {
-  if (!skyGradient) {
-    skyGradient = ctx.createLinearGradient(0, 0, 0, WORLD.height);
-    skyGradient.addColorStop(0, "#b9e8ff");
-    skyGradient.addColorStop(.55, "#d9ddff");
-    skyGradient.addColorStop(1, "#ffe4f3");
+  const route=routes[wave%3];
+  if(!skyGradient) {
+    skyGradient=ctx.createLinearGradient(0,0,0,WORLD.height);
+    route.sky.forEach((color,i)=>skyGradient.addColorStop(i/2,color));
   }
-  ctx.fillStyle = skyGradient;
-  ctx.fillRect(0, 0, WORLD.width, WORLD.height);
-
-  skyDots.forEach((dot) => {
-    const y = (dot.y + elapsed * dot.speed) % (WORLD.height + 20) - 10;
-    const glow = 0.45 + Math.sin(elapsed * 2 + dot.phase) * 0.2;
-    ctx.globalAlpha = glow;
-    ctx.fillStyle = "#fff";
-    ctx.beginPath();
-    ctx.arc(dot.x, y, dot.radius, 0, Math.PI * 2);
+  ctx.fillStyle=skyGradient;
+  ctx.fillRect(0,0,WORLD.width,WORLD.height);
+  const planet=Arcade3D.image('planet'+route.color,300,({ball})=>{
+    ball(0,0,0,.96,.96,.96,(_x,y,z)=>Math.sin(19*y+.7*z)>0?route.color:route.color&0xedefef,0,0);
+  },.15,0,-.44);
+  const t=calmSky.matches?0:elapsed;
+  const px=wave%2 ? 134:660,py=245+Math.sin(t*.12)*120;
+  ctx.globalAlpha=.38;
+  ctx.strokeStyle="#a4d8ff";ctx.lineWidth=16;
+  ctx.beginPath();ctx.ellipse(px,py,220,45,-.44,Math.PI,2*Math.PI);ctx.stroke();
+  Arcade3D.paint(ctx,planet,px,py,144);
+  ctx.beginPath();ctx.ellipse(px,py,220,45,-.44,0,Math.PI);ctx.stroke();
+  for(const dot of skyDots) {
+    const y=(dot.y+t*dot.speed)%(WORLD.height+20)-10;
+    ctx.globalAlpha=.5+Math.sin(t*2+dot.phase)*.24;
+    ctx.fillStyle="#e8fffd";
+    if(dot.radius>3)starPath(dot.x,y,6,2);
+    else {ctx.beginPath();ctx.arc(dot.x,y,dot.radius,0,Math.PI*2);}
     ctx.fill();
-  });
-  ctx.globalAlpha = 1;
-
-  ctx.fillStyle = "rgba(255,255,255,.25)";
-  ctx.beginPath();
-  ctx.ellipse(105, 185, 110, 38, -0.1, 0, Math.PI * 2);
-  ctx.ellipse(690, 370, 145, 48, 0.08, 0, Math.PI * 2);
-  ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle="#fcf8ff";ctx.textAlign="left";ctx.font="bold 27px sans-serif";
+  ctx.fillText((wave+1)+" · "+route.name,38,55);
+  for(let i=0;i<5;i++) {
+    ctx.fillStyle=power ? (power>i?"#92ffea":"#ffffff32") : (charge>i?"#ffd25f":"#ffffff32");
+    drawRoundRect(570+i*39,37,31,15,8);ctx.fill();
+  }
 }
 
 function drawBullet(bullet) {
   ctx.save();
-  ctx.translate(bullet.x, bullet.y);
-  ctx.rotate(bullet.rotation);
-  ctx.shadowColor = "#fff3a5";
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = "#fff170";
-  starPath(0, 0, 16, 7);
+  ctx.translate(bullet.x,bullet.y);
+  ctx.fillStyle=power?"#7efff75e":"#ffe78059";
+  ctx.beginPath();ctx.ellipse(0,15,9,29,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=power?"#9dfff6":"#ffe156";
+  starPath(0,0,18,8,bullet.rotation);
   ctx.fill();
+  ctx.fillStyle="#fff";starPath(0,0,10,5,bullet.rotation);ctx.fill();
   ctx.restore();
 }
 
 function drawEnemy(enemy) {
-  ctx.save();
-  ctx.translate(enemy.x, enemy.y);
-  const bob = Math.sin(elapsed * 5 + enemy.phase) * 3;
-  ctx.translate(0, bob);
-
-  ctx.fillStyle = "rgba(91,76,132,.16)";
-  ctx.beginPath();
-  ctx.ellipse(0, enemy.radius * 0.76, enemy.radius * 0.68, enemy.radius * 0.22, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = enemy.sturdy ? "#ad98ec" : "#67c9ea";
-  ctx.beginPath();
-  ctx.arc(-enemy.radius * 0.38, 0, enemy.radius * 0.55, 0, Math.PI * 2);
-  ctx.arc(enemy.radius * 0.32, -enemy.radius * 0.08, enemy.radius * 0.62, 0, Math.PI * 2);
-  ctx.arc(0, enemy.radius * 0.27, enemy.radius * 0.68, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = enemy.sturdy ? "#d8caff" : "#a8e9f8";
-  ctx.beginPath();
-  ctx.arc(-enemy.radius * 0.18, -enemy.radius * 0.2, enemy.radius * 0.28, 0, Math.PI * 2);
-  ctx.fill();
-
-  const eyeY = enemy.radius * 0.08;
-  [-0.24, 0.28].forEach((offset) => {
-    ctx.fillStyle = "#fff";
-    ctx.beginPath();
-    ctx.arc(enemy.radius * offset, eyeY, enemy.radius * 0.13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#514268";
-    ctx.beginPath();
-    ctx.arc(enemy.radius * offset, eyeY + 2, enemy.radius * 0.055, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  ctx.strokeStyle = "#514268";
-  ctx.lineWidth = 4;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.arc(0, enemy.radius * 0.29, enemy.radius * 0.13, 0.08, Math.PI - 0.08);
-  ctx.stroke();
-  ctx.restore();
+  const rank=enemy.guardian?2:enemy.sturdy?1:0;
+  const lean=calmSky.matches?0:Math.round(Math.sin(elapsed*3+enemy.phase)*3);
+  const ship=ArcadeModels.drone(rank,lean);
+  Arcade3D.paint(ctx,ship,enemy.x,enemy.y,enemy.radius*1.18);
+  if(enemy.sturdy) {
+    ctx.fillStyle="#191a43";drawRoundRect(enemy.x-48,enemy.y-enemy.radius-15,96,10,5);ctx.fill();
+    ctx.fillStyle="#ffd959";drawRoundRect(enemy.x-48,enemy.y-enemy.radius-15,96*enemy.hp/(enemy.max||2),10,5);ctx.fill();
+  }
 }
 
 function drawPlayer() {
-  if (player.invincible > 0 && Math.floor(player.invincible * 10) % 2 === 0) {
-    ctx.globalAlpha = 0.38;
-  }
+  const bank=calmSky.matches?0:Math.round(Math.max(-6,Math.min(6,(player.targetX-player.x)/6)));
+  const ship=ArcadeModels.pilot(bank);
   ctx.save();
-  ctx.translate(player.x, player.y);
-
-  const flame = 24 + Math.sin(elapsed * 24) * 7;
-  ctx.fillStyle = "#ffe472";
-  ctx.beginPath();
-  ctx.moveTo(-16, 34);
-  ctx.quadraticCurveTo(0, 34 + flame, 16, 34);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#ff9c86";
-  ctx.beginPath();
-  ctx.moveTo(-8, 34);
-  ctx.quadraticCurveTo(0, 46 + flame * 0.45, 8, 34);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#a992ed";
-  ctx.beginPath();
-  ctx.moveTo(-30, 9);
-  ctx.quadraticCurveTo(-62, 25, -70, 48);
-  ctx.quadraticCurveTo(-34, 45, -14, 29);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(30, 9);
-  ctx.quadraticCurveTo(62, 25, 70, 48);
-  ctx.quadraticCurveTo(34, 45, 14, 29);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#ff82b0";
-  ctx.beginPath();
-  ctx.moveTo(0, -58);
-  ctx.bezierCurveTo(34, -36, 39, 12, 24, 45);
-  ctx.quadraticCurveTo(0, 59, -24, 45);
-  ctx.bezierCurveTo(-39, 12, -34, -36, 0, -58);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#dff8ff";
-  ctx.beginPath();
-  ctx.ellipse(0, -12, 21, 25, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#514268";
-  ctx.beginPath();
-  ctx.arc(-7, -12, 3.5, 0, Math.PI * 2);
-  ctx.arc(7, -12, 3.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#514268";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(0, -7, 7, 0.18, Math.PI - 0.18);
-  ctx.stroke();
-
-  ctx.fillStyle = "#fff";
-  starPath(0, 26, 9, 4);
-  ctx.fill();
-  ctx.restore();
-  ctx.globalAlpha = 1;
-
-  if (player.invincible > 0) {
-    ctx.strokeStyle = `rgba(255,255,255,${0.35 + Math.sin(elapsed * 10) * 0.15})`;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, 58, 0, Math.PI * 2);
-    ctx.stroke();
+  ctx.translate(player.x,player.y);
+  if(player.invincible>0) {
+    ctx.fillStyle="#95ffef44";ctx.strokeStyle="#baffef";ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(0,0,76,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
+  const flame=calmSky.matches?34:35+Math.cos(elapsed*32)*9;
+  for(const side of [-1,1]) {
+    const x=side*42;
+    ctx.fillStyle="#65d8ff77";ctx.beginPath();ctx.ellipse(x,55,10,flame,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#cbfff6";ctx.beginPath();ctx.ellipse(x,51,5,flame*.61,0,0,Math.PI*2);ctx.fill();
+  }
+  Arcade3D.paint(ctx,ship,0,0,80);
+  ctx.restore();
 }
 
 function drawSparks() {
@@ -660,7 +620,7 @@ function syncTouch() {
   gameAudio.sync();
   syncAnimation();
   touchControls?.setEnabled(gameState !== "over");
-  touchControls?.setActions([{ id: "pause", label: gameState === "paused" ? "继续" : "暂停", primary: true }]);
+
 }
 if (window.createTouchControls) {
   touchControls = createTouchControls({
@@ -671,7 +631,6 @@ if (window.createTouchControls) {
       if (x || y) unlockAudio();
       else { player.targetX = player.x; player.targetY = player.y; }
     },
-    onAction: (id, pressed) => { if (id === "pause" && pressed) pauseBtn.click(); },
   });
   document.body.classList.add("touch-ready");
 }

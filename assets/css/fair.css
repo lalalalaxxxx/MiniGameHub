@@ -76,6 +76,7 @@ h2 {
 main {
   gap: var(--gap);
 }
+.scene[data-models="3d"] { box-shadow:0 0 0 5px #fff,0 11px 0 #19395820,0 26px 50px #28476c29; }
 .scene {
   position: relative;
   width: var(--size);
@@ -133,8 +134,18 @@ aside {
   background: var(--accent);
   border-radius: inherit;
 }
-#pins i {
+#pins {
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+}
+#pins button {
+  min-width:0;
+  padding:0;
+  min-height:32px;
+  border:0;
+  box-shadow:none;
   font: 700 15px/30px system-ui;
+  cursor:pointer;
   flex: 1;
   text-align: center;
   border-radius: 50%;

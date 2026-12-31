@@ -74,20 +74,27 @@
   $('begin').onclick=()=>{const i=C.levelInfo(state.level);if(i.pool&&!chosen.includes('lilypad')&&!chosen.some(t=>C.plants[t].water)){status('泳池建议带上睡莲，水路也需要守护。');}prepare(C.fresh(state.level,Date.now(),chosen,state.imitate));};
   $('choose-back').onclick=home;
   function finish(){if(resultShown)return;resultShown=true;stop();paused=true;audio.music.pause();gesture=null;selection=null;$('pause').disabled=true;$('result').hidden=false;
-    const won=state.phase==='won';$('result-title').textContent=won?'庭院守住了！':'僵尸进入了房子';$('next').textContent=won?'继续冒险':'再试一次';$('next').hidden=won&&state.level===50;
+    const won=state.phase==='won';$('result-title').textContent=won?'庭院守住了！':'僵尸进入了房子';$('next').textContent=won?'下一关 · '+C.levelInfo(Math.min(50,state.level+1)).name:'原阵容重试';$('next').hidden=won&&state.level===50;
     const reward=won?Object.values(C.plants).find(p=>p.unlock===state.level+1):null;$('reward').hidden=!reward;if(reward){$('reward').src='media/original/'+(reward.art||reward.id)+'.png';$('reward').alt=reward.name;}
     $('result-text').textContent=won?(state.level===50?'冒险模式完成！可以从关卡列表重玩。':reward?`获得 ${reward.name}！下一关可以使用。`:'准备迎接下一段冒险。'):'多种向日葵，分配好每条路线的防守，再来一次。';
     if(won){Stamps.earn(state.level);profile.unlocked=Math.max(profile.unlocked,state.level+1);profile.coins+=state.coins;}
     save();updateHUD();draw();
     if(won&&state.level<50)GameUX.queueNext({next:()=>choose(state.level+1),valid:()=>state.phase==='won'&&!$('info').open,button:$('next'),host:$('result'),delay:5000,text:reward?`新伙伴 ${reward.name} 已加入，马上进入下一关…`:'马上进入下一关…'});
   }
-  $('next').onclick=()=>choose(state.phase==='won'?Math.min(50,state.level+1):state.level);$('home').onclick=home;
-  function home(){GameUX.cancelNext();stop();quiet();paused=true;gesture=null;save();$('overlay').hidden=false;$('chooser').hidden=true;$('result').hidden=true;$('hud').hidden=true;$('pause').disabled=true;$('continue').hidden=!saved&&state.phase!=='running';$('adventure').textContent=profile.unlocked>1?'继续冒险 · '+C.levelInfo(Math.min(50,profile.unlocked)).name:'开始冒险';status('');draw();}
+  $('next').onclick=()=>state.phase==='won'?choose(Math.min(50,state.level+1)):prepare(C.fresh(state.level,Date.now(),state.deck,state.imitate));$('home').onclick=home;
+  function home(){GameUX.cancelNext();stop();quiet();paused=true;gesture=null;save();$('overlay').hidden=false;$('chooser').hidden=true;$('result').hidden=true;$('hud').hidden=true;$('pause').disabled=true;$('continue').hidden=!saved&&state.phase!=='running';$('overlay').classList.toggle('resumable',!$('continue').hidden);
+    $('progress').textContent='已通过 '+Math.min(50,profile.unlocked-1)+' / 50 关';
+    $('progress').style.setProperty('--cleared',Math.min(100,2*(profile.unlocked-1))+'%');
+    $('adventure').textContent=profile.unlocked>1?'继续冒险 · '+C.levelInfo(Math.min(50,profile.unlocked)).name:'开始冒险';status('');draw();}
   $('adventure').onclick=()=>choose(Math.min(50,profile.unlocked));$('continue').onclick=()=>prepare(saved||state,{resume:true});
   function info(title,build){infoWasPaused=GameUX.isMenuOpen()?menuWasPaused:paused;GameUX.closeMenu();pause(true);$('info-title').textContent=title;$('info-body').replaceChildren();build($('info-body'));$('info').showModal();}
   function closeInfo(){$('info').close();if(!infoWasPaused&&state.phase==='running')pause(false);else draw();}
   $('info-close').onclick=closeInfo;$('info').addEventListener('cancel',e=>{e.preventDefault();closeInfo();});
-  function levelPicker(){info('冒险关卡',host=>{const grid=document.createElement('div');grid.className='level-grid';for(let n=1;n<=50;n++){if(n%10===1){const h=document.createElement('div');h.className='world-heading';h.textContent=C.worlds[Math.floor((n-1)/10)];grid.append(h);}const b=document.createElement('button');b.textContent=`${Math.floor((n-1)/10)+1}-${(n-1)%10+1}`;b.disabled=n>profile.unlocked;b.onclick=()=>{$('info').close();choose(n);};grid.append(b);}host.append(grid);});}
+  function levelPicker(){info('冒险关卡',host=>{const grid=document.createElement('div');grid.className='level-grid';for(let n=1;n<=50;n++){if(n%10===1){const h=document.createElement('div');h.className='world-heading';h.textContent=C.worlds[Math.floor((n-1)/10)];grid.append(h);}const b=document.createElement('button');b.textContent=`${Math.floor((n-1)/10)+1}-${(n-1)%10+1}`;b.disabled=n>profile.unlocked;
+      b.classList.toggle('cleared',n<profile.unlocked);
+      b.setAttribute('aria-current',n===Math.min(profile.unlocked,50)?'step':'false');
+      b.title=C.levelInfo(n).name;
+      b.onclick=()=>{$('info').close();choose(n);};grid.append(b);}host.append(grid);requestAnimationFrame(()=>grid.querySelector('[aria-current=step]')?.scrollIntoView({block:'center'}));});}
   $('levels').onclick=levelPicker;$('quickplay').onclick=levelPicker;
   $('help').onclick=()=>info('怎样守住庭院',host=>{const p=document.createElement('p');p.textContent='点植物卡，再点格子，或拖卡片到草坪。点金色阳光收集；卡片变暗表示阳光不足或正在冷却。先建立阳光生产，再守住每条路线。铲子只移除点中的一株植物。水路先放睡莲，屋顶先放花盆；白天蘑菇需要咖啡豆唤醒。菜单和切到后台都会暂停。';host.append(p);});
   $('credits').onclick=()=>info('制作与素材',host=>{const p=document.createElement('p');p.textContent='本作是独立编写的非官方浏览器复刻，以初代移动版玩法为目标。图像与音频原作：PopCap Games / Electronic Arts。图集参考导出：xyxiao001/pvz-web，原版动画资源参考 ruslan831/PlantsVsZombies-decompilation。关卡波次、僵王攻击流程等仍为重建版本，与官方版本存在差异。';const a=document.createElement('a');a.href='media/sources.json';a.textContent='查看素材来源与校验记录';a.target='_blank';a.rel='noopener';host.append(p,a);});
@@ -118,7 +125,11 @@
   stage.addEventListener('pointermove',e=>{if(!gesture||e.pointerId!==gesture.id)return;gesture.moved=gesture.moved||Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>7;hover=renderer.hit(e.clientX,e.clientY);});
   stage.addEventListener('pointerup',e=>{if(!gesture||e.pointerId!==gesture.id)return;const g=gesture;gesture=null;if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);const p=renderer.hit(e.clientX,e.clientY);hover=null;if(!g.fromCard||g.moved&&p.row>=0)action(p);draw();});
   for(const name of ['pointercancel','lostpointercapture'])stage.addEventListener(name,e=>{if(gesture?.id===e.pointerId){gesture=null;hover=null;draw();}});
-  window.addEventListener('keydown',e=>{if(e.key==='Escape'){selection=null;draw();}if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('pause').click();}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'){selection=null;updateHUD();draw();}
+    if(!paused && ready && !e.repeat && /^Digit[1-6]$/.test(e.code)){
+      const type=cardNodes[Number(e.code.at(-1))-1]?.dataset.plant;
+      if(type&&canSelect(type)){selection=selection===type?null:type;updateHUD();draw();}
+    }if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('pause').click();}});
   function suspend(){gesture=null;if(ready&&state.phase==='running')pause(true);else{stop();quiet();}save();}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});window.addEventListener('blur',suspend);window.addEventListener('pagehide',suspend);window.addEventListener('pvz:redraw',draw);
   GameUX.configure({suspend(){menuWasPaused=paused;pause(true);},resume(){if(!menuWasPaused&&ready&&state.phase==='running'&&!document.hidden)pause(false);}});

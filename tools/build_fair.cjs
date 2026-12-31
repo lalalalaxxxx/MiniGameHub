@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs'),
   path = require('node:path');
-const { chromium } = require('playwright');
+const covers = require('./build_showcase.cjs');
 const retired = require('./retired-games.json');
 const catalog = require('./fair-catalog.json').map((group) => ({
   ...group,
@@ -65,53 +65,9 @@ function page({ id, title, category }, key, guide, index) {
 `;
 }
 
-async function covers() {
-  const local = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-  const browser = await chromium.launch(fs.existsSync(local) ? { executablePath: local } : {});
-  try {
-    const p = await browser.newPage();
-    await p.setContent('<canvas width="600" height="300"></canvas>');
-    for (const file of ['core', 'art', ...catalog.map((g) => g.key)])
-      await p.addScriptTag({ path: path.join(root, 'assets/js/fair/' + file + '.js') });
-    for (const [index, entry] of games.entries()) {
-      const image = await p.evaluate(
-        ({ index, id }) => {
-          const { dot, box, backdrop, local, star, pet, setContext, fresh } = Arcade;
-          const canvas = document.querySelector('canvas'),
-            c = canvas.getContext('2d');
-          setContext(c);
-          backdrop('sky', (index + Math.floor(index / 5)) % 5);
-          const left = index % 2 === 0,
-            px = left ? 146 : 454;
-          for (let i = 0; i < 5; i++)
-            dot(150 * i, 333, 108, ['#9fd8b5', '#6ab6b2', '#ed9e95', '#e7ae6a', '#a9a4d8'][index % 5]);
-          local(left ? 435 : 165, 150, 0.398, left ? 0.075 : -0.075, () => {
-            c.translate(-300, -300);
-            box(-18, 3, 636, 637, 58, '#31486250');
-            box(-17, -17, 634, 634, 54, 'white');
-            c.beginPath();
-            c.roundRect(0, 0, 600, 600, 43);
-            c.clip();
-            Arcade.games[id].draw(fresh(id, 1));
-          });
-          dot(px, 275, 110, '#27425633', null, 0, 17);
-          pet(px, 163, 124, index % 6, left ? -0.13 : 0.13);
-          for (const k of [-1, 1]) dot(px + k * 62, 250, 25, '#fffbef', '#503e58', 4, 18);
-          star(px + (left ? 111 : -111), 69, 30);
-          star(px + (left ? -106 : 106), 117, 18);
-          return canvas.toDataURL('image/webp', 0.91).split(',')[1];
-        },
-        { index, id: entry.id },
-      );
-      write(entry.cover, Buffer.from(image, 'base64'));
-    }
-  } finally {
-    await browser.close();
-  }
-}
 async function main() {
   let doc =
-    '# 4399 分类总排行与游戏屋新作\n\n2026-12-22 整理。采用 [4399 小游戏排行榜](https://www.4399.com/top/) 的分类总排行，名次按各页从上到下的顺序记录。网站会更新，未提供可比较的全站游玩次数。下表保留各类前五，后面仅列出目前仍在游戏库内的作品。选题优先考虑触控、儿童适用性和玩法差异。\n\n每款新作单人游玩，共六关。只参考常见玩法，独立编写规则与绘制图形。部分题材和操作已简化或改变。\n\n| 分类总榜 | 第 1 名 | 第 2 名 | 第 3 名 | 第 4 名 | 第 5 名 |\n|---|---|---|---|---|---|\n';
+    '# 4399 分类总排行与游戏屋新作\n\n2026-12-22 整理。采用 [4399 小游戏排行榜](https://www.4399.com/top/) 的分类总排行，名次按各页从上到下的顺序记录。网站会更新，未提供可比较的全站游玩次数。下表保留各类前五，后面仅列出目前仍在游戏库内的作品。选题优先考虑触控、儿童适用性和玩法差异。\n\n每款新作单人游玩，共十二关。只参考常见玩法，独立编写规则与绘制图形。部分题材和操作已简化或改变。\n\n| 分类总榜 | 第 1 名 | 第 2 名 | 第 3 名 | 第 4 名 | 第 5 名 |\n|---|---|---|---|---|---|\n';
   for (const g of catalog) doc += '| [' + g.category + '](' + g.source + ') | ' + g.top.join(' | ') + ' |\n';
   for (const [i, g] of catalog.entries()) {
     // Preserve the original category index for colours and sticker themes.
@@ -136,7 +92,7 @@ async function main() {
         title,
         blurb: guide.split('。')[0],
         category,
-        tags: [tag, '新游', '游园会'],
+        tags: [tag, '新游', '游园会', '3D'],
         collection: 'fair',
         cover: 'games/' + id + '/cover.webp',
         entry: 'games/' + id + '/index.html',
@@ -161,13 +117,11 @@ async function main() {
     '[\n' + retained.join(',\n') + ',\n' + JSON.stringify(games, null, 2).slice(2) + '\n',
   );
   const trail = fs.readFileSync(path.join(root, 'assets/js/trail.js'), 'utf8');
-  write(
-    'assets/js/trail.js',
-    trail.replace(
-      /(  \/\/ Fair games\n[\s\S]*?  \/\/ End fair\n)?  const themes = /,
-      '  // Fair games\n' + themes.join('\n') + '\n  // End fair\n  const themes = ',
-    ),
-  );
+  const block = '  // Fair games\n' + themes.join('\n') + '\n  // End fair\n';
+  const marker = /  \/\/ Fair games\n[\s\S]*?  \/\/ End fair\n/;
+  write('assets/js/trail.js', marker.test(trail)
+    ? trail.replace(marker, block)
+    : trail.replace('  const themes = ', block + '  const themes = '));
   if (!process.argv.includes('--pages-only')) await covers();
   console.log('Generated ' + games.length + ' games');
 }

@@ -120,3 +120,21 @@ body.game-ux[data-stamp-theme]{
   .game-ux:not(.touch-game) .side:has(#mechanisms[data-count="0"]):not(:has(#primary)){grid-template-rows:38px 35px 19px 44px}
   .game-ux:not(.touch-game) .side:has(#mechanisms[data-count="0"]):not(:has(#primary)) #best{display:block;grid-row:3;grid-column:1/-1;margin:0;text-align:center}
 }
+/* A single primary action works during the timer as well as after it. */
+.game-ux .ux-next span[role=button]{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:6px 17px;border-radius:14px;background:#ffda64;color:#412b19;cursor:pointer;
+  box-sizing:border-box;box-shadow:0 3px #e1a64b;font-weight:800;text-shadow:none;overflow:hidden
+}
+.game-ux .ux-next span[role=button]::after{bottom:0;height:4px;background:#c17719}
+.game-ux .ux-next span[role=button]:focus-visible{outline:3px solid #43beec;outline-offset:4px}
+.game-ux .ux-next span[role=button]:active{translate:0 2px}
+.game-ux .ux-menu{border:3px solid #fff;box-shadow:0 16px 58px #15244159}
+.game-ux .ux-menu::backdrop{background:#14233f85;backdrop-filter:blur(4px)}
+.game-ux .ux-menu .ux-menu-footer button{width:100%;font-weight:800}
+.game-ux .ux-menu .ux-tool-group select{width:auto;max-width:100%}
+@media(max-height:600px){
+  .game-ux .ux-menu{padding:12px}
+  .game-ux .ux-menu .ux-menu-footer{bottom:-12px}
+  .game-ux .ux-menu .stamp-panel{margin-bottom:8px}
+}

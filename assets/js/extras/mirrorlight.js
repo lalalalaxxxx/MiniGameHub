@@ -24,7 +24,12 @@
     {"source":[0,1,0],"mirrors":[23,21,2,12,13,24,6],"prisms":[[16,0],[1,0]],"targets":[15,0,11,22,18],"walls":[10,8],"start":33},
     {"source":[0,2,0],"mirrors":[23,16,7,18,9,12,1],"prisms":[[8,1],[4,0]],"targets":[19,13,6,3,14],"walls":[15,0],"start":109},
     {"source":[0,2,0],"mirrors":[22,7,21,5,2,9,20,12],"prisms":[[24,1],[11,1]],"targets":[15,14,16,19,6],"walls":[4,1],"start":142},
-    {"source":[0,3,0],"mirrors":[8,14,17,13,6,3,22,20],"prisms":[[4,1],[21,1]],"targets":[23,11,7,9,18],"walls":[1,12],"start":251}
+    {"source":[0,3,0],"mirrors":[8,14,17,13,6,3,22,20],"prisms":[[4,1],[21,1]],"targets":[23,11,7,9,18],"walls":[1,12],"start":251},
+    {"source":[0,2,0],"mirrors":[15,2,21,5,0,20,4,12],"prisms":[[19,0],[23,1],[16,0]],"targets":[17,11,7,8,22],"walls":[1,24],"start":186},
+    {"source":[0,2,0],"mirrors":[0,19,8,5,4,13,9,15],"prisms":[[6,0],[17,1],[24,0]],"targets":[14,11,21,12,3],"walls":[1,23],"start":59},
+    {"source":[0,2,0],"mirrors":[4,23,19,21,2,15,5,12],"prisms":[[13,0],[20,1],[14,0]],"targets":[16,8,3,6,1],"walls":[0,24],"start":214},
+    {"source":[0,2,0],"mirrors":[8,6,2,15,4,19,18,17],"prisms":[[0,0],[9,1],[14,0]],"targets":[21,13,16,11,12],"walls":[22,5],"start":110},
+    {"source":[0,2,0],"mirrors":[15,14,13,23,4,21,8,20],"prisms":[[6,0],[22,1],[2,0]],"targets":[5,11,3,17,19],"walls":[0,1],"start":43}
   ];
   for (const m of MAPS) { for (const k of ['source','mirrors','targets','walls']) Object.freeze(m[k]); m.prisms.forEach(Object.freeze); Object.freeze(m.prisms); Object.freeze(m); } Object.freeze(MAPS);
   const caches = new WeakMap(), endings = new WeakMap(), solved = new Map();
@@ -86,17 +91,39 @@
     rr(c, X - 14, Y - 14, 628, 628, 28, '#142c34'); rr(c, X - 6, Y - 6, 612, 612, 22, '#476d69');
     for (let i = 0; i < 25; i++) { const p = point(i); rr(c, p.x - 58, p.y - 58, 116, 116, 14, (Math.floor(i / 5) + i % 5) % 2 ? '#264951' : '#2b5057'); c.fillStyle = '#a3c8b825'; c.beginPath(); c.arc(p.x, p.y, 3, 0, 7); c.fill(); }
     for (const cell of m.walls) { const p = point(cell); rr(c, p.x - 46, p.y - 38, 92, 84, 19, '#132e38'); rr(c, p.x - 46, p.y - 46, 92, 80, 19, '#66817d'); rr(c, p.x - 40, p.y - 40, 80, 21, 9, '#88a08a'); c.strokeStyle = '#3f6366'; c.lineWidth = 4; c.beginPath(); c.moveTo(p.x - 41, p.y); c.lineTo(p.x + 41, p.y); c.moveTo(p.x - 9, p.y - 16); c.lineTo(p.x - 9, p.y); c.moveTo(p.x + 13, p.y); c.lineTo(p.x + 13, p.y + 29); c.stroke(); }
-    c.fillStyle = '#aac9be'; c.font = '17px sans-serif'; c.textAlign = 'center'; c.fillText('银色镜子可旋转 · 石墙会挡住光线', 360, 788);
+    c.fillStyle = '#aac9be'; c.font = '17px sans-serif'; c.textAlign = 'center'; c.fillText('按住预览新光路，松开旋转，滑开取消', 360, 788);
   }
   function draw(c, s, view = {}) {
     let endAge = 0; if (s.phase !== 'playing') { if (!endings.has(s) && view.dt) endings.set(s, view.time || 0); endAge = endings.has(s) ? Math.max(0, (view.time || 0) - endings.get(s)) : 1; }
     const m = MAPS[s.level], ray = light(s), pulse = view.reduced ? 0 : Math.max(0, s.pulse - endAge);
     if (!root.ExtraRender?.layer(c, `${ID}-${s.level}`, layer => background(layer, s.level))) background(c, s.level);
     c.lineCap = 'round';
+    const probe=view.pointer&&m.mirrors.findIndex(cell=>{
+      const pt=point(cell);return Math.hypot(view.pointer.start.x-pt.x,view.pointer.start.y-pt.y)<58;
+    });
+    if(Number.isInteger(probe)&&probe>=0){
+      const ghost=trace(m,s.bits^(1<<probe));
+      c.save();c.strokeStyle='#82eeff';c.lineWidth=5;c.setLineDash([9,10]);
+      c.beginPath();for(const part of ghost.segments){c.moveTo(part.x1,part.y1);c.lineTo(part.x2,part.y2);}c.stroke();c.restore();
+    }
     for (const [width, color] of [[24,'#ffdb5c0c'],[12,'#ffdc6626'],[5,'#ffdd71'],[2,'#fff6c6']]) { c.lineWidth = width; c.strokeStyle = color; c.beginPath(); for (const r of ray.segments) { c.moveTo(r.x1, r.y1); c.lineTo(r.x2, r.y2); } c.stroke(); }
     if (pulse > 0) { const progress = (1 - pulse / .65) * 25; for (const r of ray.segments) if (Math.abs(r.depth - progress) < 1.6) { const f = Math.max(0, Math.min(1, progress - r.depth + 1)); star(c, r.x1 + (r.x2 - r.x1) * f, r.y1 + (r.y2 - r.y1) * f, 7, '#fff9d8'); } }
     for (const [cell, orientation] of m.prisms) { const p = point(cell); c.save(); c.translate(p.x, p.y); c.fillStyle = '#98e7ec'; c.beginPath(); c.moveTo(0,-37); c.lineTo(32,-7); c.lineTo(23,31); c.lineTo(-23,31); c.lineTo(-32,-7); c.closePath(); c.fill(); c.strokeStyle = '#e9ffff'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#49b7cb'; c.beginPath(); c.moveTo(0,-37); c.lineTo(0,31); c.lineTo(23,31); c.lineTo(32,-7); c.closePath(); c.fill(); c.strokeStyle = '#efffff'; c.lineWidth = 5; c.beginPath(); c.moveTo(-17, orientation ? -17 : 17); c.lineTo(17, orientation ? 17 : -17); c.stroke(); c.restore(); }
-    m.mirrors.forEach((cell, i) => { const p = point(cell), a = s.anims.find(a => a.index === i), target = angle((s.bits >> i) & 1), theta = a && !view.reduced ? a.from + (target - a.from) * ease(a.t + endAge) : target; c.save(); c.translate(p.x, p.y); c.fillStyle = '#132d3e'; c.beginPath(); c.arc(0,7,44,0,7); c.fill(); c.fillStyle = '#547b87'; c.beginPath(); c.arc(0,0,42,0,7); c.fill(); if (s.selected === i) { c.strokeStyle = '#fff3ac'; c.lineWidth = 4; c.beginPath(); c.arc(0,0,48,0,7); c.stroke(); } c.rotate(theta); rr(c,-47,-9,94,18,8,'#d8f4f5'); rr(c,-43,-7,86,5,2,'#fff'); rr(c,-43,4,86,4,2,'#7aadc1'); c.restore(); c.fillStyle = '#cde5e3'; c.font = 'bold 17px sans-serif'; c.textAlign = 'center'; c.fillText(i + 1,p.x,p.y + 55); });
+    m.mirrors.forEach((cell, i) => { const p = point(cell), a = s.anims.find(a => a.index === i), target = angle((s.bits >> i) & 1), theta = a && !view.reduced ? a.from + (target - a.from) * ease(a.t + endAge) : target; c.save(); c.translate(p.x, p.y); c.fillStyle = '#132d3e'; c.beginPath(); c.arc(0,7,44,0,7); c.fill(); c.fillStyle = '#547b87'; c.beginPath(); c.arc(0,0,42,0,7); c.fill(); if(root.Extra3D){
+      const active=ray.reached.includes(cell);
+      root.Extra3D.model(c,'rotor'+active,0,0,108,108,[.15],kit=>{
+        kit.cylinder(0,0,-3,48,13,'#11233d',null,1,32);
+        kit.cylinder(0,0,1,45,8,active?'#f4a959':'#749abf',null,1,32);
+        kit.cylinder(0,0,5,37,5,active?'#734a48':'#233f63',null,1,32);
+        for(const d of [-1,1])kit.ball(d*41,0,6,3,3,3,'#ffeeae');
+      });
+    }
+    if (s.selected === i) { c.strokeStyle = '#fff3ac'; c.lineWidth = 4; c.beginPath(); c.arc(0,0,48,0,7); c.stroke(); } c.rotate(theta);
+    if(root.Extra3D)root.Extra3D.model(c,'mirror',0,0,112,45,[.46],kit=>{
+      kit.box(0,0,0,98,16,19,'#86d6ff',6);
+      kit.box(0,0,8,83,11,6,'#e7ffff',2);
+      for(const d of [-1,1])kit.box(d*46,0,2,7,22,19,'#f8c370',3);
+    });else {rr(c,-47,-9,94,18,8,'#d8f4f5'); rr(c,-43,-7,86,5,2,'#fff'); rr(c,-43,4,86,4,2,'#7aadc1');} c.restore(); c.fillStyle = '#cde5e3'; c.font = 'bold 17px sans-serif'; c.textAlign = 'center'; c.fillText(i + 1,p.x,p.y + 55); });
     for (const cell of m.targets) { const p = point(cell), on = ray.lit.includes(cell), bloom = on ? pulse / .65 : 0; if (on) { c.fillStyle = '#ffdf7920'; c.beginPath(); c.arc(p.x,p.y,48 + bloom * 5,0,7); c.fill(); } rr(c,p.x - 32,p.y - 31,64,70,17,on ? '#fce3a72e' : '#193447'); c.strokeStyle = on ? '#ffe8a4' : '#8eafb8'; c.lineWidth = 3; c.beginPath(); c.roundRect(p.x-32,p.y-31,64,70,17); c.stroke(); rr(c,p.x-25,p.y-39,50,11,4,on ? '#f4d184' : '#70949d'); star(c,p.x,p.y + 1,24 + bloom * 4,on ? '#ffe99c' : '#668b9b'); if (on) { c.fillStyle = '#ae7c3d'; c.beginPath(); c.arc(p.x-6,p.y,2,0,7); c.arc(p.x+6,p.y,2,0,7); c.fill(); } }
     const source = point(m.source[1] * N + m.source[0]); c.save(); c.translate(source.x,source.y); c.rotate(m.source[2]*Math.PI/2); rr(c,-37,-31,65,62,17,'#9c783d'); rr(c,-32,-26,53,50,12,'#f2cc72'); rr(c,-23,-19,34,38,9,'#fff2b0'); c.fillStyle='#ffe69b'; c.beginPath(); c.moveTo(29,-13); c.lineTo(45,0); c.lineTo(29,13); c.fill(); c.restore();
   }

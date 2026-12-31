@@ -50,7 +50,7 @@ test('lobby, touch, joystick, pause, resume and first level reward', { timeout: 
     assert.equal(saved.run.room, 2);
     assert.equal(saved.run.skills.fork, 1);
     assert.equal(saved.best[0], 1);
-    assert.equal(saved.gems, 6);
+    assert.equal(saved.gems, 8, 'three enemies, three for clearing, two for taking no damage');
     assert.equal(await p.evaluate(() => Stamps.info('pawarcher').count), 1);
     await p.locator('[data-do=back]').tap();
     assert.match(await p.locator('#start').innerText(), /继续第 2 关/);

@@ -24,7 +24,7 @@
   const recipes = { red: ['red'], yellow: ['yellow'], blue: ['blue'], orange: ['red', 'yellow'], green: ['yellow', 'blue'], purple: ['blue', 'red'], brown: ['red', 'yellow', 'blue'], white: ['white'] };
   const modes = {
     shop: { name: '小熊颜料店', icon: '🎨', short: '接订单', count: 9 },
-    town: { name: '彩虹小镇', icon: '🏡', short: '修复小镇', count: 3 },
+    town: { name: '彩虹小镇', icon: '🏡', short: '修复小镇', count: 6 },
     detective: { name: '颜色侦探', icon: '🔍', short: '猜配方', count: 12 },
     lab: { name: '魔法实验室', icon: '🧪', short: '自由探索', count: 0 },
     shades: { name: '深浅变变变', icon: '☁', short: '加点白色', count: 9 },
@@ -34,7 +34,10 @@
   const objects = ['balloon', 'car', 'flower'];
   const objectNames = { balloon: '气球', car: '小汽车', flower: '花朵', tree: '大树', house: '小屋', windmill: '风车' };
   const townObjects = ['tree', 'house', 'flower', 'windmill', 'car', 'balloon'];
-  const townColors = [['green', 'orange', 'purple', 'orange', 'green', 'purple'], ['purple', 'green', 'orange', 'purple', 'orange', 'green'], ['orange', 'purple', 'green', 'green', 'purple', 'orange']];
+  const townColors = [['green', 'orange', 'purple', 'orange', 'green', 'purple'], ['purple', 'green', 'orange', 'purple', 'orange', 'green'], ['orange', 'purple', 'green', 'green', 'purple', 'orange'],
+    ['brown','green','orange','purple','green','orange'],
+    ['orange','brown','purple','brown','green','purple'],
+    ['green','orange','brown','green','brown','brown']];
   const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   function mix(drops) {
     if (!Array.isArray(drops) || !drops.length || drops.some(c => ![...primaries, 'white'].includes(c))) return null;
@@ -73,7 +76,7 @@
     }
     drops ||= [...recipes[color]];
     const result = mix(drops);
-    return { color, object, drops, target: result, choices, limit: m === 'shades' ? recipes[result.base].length + 3 : 2,
+    return { color, object, drops, target: result, choices, limit: m === 'shades' ? recipes[result.base].length + 3 : drops.length,
       title: m === 'detective' ? (l < 6 ? '少了哪一种颜色？' : '选哪两种颜色，才能找到它？') : m === 'shades' ? `调出这样的${result.name}` : `给${objectNames[object]}穿上${colors[color].name}` };
   }
   function minimum(state) { return createRound(state.mode, state.rounds[state.mode].level).drops.length; }
@@ -96,7 +99,7 @@
     const r = state.rounds[state.mode];
     if (r.won || !r.drops.length) return null;
     if (state.mode !== 'lab' && r.drops.length <= minimum(state)) return null;
-    if (['shop', 'town', 'detective'].includes(state.mode) && r.drops.length !== 2) return null;
+    if (['shop', 'town', 'detective'].includes(state.mode) && r.drops.length !== task(state).limit) return null;
     r.mixed = true;
     const result = mix(r.drops), discovered = !own(state.book, result.id);
     if (discovered) state.book[result.id] = [...r.drops];
@@ -140,7 +143,7 @@
       r.painted = m === 'town' && Array.isArray(saved.painted) ? [...new Set(saved.painted.filter(x => Number.isInteger(x) && x >= 0 && x < 6))] : [];
       const view = { ...state, mode: m }, t = task(view), fixed = createRound(m, saved.level).drops;
       if (Array.isArray(saved.drops) && saved.drops.length <= t.limit && saved.drops.length >= fixed.length && saved.drops.every((c, i) => i < fixed.length ? c === fixed[i] : t.choices.includes(c))) r.drops = [...saved.drops];
-      r.mixed = saved.mixed === true && (m === 'lab' ? r.drops.length > 0 : m === 'shades' ? r.drops.length > fixed.length : r.drops.length === 2);
+      r.mixed = saved.mixed === true && (m === 'lab' ? r.drops.length > 0 : m === 'shades' ? r.drops.length > fixed.length : r.drops.length === t.limit);
       r.won = m === 'town' ? r.painted.length === 6 : m !== 'lab' && saved.won === true && matches(view);
     }
     if (value.book && typeof value.book === 'object') for (const id of Object.keys(colors)) {

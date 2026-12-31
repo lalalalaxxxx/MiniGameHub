@@ -782,3 +782,9 @@ article button[aria-pressed='false'] em {
     font-size: 9px;
   }
 }
+.mission-medals {display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.mission-medals span {padding:6px 13px;background:#ffc32f1a;border:1px solid #ffc93383;color:#ffdc65;font-size:14px;font-weight:900;transform:skew(-6deg)}
+@media(hover:hover) and (min-width:760px){
+ article:has([data-mod]) {counter-reset:upgrade}
+ article [data-mod]::before {counter-increment:upgrade;content:counter(upgrade);font:900 16px system-ui;padding:6px 10px;color:#ffcf43;border:1px solid #ffcf43}
+}

@@ -19,18 +19,18 @@ function assertStable(s){
   if(s.phase==='playing')assert(C.hint(s),'live boards always have a legal move');
 }
 
-test('48 authored levels generate deterministic, playable, validated boards',()=>{
+test('54 authored levels generate deterministic, playable, validated boards',()=>{
   assert.deepEqual(C.IDS,['candyland','gemquest']);
   assert.deepEqual(new Set(C.levels('candyland').map(c=>c.type)),new Set(['order','score','jelly','ingredient','timed']));
   for(const id of C.IDS){
-    assert.equal(C.levels(id).length,24);
+    assert.equal(C.levels(id).length,id==="candyland"?30:24);
     for(let level=0;level<C.levels(id).length;level++)for(let seed=0;seed<15;seed++){
       const a=C.fresh(id,level,seed),b=C.fresh(id,level,seed);
       assert.deepEqual(a,b);assertStable(a);assert.deepEqual(C.restore(id,a),a);
       assert.equal(a.phase,'playing');
     }
   }
-  assert.throws(()=>C.fresh('unknown'));assert.throws(()=>C.fresh('candyland',24));
+  assert.throws(()=>C.fresh('unknown'));assert.throws(()=>C.fresh('candyland',30));
 });
 
 test('invalid swaps are free, atomic, and cannot move a locked tile or ingredient',()=>{

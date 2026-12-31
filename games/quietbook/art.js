@@ -4,6 +4,7 @@ window.BookArt = (() => {
   const themes = {
     garden: { name: "植物守卫", wall: "#edf2dc", floor: "#d8dfb9", accent: "#7c9d62", pale: "#f6f4dd", names: ["豆豆", "小葵"], tops: ["leaf-dress", "sun-dress"] },
     fairy: { name: "萌系精灵", wall: "#f6e5ee", floor: "#e4cddd", accent: "#bd85a8", pale: "#fff0f4", names: ["心心", "月月"], tops: ["heart-dress", "moon-dress"] },
+    autumn: { name: "枫叶森林", wall: "#ffe7bf", floor: "#f0bc86", accent: "#c26239", pale: "#fff5cf", names: ["松果", "栗子"], tops: ["maple-dress", "acorn-shirt"] },
     snow: { name: "冰雪公主", wall: "#e3eff6", floor: "#ccdce9", accent: "#86adc4", pale: "#f4f8ff", names: ["雪莉", "小霜"], tops: ["ice-dress", "star-shirt"] },
   };
   const items = [];
@@ -17,6 +18,9 @@ window.BookArt = (() => {
   ["#a4b9d3","#cbb5d8","#e8be99","#a3c8a2","#e1acbb","#d7cbac"].forEach((c,i)=>put(`bottom-${i}`,["蓝蓝短裤","紫色裙子","杏色短裤","草地裙子","粉粉短裤","奶茶裙子"][i],"bottom",i%2?"skirt":"pants",c));
   ["#adbecf","#ebc06e","#c8a3c8","#9cbf91","#eaa8a6","#e8e1cc"].forEach((c,i)=>put(`shoes-${i}`,["蓝色小鞋","小黄靴","紫色小鞋","叶子鞋","莓果鞋","云朵鞋"][i],"shoes","shoes",c));
   [["leaf-hat","叶子帽","#8bb57b","leaf"],["sun-hat","阳光帽","#e4bf71","sun"],["heart-hat","爱心头饰","#e6a1c0","heart"],["moon-hat","月亮头饰","#b4a0d0","moon"],["ice-hat","冰晶皇冠","#8dc5df","snow"],["bow-hat","蝴蝶结","#e7b4bd","bow"],["cap-hat","小小帽子","#a7c5be","cap"],["star-hat","星星皇冠","#e4ca8c","star"]].forEach(([id,n,c,m])=>put(id,n,"hat","hat",c,{motif:m}));
+  put("maple-dress","秋叶裙","top","dress","#df6c43",{motif:"maple",dress:true});
+  put("acorn-shirt","栗子上衣","top","shirt","#ad5941",{motif:"maple"});
+  put("maple-hat","枫叶发冠","hat","hat","#f18445",{motif:"maple"});
   [["bag-green","叶子小包","bag","#a4c48f"],["bag-pink","爱心小包","bag","#e5a9c1"],["wand","星星魔杖","wand","#e6ca7a"],["glasses","圆圆眼镜","glasses","#a7b9cc"],["scarf","软软围巾","scarf","#deb2cb"],["wings","精灵翅膀","wings","#c4b6e3"]].forEach(([id,n,s,c])=>put(id,n,"accessory",s,c));
   [["apple","小苹果","#e48f83"],["berry","草莓","#e899a2"],["carrot","胡萝卜","#e7ad71"],["bread","小面包","#d5ad7d"],["rice","饭饭碗","#e8d9bb"],["egg","荷包蛋","#f0ce73"],["fish","小鱼饼","#e4b887"],["pizza","披萨","#e7c37f"],["cake","草莓蛋糕","#e3b0be"],["cookie","小饼干","#c9a47d"],["banana","香蕉","#edcf80"],["broccoli","西兰花","#94b586"]].forEach(([id,n,c])=>put(id,n,"food",id,c));
   ["#f2dbba","#d8b1c7","#c6d9b0","#a9cedf","#edd9a6","#f0e8d8"].forEach((c,i)=>put(`drink-${i}`,["暖暖牛奶","草莓奶","青苹果汁","蓝莓饮料","橙子汁","温水"][i],"drink","drink",c));
@@ -24,9 +28,13 @@ window.BookArt = (() => {
   [["teddy","小熊玩偶","bear","#caaa8b"],["bunny","小兔玩偶","bunny","#e3cbd8"],["blocks","彩色积木","blocks","#b5c5cf"],["train","小火车","train","#b7c994"],["sunflower","向日葵朋友","sunflower","#e9c675"],["peafriend","豌豆朋友","pea","#a1bb80"],["snowman","雪人朋友","snowman","#e7f1f4"],["star-toy","星星抱枕","star","#ead18b"]].forEach(([id,n,s,c])=>put(id,n,"toy",s,c));
   [["plant","小盆栽","plant","#a1b78c"],["flowers","花花瓶","flowers","#d8acc3"],["rug","圆圆地毯","rug","#d6b5a1"],["pillow","软软靠垫","pillow","#bbcadb"],["books","故事书","books","#b4bc9e"],["lamp","小台灯","lamp","#e0c69c"],["snowball","水晶球","snowball","#b5cddb"],["basket","玩具篮","basket","#d4b898"]].forEach(([id,n,s,c])=>put(id,n,"decor",s,c,{width:s==="rug"?220:100}));
   ["#b7c9b3","#dcb7ce","#b5cfdf","#e5c995"].forEach((c,i)=>put(`blanket-${i}`,["叶子小被子","爱心小被子","雪花小被子","星星小被子"][i],"blanket","blanket",c,{width:235}));
+  put("woods-rug","秋日地毯","decor","rug","#d9804d",{width:225});
+  put("parcel","礼物盒","toy","parcel","#7dadae");
+  put("pumpkin","南瓜灯","decor","pumpkin","#ee9244");
   const catalog = Object.fromEntries(items.map(item=>[item.id,item]));
   const star = (x,y,r=12,color="#f0d58d") => `<path d="M${x} ${y-r}l${r*.3} ${r*.65} ${r*.7} ${r*.1}-${r*.5} ${r*.5} ${r*.12} ${r*.75}-${r*.62}-${r*.35}-${r*.62} ${r*.35} ${r*.12}-${r*.75}-${r*.5}-${r*.5} ${r*.7}-${r*.1}z" fill="${color}"/>`;
   function motif(name,c="#fff8e7") {
+    if(name==="maple")return `<path d="M50 82V68L24 60l9-5-11-18 18 5-2-14 7 4 6-17 7 17 7-4-3 14 17-5-11 18 8 5-24 8v14z" fill="${c}"/>`;
     if(name==="heart")return `<path d="M50 62C12 38 37 22 50 38c14-16 39 0 0 24" fill="${c}"/>`;
     if(name==="leaf")return `<path d="M30 64Q20 28 70 30Q74 68 30 64" fill="${c}"/><path d="m31 63 29-24" fill="none" stroke="#76925a" stroke-width="3"/>`;
     if(name==="snow")return `<g stroke="${c}" stroke-width="4"><path d="M50 27v44M30 38l40 22M30 60l40-22"/></g>`;
@@ -37,7 +45,9 @@ window.BookArt = (() => {
   function shape(item) {
     const c=item.color, s=item.shape;
     let p="";
-    if(s==="dress")p=`<path d="m35 14-13 13 11 12 5-4-17 50q29 12 58 0L62 35l5 4 11-12-13-13-8 7H43z" fill="${c}"/><path d="M36 46h28" stroke="#fff8e7" stroke-width="4"/><g transform="translate(25 40) scale(.5)">${motif(item.motif)}</g>`;
+    if(s==="parcel")p=`<rect x="17" y="35" width="66" height="51" rx="8" fill="${c}"/><rect x="13" y="29" width="74" height="15" rx="5" fill="#5b9698"/><path d="M46 30Q15 27 30 12q13-6 20 16Q64 4 73 15q8 13-20 15v56h-8z" fill="#fff2be"/>`;
+    else if(s==="pumpkin")p=`<path d="M51 34Q43 13 54 9" fill="none" stroke="#678753" stroke-width="8"/><ellipse cx="50" cy="56" rx="44" ry="32" fill="#cc6237"/><ellipse cx="50" cy="56" rx="28" ry="34" fill="${c}"/><g fill="#fffac7"><circle cx="35" cy="49" r="6"/><circle cx="65" cy="49" r="6"/><path d="M35 62Q49 81 65 62Z"/></g>`;
+    else if(s==="dress")p=`<path d="m35 14-13 13 11 12 5-4-17 50q29 12 58 0L62 35l5 4 11-12-13-13-8 7H43z" fill="${c}"/><path d="M36 46h28" stroke="#fff8e7" stroke-width="4"/><g transform="translate(25 40) scale(.5)">${motif(item.motif)}</g>`;
     else if(s==="shirt")p=`<path d="m34 18-19 13 10 18 10-5v36h30V44l10 5 10-18-19-13q-16 16-32 0z" fill="${c}"/>${star(50,51,14,"#fff8e9")}`;
     else if(s==="pants")p=`<path d="M27 20h46l6 63H55L50 44l-5 39H21z" fill="${c}"/><path d="M28 29h44" stroke="#fff8e9" stroke-width="5"/>`;
     else if(s==="skirt")p=`<path d="M34 24h32l17 56q-33 16-66 0z" fill="${c}"/><path d="M35 27h30M38 41l-7 34m20-33v38m12-39 7 35" fill="none" stroke="#fff8e7" stroke-width="3"/>`;
@@ -86,6 +96,9 @@ window.BookArt = (() => {
     const hair=theme==="snow"?["#ead8aa","#d9c7a2","#c3d3e2"][look.hair]:[t.accent,"#c1a4ba","#a7bf92"][look.hair];
     let headExtra="";
     if(plant&&who) headExtra=Array.from({length:12},(_,i)=>`<ellipse cx="110" cy="37" rx="14" ry="23" fill="#e7c36c" transform="rotate(${i*30} 110 91)"/>`).join("");
+    if(theme==="autumn")headExtra=who?
+      '<path d="M62 79 55 14 109 50 159 14 158 84Z" fill="#e8843e"/><path d="M70 59 64 33 88 51m42 0 20-18 0 26" fill="#ffead6"/>':
+      '<g fill="#a84e32"><circle cx="70" cy="44" r="24"/><circle cx="150" cy="44" r="24"/></g><g fill="#efa783"><circle cx="70" cy="44" r="13"/><circle cx="150" cy="44" r="13"/></g>';
     if(fairy)headExtra=who?`<ellipse cx="77" cy="29" rx="16" ry="37" fill="${skin}"/><ellipse cx="145" cy="29" rx="16" ry="37" fill="${skin}"/>`:`<path d="M58 78 60 19 99 50m24 0 37-31 2 59" fill="${skin}"/>`;
     let body=`<ellipse cx="110" cy="326" rx="62" ry="10" fill="#665648" opacity=".1"/><path d="M76 225v66h25l9-50 9 50h25v-66" fill="${skin}"/><path d="M68 152q-26 13-28 60l17 6 19-33m68-33q26 13 28 60l-17 6-19-33" fill="${skin}"/>`;
     if(accessory?.shape==='wings')body=`<g data-slot="accessory" transform="translate(0 115) scale(2.2 1.5)">${shape(accessory)}</g>`+body;
@@ -109,7 +122,10 @@ window.BookArt = (() => {
   }
   function background(scene,theme) {
     const t=themes[theme];
-    const base=`<rect x="8" y="8" width="984" height="634" rx="28" fill="${t.wall}"/><rect x="8" y="8" width="984" height="634" rx="28" fill="url(#dots)"/><path d="M8 429h984v185q0 28-28 28H36q-28 0-28-28z" fill="${t.floor}"/><path d="M10 430h980" stroke="#b4a38c" stroke-opacity=".35" stroke-width="7"/><path d="M24 535h950M130 435v198m250-198v198m250-198v198m250-198v198" stroke="#fff" opacity=".19" stroke-width="3"/>`;
+    const base=`<rect x="8" y="8" width="984" height="634" rx="28" fill="${t.wall}"/><rect x="8" y="8" width="984" height="634" rx="28" fill="url(#dots)"/><path d="M8 429h984v185q0 28-28 28H36q-28 0-28-28z" fill="${t.floor}"/><path d="M10 430h980" stroke="#b4a38c" stroke-opacity=".35" stroke-width="7"/><path d="M24 535h950M130 435v198m250-198v198m250-198v198m250-198v198" stroke="#fff" opacity=".19" stroke-width="3"/>
+      <path d="M348 19Q495 98 646 19" stroke="#a78761" fill="none" stroke-width="3"/>
+      ${Array.from({length:7},(_,i)=>`<g transform="translate(${347+i*42} ${8+Math.sin(i*.524)*31}) scale(.45)">${motif(theme==='autumn'?'maple':theme==='fairy'?'heart':theme==='snow'?'snow':'flower',[t.accent,'#f69d75','#ffc856'][i%3])}</g>`).join('')}
+      <path fill="none" stroke="#fffdf1" opacity=".9" stroke-dasharray="12 7" stroke-width="4" d="M29 54Q29 31 52 31H948Q973 31 973 54V593Q973 617 949 617H52Q29 617 29 592Z"/>`;
     const window=`<g stroke="#fffaf0" stroke-width="11"><rect x="650" y="67" width="215" height="200" rx="78" fill="#d4e4e7"/><path d="M757 70v194M653 167h210"/></g><path d="M674 204q43-42 84 0 35-65 83-22v72H674z" fill="#b7cba9" opacity=".8"/>${star(707,118,17,"#fff7d7")}`;
     if(scene==="wardrobe")return base+`<rect x="66" y="90" width="255" height="403" rx="30" fill="#c9b091"/><rect x="80" y="105" width="226" height="372" rx="20" fill="#f8ecda"/><path d="M101 145h185" stroke="#bba282" stroke-width="8"/><path d="m137 146-22 37h45zm91 0-22 37h45z" fill="none" stroke="#c6b294" stroke-width="4"/><path d="M108 184h59l14 126H94zm92 0h57l18 126h-90z" fill="${t.accent}" opacity=".65"/><path d="M85 365h216" stroke="#d7c3a5" stroke-width="8"/><rect x="108" y="393" width="70" height="53" rx="9" fill="#d8c1c9"/><rect x="196" y="393" width="84" height="53" rx="9" fill="#bdcdb0"/><ellipse cx="551" cy="562" rx="150" ry="40" fill="${t.pale}"/><rect x="754" y="99" width="151" height="376" rx="74" fill="#c7b698"/><rect x="766" y="112" width="127" height="345" rx="63" fill="#e4edf0"/><path d="m790 208 70-60m-69 153 74-64" stroke="#fff" opacity=".65" stroke-width="10"/>`;
     if(scene==="dining")return base+window+`<rect x="68" y="247" width="475" height="140" rx="14" fill="#f7eddd"/><path d="M63 251h485" stroke="#b49c7e" stroke-width="15"/><path d="M220 265v110m160-110v110" stroke="#ddcdb8" stroke-width="5"/><circle cx="196" cy="291" r="5" fill="#bca78a"/><circle cx="354" cy="291" r="5" fill="#bca78a"/><rect x="105" y="170" width="100" height="67" rx="15" fill="${t.accent}" opacity=".65"/><path d="M130 170v-14h49v14" fill="none" stroke="#9c9879" stroke-width="8"/><rect x="395" y="408" width="32" height="170" rx="10" fill="#b69c7d"/><rect x="850" y="408" width="32" height="170" rx="10" fill="#b69c7d"/><rect x="357" y="371" width="558" height="99" rx="32" fill="#d8bd99"/><rect x="357" y="371" width="558" height="68" rx="31" fill="#f4dfbd"/><path d="M387 405h500" stroke="#fff7e9" opacity=".5" stroke-width="2"/>`;

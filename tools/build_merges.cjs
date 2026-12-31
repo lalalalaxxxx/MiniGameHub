@@ -136,12 +136,8 @@ function make(id,t) {
   const w=C.width({id}),h=C.height;
   write('scene.svg',svg(w,h,sky(t,w,h,true)));
   write('friends.svg',svg(9*216,216,many(9,i=>g('translate('+(108+i*216)+' 108)',portrait(t,i,i)))));
-  const hero=[[3,4,7,1,8],[1,4,8,2,3],[1,5,8,3,2]][t];
-  const poses=[[53,102,.48,-12],[430,109,.52,17],[240,113,1.08,-5],[125,175,.62,-12],[355,172,.64,14]];
-  write('cover.svg',svg(480,240,sky(t,480,240,false)+many(5,i=>{
-    const [x,y,z,a]=poses[i];
-    return e(x,y+83*z,z*65,9,'#21364a29')+g(`translate(${x} ${y}) rotate(${a}) scale(${z})`,portrait(t,hero[i],i));
-  })+star(137,58,15,cream)+star(338,40,11,white)));
+  if(id==='critterdrop'&&!fs.existsSync(path.join(dir,'cover.webp')))
+    require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'build_arcade_covers.cjs'),id],{stdio:'inherit'});
   write('index.html',page(id,C.games[id].title));
 }
 
@@ -196,7 +192,7 @@ function page(id,title) {
   <script src="../../assets/js/trail.js"></script>
   <script src="../../assets/js/audio.js"></script>
   <script src="../../assets/js/merge-core.js"></script>
-  <script src="../../assets/js/merge-ui.js"></script>
+  <script src="../../assets/js/arcade-3d.js"></script><script src="../../assets/js/merge-ui.js"></script>
   <script src="../../assets/js/offline.js"></script>
 </body>
 </html>`;

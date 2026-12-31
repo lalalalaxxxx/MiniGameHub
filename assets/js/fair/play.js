@@ -7,6 +7,9 @@
     context = board.getContext('2d');
   const key = 'childgame.fair.' + id + '.v1';
   const showLives = (game.step && id !== 'bankshot') || ['flagduel', 'breeze'].includes(id);
+  const stages = ['cushion','twinhike','den','leapfrog','fourfall','campfire','minnows','mooninn'].includes(id) ? 12 : 6;
+  const levels = Arcade.range(stages,i=>i+1);
+  let render3d, start, aim;
   let sound = true,
     level = 1,
     passed = [],
@@ -21,9 +24,9 @@
     effects = [];
   try {
     let saved = JSON.parse(localStorage.getItem(key));
-    if (saved && Number.isInteger(saved.level) && saved.level >= 1 && saved.level <= 6) level = saved.level;
+    if (saved && Number.isInteger(saved.level) && saved.level >= 1 && saved.level <= stages) level = saved.level;
     if (Array.isArray(saved?.passed))
-      passed = [...new Set(saved.passed.filter((x) => Number.isInteger(x) && x > 0 && x <= 6))];
+      passed = [...new Set(saved.passed.filter((x) => Number.isInteger(x) && x > 0 && x <= stages))];
     sound = saved?.sound !== false;
   } catch {}
   const save = () => {
@@ -45,17 +48,18 @@
   function info() {
     el('level').textContent = '第 ' + level + ' 关';
     el('pins').innerHTML = Arcade.range(
-      6,
+      stages,
       (i) =>
-        '<i class="' +
+        '<button type="button" aria-label="第 ' + (i + 1) + ' 关' +
+        (passed.includes(i + 1) ? '，已完成' : '') + '" aria-pressed="' + (level === i + 1) + '" class="' +
         (passed.includes(i + 1) ? 'done' : '') +
         (level === i + 1 ? ' current' : '') +
         '">' +
         (passed.includes(i + 1) ? '★' : i + 1) +
-        '</i>',
+        '</button>',
     ).join('');
     el('levels').innerHTML = Arcade.range(
-      6,
+      stages,
       (i) =>
         '<option value="' +
         (i + 1) +
@@ -71,6 +75,7 @@
     cancelAnimationFrame(raf);
     raf = last = 0;
     owner = null;
+    start = aim = null;
     effects = [];
     audio.sync();
   }
@@ -95,7 +100,10 @@
     draw();
   }
   function next() {
-    reset((level % 6) + 1);
+    reset(destination());
+  }
+  function destination() {
+    return levels.find(n=>n>level&&!passed.includes(n)) || levels.find(n=>!passed.includes(n)) || 1;
   }
   function overlay() {
     if (result === s.phase + paused) return;
@@ -109,25 +117,25 @@
     el('outcome').textContent = paused
       ? '休息一下'
       : won
-        ? passed.length === 6
-          ? '六关全过啦！'
+        ? passed.length === stages
+          ? '全部通关啦！'
           : '闯关成功！'
         : '再试一次';
     el('detail').textContent = paused
       ? el('guide').textContent
       : won
-        ? '已经点亮 ' + passed.length + ' / 6 颗星'
+        ? '已经点亮 ' + passed.length + ' / ' + stages + ' 颗星'
         : s.note;
     el('resume').textContent = paused
       ? '继续游戏'
-      : won && level < 6
-        ? '下一关'
+      : won && passed.length < stages
+        ? '去第 ' + destination() + ' 关'
         : won
           ? '从头再玩'
           : '再来一次';
     el('retry').hidden = !won;
     el('backstep').hidden = !lost || !history.length;
-    if (won && level < 6)
+    if (won && passed.length < stages)
       GameUX.queueNext({
         next,
         valid: () => s.phase === 'won' && !blocked(),
@@ -161,7 +169,7 @@
       overlay();
     }
     context.save();
-    game.draw(s);
+    if(!render3d?.(s,aim)) game.draw(s);
     context.restore();
     for (let p of effects) Arcade.star(p.x + p.vx * p.age, p.y - 108 * p.age, 12 * (1 - p.age / 0.45));
     const moving = game.step && s.started && (!game.moving || game.moving(s));
@@ -198,18 +206,20 @@
     const n = s.n,
       lives = s.lives;
     Arcade.play(s, x, y, drag);
-    if (before && before !== JSON.stringify(s)) {
+    // Selecting a piece is not a move. A single undo restores both sides.
+    if (before && before !== JSON.stringify(s) && (!game.targets || s.sel < 0)) {
       history.push(before);
       if (history.length > 48) history.shift();
     }
     feedback(n, lives, drag && s.n === n ? null : x, y);
     draw();
   }
-  function pointer(e, drag) {
+  function pointer(e) {
     const rect = board.getBoundingClientRect();
     const x = ((e.clientX - rect.left) * 600) / rect.width,
       y = ((e.clientY - rect.top) * 600) / rect.height;
-    if (x >= 0 && x < 600 && y >= 0 && y < 600) act(x, y, drag);
+    if (x >= 0 && x < 600 && y >= 0 && y < 600) return {x,y};
+    return null;
   }
   // A winning touch can synthesize a click on the newly revealed replay
   // button. Require the press to have started inside the result panel.
@@ -235,14 +245,33 @@
     if (owner !== null || blocked() || e.button !== 0) return;
     owner = e.pointerId;
     board.setPointerCapture(owner);
-    pointer(e, false);
+    start=pointer(e);
+    if(!start) return;
+    if(id==='cushion'||id==='twinhike'||id==='fourfall') {
+      aim=start; draw(); return;
+    }
+    act(start.x,start.y);
   };
   board.onpointermove = (e) => {
-    if (e.pointerId === owner && game.drag) pointer(e, true);
+    if(e.pointerId!==owner || !start) return;
+    const pos=pointer(e);
+    if(game.drag && pos) act(pos.x,pos.y,true);
+    else if(id==='cushion'||id==='fourfall'){aim=pos;draw();}
   };
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
     board.addEventListener(type, (e) => {
-      if (e.pointerId === owner) owner = null;
+      if (e.pointerId !== owner) return;
+      owner=null;
+      const pos=type==='pointerup' ? pointer(e) : null;
+      const from=start;
+      aim=start=null;
+      if(!pos||!from){draw();return;}
+      const dx=pos.x-from.x, dy=pos.y-from.y;
+      if(id==='twinhike' && Math.hypot(dx,dy)>32) {
+        const dir=Math.abs(dx)>Math.abs(dy)?dx<0?0:3:dy<0?1:2;
+        act(98+dir*135,537);
+      } else if(['cushion','twinhike','fourfall'].includes(id)) act(pos.x,pos.y);
+      else if(game.targets && s.sel>=0 && Math.hypot(dx,dy)>48) act(pos.x,pos.y);
     });
   function pause(value) {
     if (s.phase !== 'play') return;
@@ -287,4 +316,21 @@
   });
   window.FairGame = { snapshot: () => JSON.parse(JSON.stringify(s)), paused: blocked };
   reset(level);
+  if(stages===12) {
+    el('pins').onclick=e=>{
+      const pin=e.target.closest('button');
+      if (!pin || blocked()) return;
+      const dest=[...el('pins').children].indexOf(pin)+1;
+      if (dest!==level) reset(dest);
+    };
+    import('./islands.js').then(({islands})=>{
+      render3d=islands(board,context,id,draw);
+      draw();
+    }).catch(error=>{
+      console.warn('3D board unavailable',error);
+      render3d=null;
+      board.parentNode.querySelector('.miniatures')?.remove();
+      draw();
+    });
+  }
 })();

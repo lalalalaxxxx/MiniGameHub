@@ -7,16 +7,17 @@
   function questions(config,level,seed){return shuffle(config.banks[level],seed).slice(0,6);}
   // Keep the existing seed-only question order reproducible on reload.
   // Prefer two questions that needed help and fill the rest with new ones.
-  function nextSeed(config, previous, initial) {
+  function nextSeed(config, previous, initial, visited=[]) {
     const recent = new Set(questions(config, previous.level, previous.seed).map(q=>q.id));
     const revisit = new Set((previous.practice || []).slice(-2));
+    const familiar = new Set(visited);
     let selected = initial, best = -1;
     for (let i=0; i<128; i++) {
       const candidate = (initial + i*7919) % 1000000000;
       const round = questions(config, previous.level, candidate);
-      const score = round.reduce((sum,q)=>sum+(revisit.has(q.id)?8:recent.has(q.id)?0:1),0);
+      const score = round.reduce((sum,q)=>sum+(revisit.has(q.id)?16:recent.has(q.id)?0:familiar.has(q.id)?1:2),0);
       if (score>best) { best=score; selected=candidate; }
-      if (score===6+7*revisit.size) break;
+      if (score===12+14*revisit.size) break;
     }
     return selected;
   }

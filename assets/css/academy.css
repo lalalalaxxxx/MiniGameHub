@@ -20,3 +20,165 @@ body[data-game=fairshare]{--accent:#a05b58;--pale:#f8e8dc}
 @media(max-width:600px){.assembly-target{padding:10px;gap:6px}.assembly-slot{min-width:58px}.assembly-slot button{font-size:18px}.assembly-scene{gap:12px}.assembly-scene>strong{font-size:24px}.shop-customer{gap:8px}.shop-customer>span{font-size:32px}.shop-customer p{font-size:14px}.shop-item{padding:10px}.shop-item button{min-width:48px}.plate-food{font-size:21px}.clock-bear{font-size:32px}.teaching-clock{width:230px}}
 
 .assembly-target[data-layout=vertical]{flex-direction:column;align-items:center}.assembly-target[data-layout=vertical] .assembly-slot{width:100%}.assembly-target[data-layout=vertical] .assembly-slot button{min-height:60px}
+
+
+/* Paper scenery frames the 6-stop lesson. */
+[data-screen=academy] header p{display:none}
+[data-screen=academy] header{min-height:58px}
+[data-screen=academy] .activity .guide{background:#fffdf6}
+[data-screen=academy] .guide h2{color:var(--accent);margin-top:9px}
+[data-screen=academy] .guide .counting{margin-top:10px;background:var(--pale)}
+[data-screen=academy] .guide .counting p{margin:0;color:#314951}
+[data-screen=academy] .lesson-art{position:relative;width:min(100%,360px);margin:0 auto 12px}
+.lesson-art svg{display:block;width:100%}
+.lesson-art span{position:absolute;display:grid;place-items:center;inset:22% 37% 0;font-size:clamp(40px,5vw,70px);filter:drop-shadow(0 4px 1px #25324d26)}
+.guide .lesson-art span{font-size:41px}
+[data-screen=academy] .mastery{display:grid;gap:8px;max-width:340px;margin:16px auto 6px;color:#475967;font-size:13px}
+.mastery progress{accent-color:var(--accent);width:100%;height:12px;border:0}
+.mastery progress::-webkit-progress-bar{background:var(--pale);border-radius:9px}
+.mastery progress::-webkit-progress-value{background:var(--accent);border-radius:9px}
+[data-screen=academy] .lesson-start{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+[data-screen=academy] .lesson-start button{margin:0;min-height:52px;font-size:17px}
+[data-screen=academy] .lesson-start .primary,[data-screen=academy] .activity button.primary{box-shadow:0 3px #42503b30}
+[data-screen=academy] .journey .step.done{background:#328274;border-color:#328274}
+[data-screen=academy] .journey .step.current{font-weight:800;color:#674316;background:#fff6df}
+[data-screen=academy] .stage .spoken{padding:9px 12px;background:#fff5d9;color:#4a4544;border-radius:12px;margin:5px 0;font-weight:600}
+[data-screen=academy] .stage .work-actions{margin-bottom:4px}
+[data-screen=academy] .choice.hanzi{font-weight:600;border-color:#f2d9b7;background:linear-gradient(90deg,transparent calc(50% - .5px),#f7e7ce 0 calc(50% + .5px),transparent 0),linear-gradient(transparent calc(50% - .5px),#f7e7ce 0 calc(50% + .5px),transparent 0),#fffdf6;box-shadow:0 4px 0 #f6e5cb}
+[data-screen=academy] .choice.hanzi.correct{background:#d9f4d7;color:#1d6b3a;border-color:#6db07c}
+[data-screen=academy] .choice.hanzi.wrong{background:#fff1e2;border-color:#de8046}
+[data-screen=academy] .picture{filter:drop-shadow(0 3px 0 #a2395a1a)}
+.mathtrain .train{background:radial-gradient(ellipse at 85% 30%,#fffc 0 10%,transparent 10.5%),linear-gradient(#bfebff,#f5feff 67%,#b5da87 68%);border-bottom-color:#497891}
+.mathtrain .crate{background:linear-gradient(45deg,transparent 41%,#92582f 43% 55%,transparent 56%),#eaa861;border:3px solid #9e6432}
+.mathtrain .bundle{box-shadow:inset 0 3px #65bec9}
+.mathtrain .wagon-slider{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums;font-size:13px;font-weight:700}
+.mathtrain .wagon-slider input{min-width:0;flex:1;accent-color:#287d9d;height:38px;cursor:grab;touch-action:pan-y}
+.mathtrain .cargo-empty{color:#344955;background:#fff9;border-radius:8px;padding:4px 9px}
+.wordbuilder .assembly-target{background:linear-gradient(140deg,#f8efff,#f7e1ea);border:2px solid #dcafce}
+.wordbuilder .assembly-slot:has(button){border-radius:12px;background:#ffffff55}
+.assembly-slot button{touch-action:none;cursor:grab}
+.assembly-slot button.dragging{opacity:.5;outline:2px dashed var(--accent)}
+.assembly-slot .slot-empty{color:#786755;border:2px dashed #80655755;background:#fff8}
+.word-pool button{box-shadow:0 4px 0 #c7834d42;background:linear-gradient(#fffef6,#fff1c8);border:1px solid #eac89f}
+.sentencepost .assembly-target{background:linear-gradient(#fffdf4,#f9f1dc) padding-box,repeating-linear-gradient(-45deg,#cb5d4a 0 8px,#fff 8px 16px,#468dae 16px 24px,#fff 24px 32px) border-box;border:5px solid transparent;border-radius:12px}
+.sentencepost .assembly-slot button{background:#fffefa;border-color:#ebb688;box-shadow:0 3px #eab78733}
+.bearclock .teaching-clock{cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 4px 1px #8d432232)}
+.bearclock .clock-readout{background:#fff1cd;width:max-content;margin-inline:auto!important;padding:4px 22px;border-radius:14px}
+[data-screen=academy] .fairshare .plates{grid-template-columns:repeat(var(--friends),minmax(0,1fr))}
+.fairshare .plate{border-radius:16px;background:#f5d7aa;padding:6px;align-self:start}
+.fairshare .plate.has-food{background:#96d2b1}
+.fairshare .plate-give{padding:6px;width:100%;margin:0;border-color:transparent;opacity:1}
+.fairshare .plate-food{font-size:17px;color:#8d7d60}
+.fairshare .food-store{background:repeating-linear-gradient(120deg,#fff3e64d 0 15px,#ffdca34a 15px 30px),#fff3db}
+.fairshare .plate [data-action=w-take]{padding:5px 2px;font-size:13px}
+.fairshare [data-action=w-round]{background:#fff6e7;border-color:#f1bf99}
+.englishshop .shop-stock{background:#dd965c;border-radius:18px;padding:8px;border-bottom:6px solid #b77342}
+.englishshop .shop-item{padding:0!important;background:none}
+.englishshop .buy-item{display:grid;justify-items:center;gap:6px;align-content:center;width:100%;background:#fff9e8;border:2px solid #ffefd3;padding:10px 3px!important}
+.englishshop .buy-item small{font-weight:500;font-size:13px}
+.englishshop .in-bag .buy-item{background:#e6ffed;border-color:#62ae7c}
+.englishshop .return-item{font-size:13px;width:100%}
+.englishshop .shopping-bag{border-left:6px solid #7baa8c}
+[data-screen=academy] .guide [data-action=hint]{margin:0;border-color:transparent;background:var(--pale);color:#374845}
+@media(max-width:699px){
+  body[data-screen=academy]{padding-inline:10px}
+  [data-screen=academy] .activity{grid-template-columns:1fr;gap:12px}
+  [data-screen=academy] .activity .guide{padding:14px}
+  [data-screen=academy] .activity .guide .lesson-art{display:none}
+  [data-screen=academy] .stage{padding:14px}
+  [data-screen=academy] .journey{padding:5px 0 12px;gap:5px}
+  [data-screen=academy] .step{width:24px;height:24px}
+  [data-screen=academy] .journey strong{font-size:12px}
+  [data-screen=academy] .assembly-scene{margin-block:8px}
+  [data-screen=academy] .assembly-slot{min-width:55px}
+  [data-screen=academy] .word-pool button{padding:6px 10px}
+  [data-screen=academy] .teaching-clock{width:240px}
+  [data-screen=academy] .clock-bear{display:none}
+  [data-screen=academy] .clock-readout{margin-block:8px}
+  [data-screen=academy] .word-pool{gap:7px}
+  [data-screen=academy] .fairshare .plates{grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-screen=academy] .fairshare .plate-give{min-height:82px;gap:2px}
+  .fairshare .friend{font-size:22px}.fairshare .plate-food{min-height:22px;font-size:17px}
+  .fairshare .food-store{padding:10px;margin:8px 0}
+  .fairshare .food-store>div{font-size:19px}
+  .englishshop .shop-stock{grid-template-columns:repeat(2,1fr);gap:6px}
+  .englishshop .buy-item{padding:6px!important;gap:4px}
+  .englishshop .stock-picture{font-size:30px}
+  .englishshop .shop-customer{margin:4px 0}
+  .englishshop .shop-customer span{display:none}
+  [data-screen=academy] .work-actions{margin-top:10px}
+}
+
+/* Leave room for take-back controls when every plate or basket is occupied. */
+@media(max-width:699px){
+  [data-screen=academy] header{padding:4px 0}
+  [data-screen=academy] .topbar{margin:0}
+  [data-screen=academy] .stage{padding:10px}
+  [data-screen=academy] .prompt{line-height:1.4;margin-bottom:8px}
+  [data-screen=academy] .listen-row{margin-bottom:6px}
+  [data-screen=academy] .stage .work-actions{padding:5px;gap:5px;margin:6px 0 0}
+  [data-screen=academy] .work-actions button{padding:5px 11px;min-height:44px}
+  [data-screen=academy] .load-controls button{padding:5px;font-size:15px}
+  [data-screen=academy] .assembly-slot button{padding:5px;min-height:46px}
+  [data-screen=academy] .fairshare .plates{gap:6px}
+  [data-screen=academy] .fairshare .plate{padding:4px}
+  [data-screen=academy] .fairshare .plate-give{padding:3px}
+  [data-screen=academy] .fairshare .plate strong{font-size:13px}
+  [data-screen=academy] .fairshare [data-action=w-take]{margin-top:3px;min-height:44px}
+  [data-screen=academy] .fairshare .wide-action{margin-top:6px}
+  [data-screen=academy] .fairshare .food-store>div{margin-top:3px;line-height:1.3}
+  [data-screen=academy] .englishshop .shop-customer p{margin:3px}
+  [data-screen=academy] .englishshop .buy-item{grid-template-columns:2fr 3fr;gap:2px;align-items:center;font-size:16px}
+  [data-screen=academy] .englishshop .stock-picture{grid-row:span 2}
+  [data-screen=academy] .englishshop .shopping-bag{padding:8px;margin-top:7px}
+  [data-screen=academy] .shopping-bag p{margin-top:4px}
+  [data-screen=academy] .englishshop .return-item{min-height:44px}
+  [data-screen=academy] .bearclock .teaching-clock{width:clamp(175px,30dvh,240px)}
+  [data-screen=academy] .bearclock .clock-scene p{margin:5px 0}
+  [data-screen=academy] .mathtrain .equation{margin:8px auto}
+  [data-screen=academy] .mathtrain .train{margin:8px auto;min-height:100px;padding:9px}
+}
+@media(max-width:699px) and (max-height:719px){
+  [data-screen=academy] .stage .prompt{font-size:17px}
+  [data-screen=academy] .journey{padding-block:2px 7px}
+  [data-screen=academy] .food-store{padding:6px}
+  [data-screen=academy] .fairshare .food-store>div{font-size:15px}
+  [data-screen=academy] .fairshare .plate-give{min-height:68px}
+  [data-screen=academy] .fairshare .plate-food{font-size:15px}
+  [data-screen=academy] .word-pool button{font-size:17px;min-width:45px}
+  [data-screen=academy] .wordbuilder .word-pool button{font-size:31px}
+  [data-screen=academy] .word-pool{margin-block:9px}
+  [data-screen=academy] .assembly-scene{margin-block:5px}
+  [data-screen=academy] .assembly-scene>span{font-size:30px}
+  [data-screen=academy] .wordbuilder .assembly-scene>strong{font-size:43px}
+  [data-screen=academy] .work-actions{position:static}
+  [data-screen=academy] :is(.fairshare .plate.has-food,.englishshop .in-bag){
+    display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px;align-items:stretch
+  }
+  [data-screen=academy] .fairshare .plate strong{font-size:11px}
+  [data-screen=academy] .fairshare .plate-give{padding:2px}
+  [data-screen=academy] .englishshop .buy-item{grid-template-columns:1fr;gap:0;padding:3px!important;font-size:14px}
+  [data-screen=academy] .englishshop .buy-item small{font-size:12px}
+  [data-screen=academy] .englishshop .stock-picture{grid-row:auto;font-size:20px}
+  [data-screen=academy] :is(.englishshop,.fairshare) button[data-action=w-take]{font-size:0;min-width:0;padding:2px;margin:0}
+  [data-screen=academy] :is(.englishshop,.fairshare) button[data-action=w-take]::before{content:'−';display:block;font-size:23px}
+  [data-screen=academy] :is(.englishshop,.fairshare) button[data-action=w-take]::after{content:'取回';display:block;font-size:12px}
+  [data-screen=academy] .englishshop .shopping-bag{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:13px}
+  [data-screen=academy] .englishshop .shopping-bag p{margin:0}
+}
+[data-screen=academy] .lesson-cover{
+  display:block;width:min(100%,480px,58dvh);height:auto;margin:0 auto 18px;
+  border-radius:22px;box-shadow:0 4px #24345518
+}
+@media(max-height:700px){
+  [data-screen=academy] .lesson-cover{width:min(100%,46dvh);margin-bottom:10px}
+}
+@media(orientation:portrait) and (min-height:740px){
+  [data-screen=academy] .intro{margin-top:clamp(16px,5dvh,54px);padding-block:24px}
+}
+[data-screen=academy] .intro h2{text-wrap:balance}
+@media(max-width:375px){
+  [data-screen=academy] .intro h2{font-size:19px;line-height:1.4}
+  [data-screen=academy] .intro p{margin:8px 0;font-size:14px}
+  [data-screen=academy] .intro .lesson-start{margin-top:12px}
+}

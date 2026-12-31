@@ -1,3 +1,4 @@
+@import url("../../assets/css/arcade-phone.css");
 body {
   background:
     radial-gradient(circle at 12% 0%, #fff0f7 0, transparent 32%),
@@ -164,3 +165,16 @@ canvas {
     padding: 0 12px;
   }
 }
+body.game-ux[data-stamp-theme][data-legacy="shooter"] {
+  background:radial-gradient(ellipse at 15% 77%,#385f91,transparent 60%),
+    radial-gradient(ellipse at 93% 10%,#674e93,transparent 55%),#171833;
+}
+[data-legacy="shooter"] .topbar h1,
+[data-legacy="shooter"] .hint,
+[data-legacy="shooter"] .touch-caption {color:#f6f6ff}
+[data-legacy="shooter"] .game-shell {border-color:#b8cdff;box-shadow:0 0 0 5px #211c42,0 0 30px #7f87ff82}
+[data-legacy="shooter"] .touch-stick {background:#dbedff;border-color:#b9dfff}
+[data-legacy="shooter"] .touch-stick-base {background:#87b5d4;border-color:#819ae5}
+[data-legacy="shooter"] .touch-knob {background:linear-gradient(#597de3,#494a9f)}
+[data-legacy="shooter"] .touch-direction {color:#402861}
+[data-legacy="shooter"] .touch-stick.held {border-color:#6ee1ff}

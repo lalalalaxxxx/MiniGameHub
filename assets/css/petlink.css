@@ -6,3 +6,19 @@ body[data-game=petlink]{--accent:#437c64;--accent-dark:#315d4e;--pale:#deeddf;--
 @media(max-height:670px) and (min-width:651px){.pet-side-art{display:none}.match-side{padding:16px 14px;gap:10px}.pet-clock{padding:10px}.pet-score strong{font-size:25px}.side-tip{display:none}}
 @media(max-width:650px){header h1{font-size:19px;letter-spacing:0}.eyebrow{font-size:7px;letter-spacing:1px}#levels{max-width:92px;font-size:11px;padding-left:6px;padding-right:16px}#mode{max-width:90px;font-size:11px;padding-left:5px;padding-right:12px}.pickers{gap:4px}.toolbar-actions button{padding:8px 6px;font-size:11px}.toolbar-actions{gap:4px}.match-side{grid-template-columns:minmax(0,1fr) 145px;grid-template-rows:auto auto auto;min-height:143px;padding:8px 10px;gap:5px 9px}.level-summary{grid-column:1;grid-row:1}.chapter-label{font-size:8px;letter-spacing:0}.level-summary h2{font-size:15px}.pet-side-art,.side-tip{display:none}.pet-clock{grid-column:2;grid-row:1/3;padding:8px;align-self:center}.pet-clock strong{font-size:21px}.pet-clock span{font-size:10px}.pet-score{grid-column:1;grid-row:2;gap:7px}.pet-score>strong{font-size:20px}.pet-score>span{font-size:10px}.pet-score small{font-size:9px;margin-left:0}.game-actions{grid-column:1/-1;grid-row:3;grid-template-columns:1fr 1fr 1fr}#hint{grid-column:auto}.play-panel{grid-template-rows:30px minmax(0,1fr) 18px;gap:5px;align-content:normal}.pet-goals{padding:0 1px;gap:4px;font-size:10px}.pet-goals strong{font-size:14px}#flow{padding:4px 6px}#combo{font-size:9px;overflow:hidden;text-overflow:ellipsis}.time-track{margin-top:6px}.board-wrap{border-radius:18px}#resume strong{font-size:20px}#resume span{font-size:30px}#result{grid-template-columns:minmax(0,1fr) 145px}#result-title{font-size:17px}}
 @media(max-width:370px){header h1{font-size:17px}.toolbar-actions button{padding:8px 5px}#levels{max-width:82px}#mode{max-width:82px}.pet-score small{display:none}}
+body.game-ux[data-game=petlink] {grid-template-rows:54px minmax(0,1fr) 18px}
+body.game-ux[data-game=petlink] .toolbar {display:none}
+body.game-ux[data-game=petlink] header {grid-template-columns:auto minmax(0,1fr) auto auto;gap:7px}
+body.game-ux[data-game=petlink] header:has(#pause[hidden]) {grid-template-columns:auto minmax(0,1fr) auto}
+body.game-ux[data-game=petlink] header #pause {font-size:14px;padding:8px 13px}
+body.game-ux[data-game=petlink] #resume {background:#102d254d;backdrop-filter:none}
+body.game-ux[data-game=petlink] #resume strong {border:3px solid #fff6cb;border-radius:20px;background:#ffdc77;color:#523724;padding:11px 24px;box-shadow:0 5px #9e6427,0 9px 20px #21392b66}
+body.game-ux[data-game=petlink] #cells {width:auto;height:auto}
+@media(max-width:650px) {
+  body.game-ux[data-game=petlink] {grid-template-rows:48px minmax(0,1fr) 16px}
+  body.game-ux[data-game=petlink] .pet-goals {font-size:12px}
+  body.game-ux[data-game=petlink] #combo {font-size:11px}
+  body.game-ux[data-game=petlink] .chapter-label {display:none}
+  body.game-ux[data-game=petlink] header .eyebrow {display:none}
+  body.game-ux[data-game=petlink] header #pause {padding:7px 10px}
+}
